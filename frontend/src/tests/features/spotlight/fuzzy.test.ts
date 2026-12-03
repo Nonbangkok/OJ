@@ -40,9 +40,21 @@ describe('fuzzy scorer', () => {
   });
 
   it('two typos allowed from 8 characters', () => {
-    const hit = scoreFields('knapsakc', [{ text: 'Knapsack Problem' }]);
-    expect(hit).not.toBeNull();
-    expect(hit?.score).toBeGreaterThanOrEqual(280);
+    expect(scoreFields('knapsakc', [{ text: 'Knapsack Problem' }])?.score).toBe(340);
+    // two transpositions: knpasakc -> knapsack
+    expect(scoreFields('knpasakc', [{ text: 'Knapsack Problem' }])?.score).toBe(280);
+  });
+
+  it('only one typo allowed from 4 to 7 characters', () => {
+    // sgemnet -> segment is two transpositions; with no subsequence either, nothing matches
+    expect(scoreFields('sgemnet', [{ text: 'Segment Tree' }])).toBeNull();
+    expect(scoreFields('segmnet', [{ text: 'Segment Tree' }])?.score).toBe(340); // one transposition
+  });
+
+  it('a 3-character query with one error gets no typo tier', () => {
+    // snt is one substitution from "ent" (a typo hit would be 340); it is only a
+    // subsequence: s..n.t spans 7 characters, 4 skipped -> 200 - 20
+    expect(scoreFields('snt', [{ text: 'Segment' }])?.score).toBe(180);
   });
 
   it('short queries get no typo tier', () => {
@@ -94,20 +106,48 @@ describe('fuzzy scorer', () => {
     expect(hits.map((h) => h.item.id)).toEqual(['p2', 'p1']);
   });
 
-  it('breaks remaining ties by shorter text, then natural order, and honours limit', () => {
-    const items = [item('x', 'Graph 10'), item('y', 'Graph 9x'), item('z', 'Graph 2')];
-    expect(rank('graph', items, fieldsOf).map((h) => h.item.id)).toEqual(['z', 'y', 'x']);
+  it('breaks remaining ties by the shorter title and honours limit', () => {
+    const items = [item('x', 'Graph 10'), item('y', 'Graph long'), item('z', 'Graph 2')];
+    expect(rank('graph', items, fieldsOf).map((h) => h.item.id)).toEqual(['z', 'x', 'y']);
     expect(rank('graph', items, fieldsOf, undefined, 1).map((h) => h.item.id)).toEqual(['z']);
   });
 
-  it('ranks 2,000 titles in under 50 ms', () => {
-    const words = ['tree', 'graph', 'segment', 'knapsack', 'dijkstra', 'flow', 'string', 'hash'];
-    const items = Array.from({ length: 2000 }, (_, i) => item(`P${String(i).padStart(4, '0')}`, `Problem ${i} ${words[i % words.length]}`));
-    rank('problme 15', items, fieldsOf); // warm-up
-    const start = performance.now();
-    const hits = rank('problme 15', items, fieldsOf);
-    const elapsed = performance.now() - start;
-    expect(hits.length).toBeGreaterThan(0);
-    expect(elapsed).toBeLessThan(50);
+  it('breaks the last tie by natural id order, not title order', () => {
+    // same score, no tieBreak, same title length: P2 before P10 although "Graph A" < "Graph B"
+    const items = [item('P10', 'Graph A'), item('P2', 'Graph B')];
+    expect(rank('graph', items, fieldsOf, () => 0).map((h) => h.item.id)).toEqual(['P2', 'P10']);
+  });
+
+  it('falls back to the first field for the last tie-break when no field is an id', () => {
+    const items = [{ title: 'Graph 10' }, { title: 'Graph 9x' }];
+    expect(rank('graph', items, (x) => [{ text: x.title }]).map((h) => h.item.title)).toEqual(['Graph 9x', 'Graph 10']);
+  });
+
+  describe('ranks 2,000 titles in under 50 ms (a blow-up guard, not a benchmark)', () => {
+    const asciiWords = ['tree', 'graph', 'segment', 'knapsack', 'dijkstra', 'flow', 'string', 'hash'];
+    const thaiWords = ['ต้นไม้ค้นหา', 'กราฟสั้นที่สุด', 'การแบ่งครึ่ง', 'สตริง', 'ตารางแฮช', 'กำหนดการพลวัต', 'ไหลในเครือข่าย', 'เซ็กเมนต์ทรี'];
+    const makeItems = (prefix: string, words: string[], offset: number): Item[] =>
+      Array.from({ length: 2000 }, (_, i) => item(`P${String(i).padStart(4, '0')}`, `${prefix} ${i + offset} ${words[i % words.length]}`));
+
+    // Warm the JIT on other titles, so the timed call still pays for normalising its own.
+    const timeColdThenWarm = (query: string, prefix: string, words: string[]): number[] => {
+      rank(query, makeItems(prefix, words, 100_000), fieldsOf);
+      const items = makeItems(prefix, words, 0);
+      return [0, 1].map(() => {
+        const start = performance.now();
+        const hits = rank(query, items, fieldsOf);
+        const elapsed = performance.now() - start;
+        expect(hits.length).toBeGreaterThan(0);
+        return elapsed;
+      });
+    };
+
+    it('English titles', () => {
+      for (const elapsed of timeColdThenWarm('problme 15', 'Problem', asciiWords)) expect(elapsed).toBeLessThan(50);
+    });
+
+    it('Thai titles', () => {
+      for (const elapsed of timeColdThenWarm('ตนไม้คน', 'โจทย์', thaiWords)) expect(elapsed).toBeLessThan(50);
+    });
   });
 });

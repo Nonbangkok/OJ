@@ -31,7 +31,6 @@ const SUBSEQUENCE_MIN_QUERY = 3;
 /** Best score the typo and subsequence tiers can reach; a field already at least this good skips them. */
 const TYPO_MAX_SCORE = SCORE.TYPO_BASE - SCORE.TYPO_PER_ERROR;
 
-const SEPARATOR = /[\s_.-]/;
 /** Printable ASCII: already NFC, lower-cases unit for unit. */
 const ASCII = /^[ -~]*$/;
 /**
@@ -42,21 +41,28 @@ const ASCII = /^[ -~]*$/;
 const CLUSTER = /\P{M}\p{M}*|\p{M}+/gu;
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
-interface Normalized {
-  text: string;
-  /** Original offset where normalized code unit i starts. */
-  starts: number[];
-  /** Original offset (exclusive) where normalized code unit i ends. */
-  ends: number[];
+/** `_`, `-`, `.` and every code unit JavaScript's `\s` matches. */
+function isSeparator(code: number): boolean {
+  if (code < 128) return code === 32 || code === 95 || code === 45 || code === 46 || (code >= 9 && code <= 13);
+  return code === 0xa0 || code === 0x1680 || (code >= 0x2000 && code <= 0x200a) || code === 0x2028
+    || code === 0x2029 || code === 0x202f || code === 0x205f || code === 0x3000 || code === 0xfeff;
 }
 
-function normalizeWithMap(original: string): Normalized {
+interface Normalized {
+  readonly text: string;
+  /** Original offset where normalized code unit i starts. */
+  readonly starts: readonly number[];
+  /** Original offset (exclusive) where normalized code unit i ends. */
+  readonly ends: readonly number[];
+}
+
+function buildNormalized(original: string): Normalized {
   let text = '';
   const starts: number[] = [];
   const ends: number[] = [];
   // Appends normalized code unit `ch` that came from original[start, end).
   const append = (ch: string, start: number, end: number): void => {
-    if (SEPARATOR.test(ch)) {
+    if (isSeparator(ch.charCodeAt(0))) {
       if (text.length === 0 || text[text.length - 1] === ' ') return;
       text += ' ';
     } else {
@@ -66,9 +72,10 @@ function normalizeWithMap(original: string): Normalized {
     ends.push(end);
   };
 
-  if (ASCII.test(original)) {
-    // Fast path: no clusters to find, no NFC to apply.
-    const lower = original.toLowerCase();
+  const lower = original.toLowerCase();
+  if (lower.length === original.length && (ASCII.test(original) || original.normalize('NFC') === original)) {
+    // Fast path (all ASCII, and almost all Thai): already NFC and lower-casing kept every
+    // code unit in place, so unit i maps to original unit i.
     for (let i = 0; i < lower.length; i += 1) append(lower[i], i, i + 1);
   } else {
     // Normalise per cluster so each output unit knows where it came from.
@@ -93,6 +100,22 @@ function normalizeWithMap(original: string): Normalized {
   return { text, starts, ends };
 }
 
+/**
+ * Normalised text plus its index map, memoised: the palette scores the same titles on
+ * every keystroke. Entries are immutable; the cache is dropped whole when it fills up.
+ */
+const NORMALIZE_CACHE_LIMIT = 20_000;
+const normalizeCache = new Map<string, Normalized>();
+
+function normalizeWithMap(original: string): Normalized {
+  const cached = normalizeCache.get(original);
+  if (cached) return cached;
+  const built = buildNormalized(original);
+  if (normalizeCache.size >= NORMALIZE_CACHE_LIMIT) normalizeCache.clear();
+  normalizeCache.set(original, built);
+  return built;
+}
+
 export function normalize(text: string): string {
   return normalizeWithMap(text).text;
 }
@@ -103,29 +126,47 @@ function maxErrorsFor(length: number): number {
   return 2;
 }
 
-// Reused OSA rows: the scorer is synchronous, so module-level buffers are safe.
-let rowPrev2 = new Int32Array(0);
-let rowPrev = new Int32Array(0);
-let rowCur = new Int32Array(0);
+const FAR = 0x3fff; // stands in for "more than any limit" outside the band
+
+// Reused DP rows: the scorer is synchronous, so module-level buffers are safe.
+let rowPrev2 = new Int32Array(64);
+let rowPrev = new Int32Array(64);
+let rowCur = new Int32Array(64);
 
 /**
- * Optimal string alignment distance between `a` and `b[from, from + len)`, or
- * `limit + 1` once it is certain to exceed `limit`. Iterative, three rolling rows.
+ * Smallest optimal string alignment distance between `a` (length q) and a window of
+ * `b` that starts at `from` and is q-1, q or q+1 long (but at most `room` long), or
+ * `limit + 1` when every such window needs more than `limit` edits.
+ *
+ * One DP from `from` covers all three window lengths: window length L is cell (q, L).
+ * Only the diagonal band |i - j| <= limit is computed, since D(i, j) >= |i - j| and any
+ * cell on a path to a result <= limit is itself <= limit. Iterative, three rolling rows.
  */
-function osaDistance(a: string, b: string, from: number, len: number, limit: number): number {
-  const n = a.length;
-  if (rowCur.length < len + 1) {
-    const size = Math.max(len + 1, rowCur.length * 2, 64);
-    rowPrev2 = new Int32Array(size);
-    rowPrev = new Int32Array(size);
-    rowCur = new Int32Array(size);
-  }
-  for (let j = 0; j <= len; j += 1) rowPrev[j] = j;
-  for (let i = 1; i <= n; i += 1) {
-    rowCur[0] = i;
-    let rowMin = i;
+function windowDistance(a: string, b: string, from: number, room: number, limit: number): number {
+  const q = a.length;
+  const lo = limit >= 1 ? q - 1 : q;
+  const hiCap = limit >= 1 ? q + 1 : q;
+  const hi = room < hiCap ? room : hiCap;
+  if (lo > hi) return limit + 1;
+  const m = hi; // no column beyond the longest window is ever needed
+
+  const top = m < limit ? m : limit;
+  for (let j = 0; j <= top; j += 1) rowPrev[j] = j;
+  rowPrev[top + 1] = FAR;
+  for (let i = 1; i <= q; i += 1) {
+    const jlo = i > limit ? i - limit : 0;
+    const jhi = i + limit < m ? i + limit : m;
     const ai = a.charCodeAt(i - 1);
-    for (let j = 1; j <= len; j += 1) {
+    let rowMin = FAR;
+    let j = jlo;
+    if (j === 0) {
+      rowCur[0] = i;
+      rowMin = i;
+      j = 1;
+    } else {
+      rowCur[j - 1] = FAR;
+    }
+    for (; j <= jhi; j += 1) {
       const bj = b.charCodeAt(from + j - 1);
       // Plain comparisons, not Math.min: this is the hot loop.
       let d = rowPrev[j - 1] + (ai === bj ? 0 : 1);
@@ -140,27 +181,40 @@ function osaDistance(a: string, b: string, from: number, len: number, limit: num
       rowCur[j] = d;
       if (d < rowMin) rowMin = d;
     }
+    rowCur[jhi + 1] = FAR;
+    // Every path to row q crosses this row (a transposition from row i-1 to i+1 passes
+    // a cell (i, j-1) no larger than it), so a row above the limit ends the search.
     if (rowMin > limit) return limit + 1;
     const recycled = rowPrev2;
     rowPrev2 = rowPrev;
     rowPrev = rowCur;
     rowCur = recycled;
   }
-  return rowPrev[len];
+  let best = limit + 1;
+  for (let len = lo; len <= hi; len += 1) if (rowPrev[len] < best) best = rowPrev[len];
+  return best;
 }
 
-/** Fewest edits between the query and any window of its length -1, +0 or +1 in the field. */
+/**
+ * Fewest edits between the query and any window of its length -1, +0 or +1 in the
+ * field. Only called once the query is known not to be a substring of the field, so no
+ * window can score 0 and a distance of 1 is final.
+ */
 function bestTypoDistance(query: string, field: string, maxErrors: number): number {
-  let best = maxErrors + 1;
   const q = query.length;
-  for (let len = q - 1; len <= q + 1; len += 1) {
-    if (len < 1 || len > field.length) continue;
-    for (let from = 0; from + len <= field.length; from += 1) {
-      const d = osaDistance(query, field, from, len, best - 1);
-      if (d < best) {
-        best = d;
-        if (best === 0) return 0;
-      }
+  const n = field.length;
+  if (rowCur.length < q + 3) {
+    rowPrev2 = new Int32Array(q + 3);
+    rowPrev = new Int32Array(q + 3);
+    rowCur = new Int32Array(q + 3);
+  }
+  let best = maxErrors + 1;
+  for (let from = 0; from + q - 1 <= n; from += 1) {
+    const room = n - from;
+    const d = windowDistance(query, field, from, room, best - 1);
+    if (d < best) {
+      best = d;
+      if (best <= 1) return best;
     }
   }
   return best;
@@ -271,7 +325,8 @@ export function scoreFields(query: string, fields: FuzzyField[]): FuzzyScore | n
 
 /**
  * Matching items ordered by score (descending), then `tieBreak`, then the shorter
- * first-field text, then that text's natural order.
+ * first-field text, then the natural order of the first `isId` field (spec §6.4 "then id
+ * order"; the first field's text when no field is an id).
  */
 export function rank<T>(
   query: string,
@@ -283,16 +338,19 @@ export function rank<T>(
   const q = normalize(query);
   if (q.length === 0) return [];
   const words = q.split(' ');
-  const hits: { hit: FuzzyHit<T>; primary: string }[] = [];
+  const hits: { hit: FuzzyHit<T>; primary: string; order: string }[] = [];
   for (const item of items) {
     const itemFields = fields(item);
     const scored = scoreNormalized(q, words, itemFields);
-    if (scored) hits.push({ hit: { item, ...scored }, primary: itemFields[0]?.text ?? '' });
+    if (!scored) continue;
+    const primary = itemFields[0]?.text ?? '';
+    const order = itemFields.find((field) => field.isId)?.text ?? primary;
+    hits.push({ hit: { item, ...scored }, primary, order });
   }
   hits.sort((a, b) =>
     b.hit.score - a.hit.score
     || (tieBreak ? tieBreak(a.hit.item, b.hit.item) : 0)
     || a.primary.length - b.primary.length
-    || collator.compare(a.primary, b.primary));
+    || collator.compare(a.order, b.order));
   return hits.slice(0, limit).map((entry) => entry.hit);
 }
