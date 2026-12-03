@@ -15,7 +15,8 @@ Goals (MVP)
 - Content is authored as Markdown in git, reviewed by PR, imported as one ZIP bundle by staff.
 
 Non-goals (later)
-- Run code with custom input, quizzes, interactive visualizations, in-browser lesson editor, prerequisite locking, comments, lesson search in ⌘K (cheap follow-up), external-judge problems.
+- Run code with custom input, quizzes, interactive visualizations, in-browser lesson editor, prerequisite locking, comments, external-judge problems.
+- ~~Lesson search in ⌘K~~ — shipped with the Spotlight palette (#61, `backend/services/searchIndexService.ts`): lessons are searchable by title, with completion; section titles are not indexed yet.
 
 Anti-goals
 - No XP for reading (XP stays "solve problems" only; reading is trivially farmable).
@@ -63,7 +64,7 @@ Markdown body: GFM + `$…$` / `$$…$$` math (KaTeX at import), images as `![al
 | `:::tabs` with fenced `cpp` / `python` blocks … `:::` | `<div data-lesson="code-tabs">` |
 | `:::problem P0150` (one line) | `<div data-lesson="problem" data-problem="P0150"></div>` — hydrated into a problem card |
 
-Directive lines become placeholder paragraphs before the statement compiler/sanitizer runs and are swapped for the fixed markup above afterwards, so author text never reaches an attribute except a pattern-checked problem id or an escaped title. `h2`/`h3` get `id="section-N"` and form the stored TOC. Images keep the `{{ASSET_BASE}}` placeholder; the client replaces it with `/api/learn/lessons/<slug>/assets`. Every problem id named by a directive must also be listed in the lesson's `problems` (so the page can build its card from the problem list), and every listed id must exist in the target grader (checked at import).
+Directive lines become placeholder paragraphs before the statement compiler/sanitizer runs and are swapped for the fixed markup above afterwards, so author text never reaches an attribute except a pattern-checked problem id or an escaped title. `h2`/`h3` get an id derived from the heading text (lowercase letters — Thai kept — digits and single dashes, at most 80 characters, `-2`/`-3` for repeats; never `_`, which the page's own ids use) and form the stored TOC; a TOC entry's text reads a formula from its TeX source (`$O(N^2)$` → `O(N^2)`), never from KaTeX's glyph tree. The content hash includes `LESSON_RENDERER_VERSION` (`constants/lessons.ts`, bumped whenever the stored HTML/TOC of an unchanged source would differ), so a renderer change shows the lessons as changed in the dry run. Images keep the `{{ASSET_BASE}}` placeholder; the client replaces it with `/api/learn/lessons/<slug>/assets`. Every problem id named by a directive must also be listed in the lesson's `problems` (so the page can build its card from the problem list), and every listed id must exist in the target grader (checked at import).
 
 ## 5. Database (migration `0030LessonsSchema.ts`)
 
@@ -164,9 +165,10 @@ API (behind nginx `/api`)
 | GET | `/learn/lessons/:lessonSlug` | `requirePublicAccess` | lesson html, toc, breadcrumb, prev/next, problems `[{ id, title, difficulty, role, status, bestStrip, available }]`, completed |
 | GET | `/learn/lessons/:lessonSlug/assets/:name` | `requirePublicAccess` | asset bytes (`Cache-Control`, `X-Content-Type-Options: nosniff`) |
 | PUT | `/learn/lessons/:lessonSlug/progress` | `requireAuth` | `{ completed: boolean }` → `{ completed, completedAt }` |
+| GET | `/learn/problems/:problemId/lessons` | `requirePublicAccess` | `{ lessons: [{ trackSlug, trackTitle, lessonSlug, lessonTitle, role }] }` in curriculum order (the problem page's "Learn:" link); non-staff: visible tracks only, empty for a hidden / contest problem |
 | GET | `/admin/lessons` | `requireStaffOrAdmin` | tracks/lessons table + last 20 imports |
 | POST | `/admin/lessons/import?dryRun=1` | `requireStaffOrAdmin` | multipart `bundle` (memory, 25 MiB) → diff `{ added[], changed[], removed[{slug, usersWithProgress}], errors[] }` |
-| POST | `/admin/lessons/import` | `requireStaffOrAdmin` | same body (+ `confirmRemovals`) → applies, returns import id + counts |
+| POST | `/admin/lessons/import` | `requireStaffOrAdmin` | same body (+ `confirmRemovals`, `hideNewTracks` — default on: tracks the bundle adds are created hidden; existing tracks keep their visibility) → applies, returns import id + counts |
 | PATCH | `/admin/lessons/tracks/:id` | `requireStaffOrAdmin` | `{ isVisible }` |
 
 Rules
@@ -187,10 +189,10 @@ Sidebar: "Learn" item in Practice (between Home and Problems); Manage → "Lesso
 
 Components (`features/learn/`)
 - `TrackCard` (title, description, ProgressBar, `8 / 14 lessons`, Continue link)
-- `ContinueLesson` (first incomplete lesson of the most recently touched track)
+- `ContinueLesson` (first incomplete lesson of the most recently touched track; once that track is done, of the next track in order, then of any visible track; guests see "Start here" with the first track)
 - `ModuleSection` → `LessonRow` (StatusMark done / not started, title, minutes, `2/4 solved`)
 - `LessonContent` — renders server HTML; a small effect hydrates `data-lesson` nodes: code tabs (highlight.js), problem cards, spoiler `details` analytics-free
-- `LessonToc` (on this page, sticky right rail ≥ 1200px, collapsible at top on mobile)
+- `LessonToc` (on this page, sticky right rail above 1100px; at ≤ 1100px a collapsed `<details>` "On this page · N" above the text, with the module's progress kept on one line under it — **done** 2026-12; choosing a section writes `#id` to the URL with `history.replaceState`, and a link with a hash opens at that section)
 - `LessonProblemTable` (StatusMark, id mono, title, role chip, difficulty, TestcaseStrip; unavailable rows greyed)
 - `LessonFooter` (Mark as complete toggle, prev / next)
 - `services/learnService.ts` (typed client, covered by the 85/90 coverage gate), `hooks/useLesson.ts`
@@ -218,8 +220,10 @@ Reused: PageHeader, ProgressBar, StatusMark, TestcaseStrip, DataTable, FileDrop,
 2. Merge CP-Author #2 → #3 → #4. In a CP-Author checkout of `main`: `cd standard-problems && ./run.sh build --all` (then `./run.sh verify --all` if you want the proof again) and `cd ../lessons && ./run.sh build`.
 3. Production, Manage › Problems → Import ZIP: `standard-problems/dist/standard-problems.zip` (~124 MiB, goes chunked). The 82 `lp_*` problems arrive **hidden** in the collections "Learn — Foundations / Intermediate / Advanced"; spot-check a few (PDF, 10 testcases).
 4. Publish them: Hidden tab → select all → Show, repeated until the tab reads 0 (the page shows 25 rows at a time).
-5. Manage › Lessons → drop `lessons/dist/lessons-bundle.zip`. The dry run must say **+36 added, 0 issues, new tracks: foundations, intermediate, advanced, data-structures**; then Import. Tracks are visible as soon as they are imported; to review first, Hide them on the same page, read them as staff, then Show.
+5. Manage › Lessons → drop `lessons/dist/lessons-bundle.zip`. The dry run must say **+36 added, 0 issues, new tracks: foundations, intermediate, advanced, data-structures**; then Import. New tracks arrive hidden ("Import new tracks as hidden", checked by default since 2026-12); read them as staff, then Show them on the same page — or untick the box to publish at once.
 6. Check `/learn` as a guest or student: 4 tracks, 36 lessons, problem cards resolve.
+
+6. Learn audit follow-ups (`fix/learn-audit-2026-12`, audit of 2026-12-03 section B). **Status (2026-12-03): built** — TOC text of headings with math and stable text-derived section ids (renderer version 2, so the next dry run lists every lesson as changed: re-import the bundle once); mobile ToC disclosure; problem cards state status in text and shape; code-tab toolbar (Copy outside the tablist, Home/End, "Copied" announced); Continue falls back to the next track; a "mark this lesson complete?" banner once every example and practice problem is solved (never automatic); role chip and short solved count on phones; track counts only problems a learner can open; problem page links back to its lessons; new tracks import hidden; visual baselines for `/learn`, a track and a lesson (desktop / phone). Lessons stay C++-first (owner decision), so code-tab language memory is not built.
 
 ## 10. Owner decisions (2026-11-20)
 
