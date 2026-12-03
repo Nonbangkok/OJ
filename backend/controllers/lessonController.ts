@@ -7,6 +7,7 @@ import { validateRequest } from '../middleware/validation';
 import {
   learnLessonAssetParamsSchema,
   learnLessonParamsSchema,
+  learnProblemParamsSchema,
   learnTrackParamsSchema,
   lessonProgressBodySchema,
 } from '../schemas/requestSchemas';
@@ -16,6 +17,7 @@ import {
   getLearnTrack,
   getLearnTracks,
   getLessonAsset,
+  getProblemLessons,
   setLessonCompleted,
   type LearnViewer,
 } from '../services/lessonQueryService';
@@ -63,6 +65,13 @@ router.get('/learn/lessons/:lessonSlug/assets/:name', requirePublicAccess,
     res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
     res.setHeader('Cache-Control', 'private, max-age=300');
     res.send(asset.data);
+  }));
+
+// The problem page's way back to the lessons that teach it (empty when none, or when the viewer may not open the problem).
+router.get('/learn/problems/:problemId/lessons', requirePublicAccess,
+  validateRequest({ params: learnProblemParamsSchema }),
+  asyncHandler(async (req: Request, res: Response) => {
+    res.json({ lessons: await getProblemLessons(String(req.params.problemId), viewerOf(req)) });
   }));
 
 router.put('/learn/lessons/:lessonSlug/progress', requireAuth,

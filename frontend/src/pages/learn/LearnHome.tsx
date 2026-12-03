@@ -54,7 +54,8 @@ export default function LearnHome() {
         </section>
       )}
 
-      {data && !next && user && firstTrack && completed === 0 && (
+      {/* Guests (PUBLIC mode) and learners who have not finished a lesson yet start with the first track. */}
+      {data && !next && firstTrack && (!user || completed === 0) && (
         <section className={styles.continue} aria-labelledby="learn-start">
           <div className={styles.continueText}>
             <h2 id="learn-start" className={styles.sectionLabel}>Start here</h2>

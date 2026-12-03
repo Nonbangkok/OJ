@@ -4,10 +4,16 @@ import ProblemDetail from '../../pages/problem/ProblemDetail';
 import problemService from '../../services/problemService';
 import submissionService from '../../services/submissionService';
 import { subscribeSubmissions } from '../../services/realtimeService';
+import learnService from '../../services/learnService';
 
 jest.mock('../../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, username: 'n', role: 'user', hasAvatar: false } }) }));
 jest.mock('../../services/problemService');
 jest.mock('../../services/submissionService');
+jest.mock('../../services/learnService', () => ({
+    __esModule: true,
+    ...jest.requireActual('../../services/learnService'),
+    default: { getProblemLessons: jest.fn() },
+}));
 jest.mock('../../services/realtimeService', () => ({
     ...jest.requireActual('../../services/realtimeService'),
     subscribeSubmissions: jest.fn(() => () => undefined),
@@ -46,7 +52,28 @@ describe('ProblemDetail page', () => {
         jest.mocked(problemService.getPdfUrl).mockReturnValue('/api/problems/1/pdf');
         jest.mocked(problemService.getStarterUrl).mockReturnValue('/api/problems/1/starter');
         jest.mocked(subscribeSubmissions).mockImplementation(() => () => undefined);
+        jest.mocked(learnService.getProblemLessons).mockResolvedValue([]);
         localStorage.clear();
+    });
+
+    it('links back to the lessons that use the problem', async () => {
+        jest.mocked(learnService.getProblemLessons).mockResolvedValue([
+            { trackSlug: 'foundations', trackTitle: 'Foundations', lessonSlug: 'prefix-sums', lessonTitle: 'Prefix Sums', role: 'example' },
+            { trackSlug: 'advanced', trackTitle: 'Advanced', lessonSlug: 'fenwick-tree', lessonTitle: 'Fenwick Tree', role: 'practice' },
+        ]);
+        renderPage();
+        expect(await screen.findByRole('link', { name: 'Prefix Sums' })).toHaveAttribute('href', '/learn/foundations/prefix-sums');
+        expect(screen.getByRole('link', { name: 'Fenwick Tree' })).toHaveAttribute('href', '/learn/advanced/fenwick-tree');
+        expect(screen.getByText('Learn:')).toBeInTheDocument();
+        expect(learnService.getProblemLessons).toHaveBeenCalledWith('1');
+    });
+
+    it('shows no lesson link when no lesson uses the problem or the lookup fails', async () => {
+        jest.mocked(learnService.getProblemLessons).mockRejectedValueOnce(new Error('down'));
+        renderPage();
+        await screen.findByRole('heading', { level: 1, name: 'Test Problem' });
+        await waitFor(() => expect(learnService.getProblemLessons).toHaveBeenCalled());
+        expect(screen.queryByText('Learn:')).toBeNull();
     });
 
     it('header shows id, limits, languages and author', async () => {

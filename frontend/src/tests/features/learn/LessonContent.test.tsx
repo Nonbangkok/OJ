@@ -9,7 +9,7 @@ const problems: LearnLessonProblem[] = [{
 }];
 
 const html = [
-  '<h2 id="section-1">ไอเดีย</h2>',
+  '<h2 id="ไอเดีย">ไอเดีย</h2>',
   '<p>ลองดูรูปนี้ <img src="{{ASSET_BASE}}/figure-1.png" alt="รูป"></p>',
   '<div data-lesson="code-tabs"><pre><code class="language-cpp">int a;</code></pre><pre><code class="language-python">a = 0</code></pre></div>',
   '<div data-lesson="problem" data-problem="P0150"></div>',
@@ -27,7 +27,7 @@ const renderContent = () => render(
 describe('LessonContent', () => {
   it('renders the lesson with resolved image URLs', () => {
     renderContent();
-    expect(screen.getByRole('heading', { name: 'ไอเดีย' })).toHaveAttribute('id', 'section-1');
+    expect(screen.getByRole('heading', { name: 'ไอเดีย' })).toHaveAttribute('id', 'ไอเดีย');
     expect(screen.getByAltText('รูป').getAttribute('src')).toMatch(/\/learn\/lessons\/prefix-sums\/assets\/figure-1\.png$/);
   });
 
@@ -41,6 +41,24 @@ describe('LessonContent', () => {
     expect(screen.getByRole('tab', { name: 'C++' })).toHaveFocus();
   });
 
+  it('jumps to the first and last tab with Home and End', () => {
+    renderContent();
+    const cpp = screen.getByRole('tab', { name: 'C++' });
+    fireEvent.keyDown(cpp, { key: 'End' });
+    expect(screen.getByRole('tab', { name: 'Python' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Python' })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Python' }), { key: 'Home' });
+    expect(cpp).toHaveAttribute('aria-selected', 'true');
+    expect(cpp).toHaveFocus();
+  });
+
+  it('keeps the copy button out of the tab list', () => {
+    renderContent();
+    const list = screen.getByRole('tablist', { name: 'Code language' });
+    expect([...list.children].every((child) => child.getAttribute('role') === 'tab')).toBe(true);
+    expect(list.parentElement?.querySelector(':scope > [data-lesson="copy"]')).not.toBeNull();
+  });
+
   it('copies the visible code', async () => {
     const writeText = jest.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
@@ -49,6 +67,7 @@ describe('LessonContent', () => {
     await act(async () => { fireEvent.click(copy); });
     expect(writeText).toHaveBeenCalledWith('int a;');
     expect(copy).toHaveTextContent('Copied');
+    expect(screen.getByRole('status')).toHaveTextContent('Copied');
   });
 
   it('opens a problem card link inside the app', () => {

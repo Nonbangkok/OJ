@@ -31,14 +31,16 @@ router.post('/admin/lessons/import', requireAuth, requireStaffOrAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     if (isMaintenanceActive()) throw new AppError('A database import is running. Try again when it has finished.', 409);
     if (!req.file) throw new AppError('No lessons bundle uploaded.', 400);
-    const { dryRun, confirmRemovals } = req.query as unknown as { dryRun: boolean; confirmRemovals: boolean };
+    const { dryRun, confirmRemovals, hideNewTracks } = req.query as unknown as {
+      dryRun: boolean; confirmRemovals: boolean; hideNewTracks: boolean;
+    };
 
     try {
       if (dryRun) {
         res.json({ dryRun: true, plan: await previewLessonImport(req.file.buffer) });
         return;
       }
-      const result = await importLessonBundle(req.file.buffer, { userId: req.user!.id, confirmRemovals });
+      const result = await importLessonBundle(req.file.buffer, { userId: req.user!.id, confirmRemovals, hideNewTracks });
       if (result.kind === 'invalid') {
         res.status(400).json({ message: 'The bundle has problems, so nothing was imported.', plan: result.plan });
         return;
@@ -52,7 +54,7 @@ router.post('/admin/lessons/import', requireAuth, requireStaffOrAdmin,
       }
       const { lessons } = result.plan;
       logger.info('lessons imported', {
-        importId: result.importId, userId: req.user!.id, bundle: result.plan.bundleSha256,
+        importId: result.importId, userId: req.user!.id, bundle: result.plan.bundleSha256, hideNewTracks,
         added: lessons.added.length, changed: lessons.changed.length, removed: lessons.removed.length,
       });
       res.json({ importId: result.importId, plan: result.plan });

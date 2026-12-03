@@ -136,11 +136,13 @@ export async function getLearnTracks(viewer: LearnViewer): Promise<LearnTracksRe
 
   let continueLesson: LearnContinueLesson | null = null;
   if (viewer.userId !== null) {
+    // The first incomplete lesson of the track the learner last completed a lesson
+    // in; once that track is done, of the next track in order, then of any track.
     const next = await db.query<{
       track_slug: string; track_title: string; module_title: string; slug: string; title: string; reading_minutes: number;
     }>(
       `WITH last_track AS (
-         SELECT m.track_id
+         SELECT t.id, t.position
          FROM lesson_progress p
          JOIN lessons l ON l.id = p.lesson_id
          JOIN lesson_modules m ON m.id = l.module_id
@@ -152,11 +154,13 @@ export async function getLearnTracks(viewer: LearnViewer): Promise<LearnTracksRe
        SELECT t.slug AS track_slug, t.title AS track_title, m.title AS module_title,
               l.slug, l.title, l.reading_minutes
        FROM last_track lt
-       JOIN lesson_tracks t ON t.id = lt.track_id
+       CROSS JOIN lesson_tracks t
        JOIN lesson_modules m ON m.track_id = t.id
        JOIN lessons l ON l.module_id = m.id
-       WHERE NOT EXISTS (SELECT 1 FROM lesson_progress p WHERE p.user_id = $1 AND p.lesson_id = l.id)
-       ORDER BY m.position, l.position
+       WHERE (t.is_visible OR $2)
+         AND NOT EXISTS (SELECT 1 FROM lesson_progress p WHERE p.user_id = $1 AND p.lesson_id = l.id)
+       ORDER BY CASE WHEN t.id = lt.id THEN 0 WHEN t.position > lt.position THEN 1 ELSE 2 END,
+                t.position, m.position, l.position
        LIMIT 1`,
       [viewer.userId, viewer.isStaff],
     );
@@ -183,7 +187,11 @@ export async function getLearnTracks(viewer: LearnViewer): Promise<LearnTracksRe
   };
 }
 
-/** null when the track does not exist or is hidden from this viewer. */
+/**
+ * null when the track does not exist or is hidden from this viewer. A lesson's
+ * problem and solved counts include, for non-staff, only the problems they can
+ * open (the same rule as the lesson's problem list).
+ */
 export async function getLearnTrack(trackSlug: string, viewer: LearnViewer): Promise<LearnTrackResponse | null> {
   const trackResult = await db.query<{ id: number; slug: string; title: string; description: string | null; is_visible: boolean }>(
     'SELECT id, slug, title, description, is_visible FROM lesson_tracks WHERE slug = $1 AND (is_visible OR $2)',
@@ -200,15 +208,18 @@ export async function getLearnTrack(trackSlug: string, viewer: LearnViewer): Pro
     `SELECT m.slug AS module_slug, m.title AS module_title, m.summary AS module_summary,
             l.slug, l.title, l.summary, l.reading_minutes,
             EXISTS (SELECT 1 FROM lesson_progress p WHERE p.lesson_id = l.id AND p.user_id = $2) AS completed,
-            (SELECT COUNT(*)::int FROM lesson_problems lp WHERE lp.lesson_id = l.id) AS problem_count,
             (SELECT COUNT(*)::int FROM lesson_problems lp
+               JOIN problems p ON p.id = lp.problem_id
+             WHERE lp.lesson_id = l.id AND ($3 OR (p.is_visible AND p.contest_id IS NULL))) AS problem_count,
+            (SELECT COUNT(*)::int FROM lesson_problems lp
+               JOIN problems p ON p.id = lp.problem_id
                JOIN user_problem_rewards r ON r.problem_id = lp.problem_id AND r.user_id = $2
-             WHERE lp.lesson_id = l.id) AS solved_count
+             WHERE lp.lesson_id = l.id AND ($3 OR (p.is_visible AND p.contest_id IS NULL))) AS solved_count
      FROM lesson_modules m
      LEFT JOIN lessons l ON l.module_id = m.id
      WHERE m.track_id = $1
      ORDER BY m.position, l.position`,
-    [track.id, userParam(viewer)],
+    [track.id, userParam(viewer), viewer.isStaff],
   );
 
   const modules: LearnModule[] = [];
@@ -372,6 +383,44 @@ export async function getLearnLesson(lessonSlug: string, viewer: LearnViewer): P
       };
     }),
   };
+}
+
+export interface LearnProblemLesson {
+  trackSlug: string;
+  trackTitle: string;
+  lessonSlug: string;
+  lessonTitle: string;
+  role: LessonProblemRole;
+}
+
+/**
+ * The lessons that use a problem, in curriculum order (the problem page links
+ * back to them). Non-staff get only lessons of visible tracks, and nothing at
+ * all for a problem they may not open (hidden or attached to a contest), so
+ * the answer says no more than the problem page itself would.
+ */
+export async function getProblemLessons(problemId: string, viewer: LearnViewer): Promise<LearnProblemLesson[]> {
+  const result = await db.query<{
+    track_slug: string; track_title: string; lesson_slug: string; lesson_title: string; role: LessonProblemRole;
+  }>(
+    `SELECT t.slug AS track_slug, t.title AS track_title, l.slug AS lesson_slug, l.title AS lesson_title, lp.role
+     FROM lesson_problems lp
+     JOIN problems p ON p.id = lp.problem_id
+     JOIN lessons l ON l.id = lp.lesson_id
+     JOIN lesson_modules m ON m.id = l.module_id
+     JOIN lesson_tracks t ON t.id = m.track_id
+     WHERE lp.problem_id = $1
+       AND ($2 OR (t.is_visible AND p.is_visible AND p.contest_id IS NULL))
+     ORDER BY t.position, m.position, l.position`,
+    [problemId, viewer.isStaff],
+  );
+  return result.rows.map((row) => ({
+    trackSlug: row.track_slug,
+    trackTitle: row.track_title,
+    lessonSlug: row.lesson_slug,
+    lessonTitle: row.lesson_title,
+    role: row.role,
+  }));
 }
 
 export async function getLessonAsset(lessonSlug: string, name: string, viewer: LearnViewer): Promise<{ mimeType: string; data: Buffer } | null> {

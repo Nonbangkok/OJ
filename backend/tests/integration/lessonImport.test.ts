@@ -9,6 +9,7 @@ import {
   getLearnTrack,
   getLearnTracks,
   getLessonAsset,
+  getProblemLessons,
   setLessonCompleted,
 } from '../../services/lessonQueryService';
 import { buildLessonBundle, lessonBundleEntries, PNG_1PX, sampleTracks, zipOf } from '../fixtures/lessonBundle';
@@ -66,8 +67,8 @@ const databaseUrl = process.env.INTEGRATION_DATABASE_URL;
     await admin.end();
   });
 
-  const importSample = async (tracks = sampleTracks(), confirmRemovals = false) =>
-    importLessonBundle(await buildLessonBundle(tracks), { userId: staff.userId, confirmRemovals });
+  const importSample = async (tracks = sampleTracks(), confirmRemovals = false, hideNewTracks = false) =>
+    importLessonBundle(await buildLessonBundle(tracks), { userId: staff.userId, confirmRemovals, hideNewTracks });
 
   it('previews a first import without writing anything', async () => {
     const plan = await previewLessonImport(await buildLessonBundle(sampleTracks()));
@@ -175,6 +176,80 @@ const databaseUrl = process.env.INTEGRATION_DATABASE_URL;
       trackSlug: 'foundations', trackTitle: 'Foundations', moduleTitle: 'Complexity',
       lessonSlug: 'prefix-sums', lessonTitle: 'Prefix Sums', minutes: 12,
     });
+  });
+
+  it('imports new tracks hidden when asked, and leaves existing tracks as staff set them', async () => {
+    const foundationsOnly = sampleTracks().slice(0, 1);
+    await importSample(foundationsOnly, false, true);
+    expect((await getLearnTracks(learner)).tracks).toEqual([]);
+    const foundationsId = (await pool.query<{ id: number }>(`SELECT id FROM lesson_tracks WHERE slug = 'foundations'`)).rows[0].id;
+    await setLessonTrackVisibility(foundationsId, true);
+
+    const result = await importSample(sampleTracks(), false, true);
+    expect(result.plan.tracks.added).toEqual(['graphs']);
+    expect((await getLearnTracks(learner)).tracks.map((t) => t.slug)).toEqual(['foundations']);
+    expect((await getLearnTrack('graphs', staff))!.track.isVisible).toBe(false);
+
+    // Showing new tracks at once never re-shows a track staff hid.
+    await setLessonTrackVisibility(foundationsId, false);
+    await importSample(sampleTracks(), false, false);
+    expect((await getLearnTracks(learner)).tracks.map((t) => t.slug)).toEqual([]);
+  });
+
+  it('continues in the next track once the last-touched track is done', async () => {
+    await importSample();
+    for (const slug of ['time-complexity', 'prefix-sums']) {
+      await setLessonCompleted(learner.userId, (await findVisibleLessonId(slug, learner))!, true);
+    }
+    expect((await getLearnTracks(learner)).continueLesson).toMatchObject({ trackSlug: 'graphs', lessonSlug: 'bfs' });
+
+    // Done with the last track too: fall back to an earlier track that still has work.
+    await setLessonCompleted(learner.userId, (await findVisibleLessonId('prefix-sums', learner))!, false);
+    await setLessonCompleted(learner.userId, (await findVisibleLessonId('bfs', learner))!, true);
+    expect((await getLearnTracks(learner)).continueLesson).toMatchObject({ trackSlug: 'foundations', lessonSlug: 'prefix-sums' });
+
+    // A hidden track is never the place to continue for a learner.
+    await setLessonCompleted(learner.userId, (await findVisibleLessonId('bfs', learner))!, false);
+    await setLessonCompleted(learner.userId, (await findVisibleLessonId('prefix-sums', learner))!, true);
+    const graphsId = (await pool.query<{ id: number }>(`SELECT id FROM lesson_tracks WHERE slug = 'graphs'`)).rows[0].id;
+    await setLessonTrackVisibility(graphsId, false);
+    expect((await getLearnTracks(learner)).continueLesson).toBeNull();
+
+    // Everything done: nothing to continue.
+    await setLessonTrackVisibility(graphsId, true);
+    await setLessonCompleted(learner.userId, (await findVisibleLessonId('bfs', learner))!, true);
+    expect((await getLearnTracks(learner)).continueLesson).toBeNull();
+  });
+
+  it('counts only the problems a learner can open on the track page', async () => {
+    await importSample();
+    await pool.query(`INSERT INTO user_problem_rewards (user_id, problem_id, xp_awarded) VALUES ($1, 'P0002', 10), ($1, 'P0003', 10)`, [learner.userId]);
+    await pool.query(`UPDATE problems SET is_visible = false WHERE id = 'P0003'`);
+    const prefix = (track: Awaited<ReturnType<typeof getLearnTrack>>) =>
+      track!.modules[0].lessons.find((l) => l.slug === 'prefix-sums')!;
+    expect(prefix(await getLearnTrack('foundations', learner))).toMatchObject({ problemCount: 1, solvedCount: 1 });
+    expect(prefix(await getLearnTrack('foundations', staff))).toMatchObject({ problemCount: 2 });
+  });
+
+  it('lists the lessons that use a problem, within what the viewer may see', async () => {
+    await importSample();
+    expect(await getProblemLessons('P0002', guest)).toEqual([
+      { trackSlug: 'foundations', trackTitle: 'Foundations', lessonSlug: 'prefix-sums', lessonTitle: 'Prefix Sums', role: 'example' },
+    ]);
+    expect(await getProblemLessons('P0001', learner)).toEqual([
+      expect.objectContaining({ trackSlug: 'foundations', lessonSlug: 'time-complexity', role: 'example' }),
+    ]);
+    expect(await getProblemLessons('P9999', learner)).toEqual([]);
+
+    const foundationsId = (await pool.query<{ id: number }>(`SELECT id FROM lesson_tracks WHERE slug = 'foundations'`)).rows[0].id;
+    await setLessonTrackVisibility(foundationsId, false);
+    expect(await getProblemLessons('P0001', learner)).toEqual([]);
+    expect(await getProblemLessons('P0001', staff)).toHaveLength(1);
+    await setLessonTrackVisibility(foundationsId, true);
+
+    await pool.query(`UPDATE problems SET is_visible = false WHERE id = 'P0002'`);
+    expect(await getProblemLessons('P0002', learner)).toEqual([]);
+    expect(await getProblemLessons('P0002', staff)).toHaveLength(1);
   });
 
   it('derives problem status and hides contest problems from learners', async () => {
@@ -292,7 +367,7 @@ const databaseUrl = process.env.INTEGRATION_DATABASE_URL;
             : client.query(text, values))) as pg.PoolClient['query'];
         return body(failing);
       }));
-    await expect(importLessonBundle(zip, { userId: staff.userId, confirmRemovals: false })).rejects.toThrow('disk full');
+    await expect(importLessonBundle(zip, { userId: staff.userId, confirmRemovals: false, hideNewTracks: false })).rejects.toThrow('disk full');
     const bfs = await pool.query(`SELECT source_md FROM lessons WHERE slug = 'bfs'`);
     expect(bfs.rows[0].source_md).toContain('เดินทีละชั้น');
   });

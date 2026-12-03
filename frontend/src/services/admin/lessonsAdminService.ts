@@ -15,16 +15,19 @@ const lessonsAdminService = {
    * Upload a bundle. A dry run only previews; a real import answers 400 when the
    * bundle has problems and 409 when it would delete completed lessons — both are
    * returned as outcomes (with the plan) rather than thrown. Other failures throw.
+   * `hideNewTracks` (the server's default when omitted is true) imports the
+   * tracks the bundle adds as hidden; existing tracks keep their visibility.
    */
   importLessonBundle: async (
     file: File,
-    options: { dryRun: boolean; confirmRemovals?: boolean },
+    options: { dryRun: boolean; confirmRemovals?: boolean; hideNewTracks?: boolean },
   ): Promise<LessonImportOutcome> => {
     const form = new FormData();
     form.append('bundle', file);
     const params: Record<string, string> = {};
     if (options.dryRun) params.dryRun = '1';
     if (options.confirmRemovals) params.confirmRemovals = '1';
+    if (options.hideNewTracks !== undefined) params.hideNewTracks = options.hideNewTracks ? '1' : '0';
     try {
       const response = await api.post<{ plan: LessonImportPlan; importId?: number }>('/admin/lessons/import', form, { params });
       if (options.dryRun || response.data.importId === undefined) return { kind: 'preview', plan: response.data.plan };

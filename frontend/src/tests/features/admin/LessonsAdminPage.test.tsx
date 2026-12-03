@@ -84,9 +84,10 @@ describe('LessonsAdminPage', () => {
     expect(screen.getByText('CP-Author@f3e9c21')).toBeInTheDocument();
     expect(within(screen.getByRole('table')).getByText('Disjoint Set Union')).toBeInTheDocument();
 
+    expect(screen.getByRole('checkbox', { name: 'Import new tracks as hidden' })).toBeChecked();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import' })); });
-    expect(service.importLessonBundle).toHaveBeenLastCalledWith(zip, { dryRun: false, confirmRemovals: false });
-    expect(await screen.findByText('Bundle imported: 2 lessons changed.')).toBeInTheDocument();
+    expect(service.importLessonBundle).toHaveBeenLastCalledWith(zip, { dryRun: false, confirmRemovals: false, hideNewTracks: true });
+    expect(await screen.findByText('Bundle imported: 2 lessons changed. New tracks stay hidden until you show them.')).toBeInTheDocument();
     await waitFor(() => expect(service.getLessonOverview).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole('table')).toBeNull();
   });
@@ -119,7 +120,29 @@ describe('LessonsAdminPage', () => {
     const importButton = screen.getByRole('button', { name: 'Import' });
     expect(importButton).toBeEnabled();
     await act(async () => { fireEvent.click(importButton); });
-    expect(service.importLessonBundle).toHaveBeenLastCalledWith(zip, { dryRun: false, confirmRemovals: true });
+    expect(service.importLessonBundle).toHaveBeenLastCalledWith(zip, { dryRun: false, confirmRemovals: true, hideNewTracks: true });
+  });
+
+  it('can import new tracks visible at once', async () => {
+    service.importLessonBundle
+      .mockResolvedValueOnce({ kind: 'preview', plan: plan() })
+      .mockResolvedValueOnce({ kind: 'imported', plan: plan(), importId: 17 });
+    renderPage();
+    await screen.findByText('Foundations');
+    await dropBundle();
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Import new tracks as hidden' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import' })); });
+    expect(service.importLessonBundle).toHaveBeenLastCalledWith(zip, { dryRun: false, confirmRemovals: false, hideNewTracks: false });
+    expect(await screen.findByText('Bundle imported: 2 lessons changed.')).toBeInTheDocument();
+  });
+
+  it('offers the hidden-track option only when the bundle adds tracks', async () => {
+    service.importLessonBundle.mockResolvedValueOnce({ kind: 'preview', plan: plan({ tracks: { added: [], removed: [] } }) });
+    renderPage();
+    await screen.findByText('Foundations');
+    await dropBundle();
+    await screen.findByText('+1 added');
+    expect(screen.queryByRole('checkbox', { name: 'Import new tracks as hidden' })).toBeNull();
   });
 
   it('shows the fresh plan when the server asks for confirmation after the dry run', async () => {

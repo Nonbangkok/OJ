@@ -1,0 +1,28 @@
+/* "Learn: <lesson>" in the problem page's meta line. */
+
+.lessons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  color: var(--text-secondary);
+}
+
+.icon {
+  align-self: center;
+  color: var(--text-muted);
+}
+
+.link {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 2px;
+}
+
+.link:hover { text-decoration-color: currentColor; }
+
+.link:focus-visible {
+  outline: 2px solid var(--action-focus-ring);
+  outline-offset: 2px;
+}

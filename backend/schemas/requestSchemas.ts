@@ -722,14 +722,25 @@ export const learnLessonAssetParamsSchema = z.object({
   name: z.string().regex(LESSON_ASSET_NAME_PATTERN),
 });
 
+/** Problems use VARCHAR(50) string ids, like problemIdParamSchema. */
+export const learnProblemParamsSchema = z.object({ problemId: nonEmptyString.max(50) });
+
 export const lessonProgressBodySchema = z.object({ completed: z.boolean() }).strict();
 
-/** `?dryRun=1` previews; `?confirmRemovals=1` allows deleting completed lessons. */
-const queryFlag = z.enum(['0', '1', 'true', 'false']).optional()
+/**
+ * `?dryRun=1` previews; `?confirmRemovals=1` allows deleting completed lessons;
+ * `?hideNewTracks=0` makes tracks the bundle adds visible at once (by default
+ * they arrive hidden for review; existing tracks keep their visibility).
+ */
+const flagValue = z.enum(['0', '1', 'true', 'false']);
+const queryFlag = flagValue.optional()
   .transform((value) => value === '1' || value === 'true');
+const queryFlagDefaultOn = flagValue.optional()
+  .transform((value) => value === undefined || value === '1' || value === 'true');
 export const lessonImportQuerySchema = z.object({
   dryRun: queryFlag,
   confirmRemovals: queryFlag,
+  hideNewTracks: queryFlagDefaultOn,
 }).strict();
 
 export const lessonTrackIdParamsSchema = z.object({ id: z.coerce.number().int().positive() });
