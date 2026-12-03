@@ -88,7 +88,7 @@ const getRecent = async ({ userId, isStaff }: SearchViewer): Promise<SearchIndex
       FROM submissions s
       JOIN problems p ON p.id = s.problem_id AND ((${VISIBLE_STANDALONE}) OR $2)
       WHERE s.user_id = $1
-      ORDER BY s.id DESC
+      ORDER BY s.submitted_at DESC, s.id DESC
       LIMIT ${SEARCH_INDEX.RECENT_SUBMISSIONS}
     `, [userId, isStaff]),
   ]);

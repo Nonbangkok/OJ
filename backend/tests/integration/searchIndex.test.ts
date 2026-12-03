@@ -106,6 +106,14 @@ const databaseUrl = process.env.INTEGRATION_DATABASE_URL;
     expect(typeof submissions[0].submittedAt).toBe('string');
   });
 
+  it('recent submissions follow submitted_at, not id (a contest finish re-inserts older rows)', async () => {
+    const newer = await submit(1, 'pub', 10);
+    const migrated = await submit(1, 'pub', 20);
+    await pool.query("UPDATE submissions SET submitted_at = NOW() - INTERVAL '1 day' WHERE id = $1", [migrated]);
+    expect(migrated).toBeGreaterThan(newer);
+    expect((await getSearchIndex(user)).recent!.submissions.map(s => s.id)).toEqual([newer, migrated]);
+  });
+
   it('recent submissions skip problems the viewer can no longer open', async () => {
     await submit(1, 'pub', 10);
     await pool.query("UPDATE problems SET contest_id = 1 WHERE id = 'pub'");
