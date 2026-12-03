@@ -28,10 +28,26 @@ const ROLE_LABELS: Record<LearnLessonProblem['role'], string> = { example: 'Exam
 const STATUS_LABELS: Record<NonNullable<LearnLessonProblem['status']>, string> = {
   solved: 'Solved', attempted: 'Attempted', not_tried: 'Not tried',
 };
-/** Shape inside the card's status mark, so status never rests on colour alone (WCAG 1.4.1). */
-const STATUS_GLYPHS: Record<NonNullable<LearnLessonProblem['status']>, string> = {
-  solved: '✓', attempted: '✕', not_tried: '',
+/**
+ * Shape inside the card's status mark (a check, a cross), so status never rests
+ * on colour alone (WCAG 1.4.1). Drawn as a stroke path in a 14×14 box, not a
+ * text glyph, so it renders the same in every font.
+ */
+const STATUS_SHAPES: Record<NonNullable<LearnLessonProblem['status']>, string | null> = {
+  solved: 'M3.75 7.25 6 9.5l4.25-4.75', attempted: 'M4.75 4.75l4.5 4.5m0-4.5-4.5 4.5', not_tried: null,
 };
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function statusShape(doc: Document, path: string): SVGSVGElement {
+  const svg = doc.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 14 14');
+  svg.setAttribute('focusable', 'false');
+  svg.setAttribute('data-part', 'shape');
+  const stroke = doc.createElementNS(SVG_NS, 'path');
+  stroke.setAttribute('d', path);
+  svg.append(stroke);
+  return svg;
+}
 
 export const problemPath = (id: string): string => `/problems/${encodeURIComponent(id)}`;
 
@@ -135,7 +151,9 @@ function buildProblemCard(doc: Document, slot: Element, problem: LearnLessonProb
   const status = problem.status ?? 'none';
   slot.setAttribute('data-state', status);
   // The mark is decoration (colour + shape); its meaning is the visually hidden status text below.
-  const mark = span(doc, 'mark', problem.status ? STATUS_GLYPHS[problem.status] : '');
+  const mark = span(doc, 'mark', '');
+  const shape = problem.status ? STATUS_SHAPES[problem.status] : null;
+  if (shape) mark.append(statusShape(doc, shape));
   mark.setAttribute('aria-hidden', 'true');
   slot.append(mark);
 

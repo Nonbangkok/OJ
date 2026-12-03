@@ -86,7 +86,13 @@ describe('prepareLessonHtml', () => {
     ));
     const cards = [...root.querySelectorAll('[data-lesson="problem"]')];
     expect(cards.map((c) => c.querySelector('[data-part="status"]')?.textContent)).toEqual(['(Solved)', '(Attempted)', '(Not tried)']);
-    expect(cards.map((c) => c.querySelector('[data-part="mark"]')!.textContent)).toEqual(['✓', '✕', '']);
+    // A check, a cross, nothing: drawn shapes, not text glyphs.
+    const shapes = cards.map((c) => c.querySelector('[data-part="mark"] svg path')?.getAttribute('d') ?? null);
+    expect(shapes[0]).toMatch(/^M/);
+    expect(shapes[1]).toMatch(/^M/);
+    expect(shapes[0]).not.toBe(shapes[1]);
+    expect(shapes[2]).toBeNull();
+    expect(cards.map((c) => c.querySelector('[data-part="mark"]')!.textContent)).toEqual(['', '', '']);
     cards.forEach((card) => {
       const mark = card.querySelector('[data-part="mark"]')!;
       expect(mark.getAttribute('aria-hidden')).toBe('true');
