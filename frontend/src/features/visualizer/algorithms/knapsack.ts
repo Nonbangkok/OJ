@@ -93,7 +93,11 @@ function parse(text: string) {
   const v = [0];
   const items = lines.slice(1);
   if (n !== null && items.length !== n) {
-    errors.push({ line: 1, message: `n says ${n} items but ${items.length} item line${items.length === 1 ? '' : 's'} follow.` });
+    // Extra lines: name the first extra one. Missing lines: name the line where the next one should be.
+    errors.push({
+      line: items.length > n ? n + 2 : items.length + 2,
+      message: `Expected ${n} item lines, found ${items.length}.`,
+    });
   }
   items.forEach((line, i) => {
     const t = tokens(line);

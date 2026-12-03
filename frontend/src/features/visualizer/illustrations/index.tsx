@@ -90,17 +90,20 @@ export function KnapsackIllustration() {
   const G = 3;
   const x0 = 30;
   const y0 = 2;
-  // [kind, text]: f filled, r read, c current, e not filled yet
+  // Items (w=3, v=4) then (w=2, v=5), W = 6. Row 2 is mid-fill: dp[2][5] = max(dp[1][5], dp[1][3] + 5) = 9.
   type Kind = 'f' | 'r' | 'c' | 'e';
-  const rows: [Kind, string][][] = [
-    [['f', '0'], ['f', '0'], ['f', '0'], ['f', '0'], ['f', '0'], ['f', '0'], ['f', '0']],
-    [['f', '0'], ['f', '0'], ['f', '0'], ['f', '4'], ['f', '4'], ['f', '4'], ['f', '4']],
-    [['f', '0'], ['f', '0'], ['f', '0'], ['f', '4'], ['f', '4'], ['f', '5'], ['f', '5']],
-    [['e', ''], ['e', ''], ['e', ''], ['e', ''], ['e', ''], ['e', ''], ['e', '']],
+  const table: (number | null)[][] = [
+    [0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 4, 4, 4, 4],
+    [0, 0, 5, 5, 5, 9, null],
+    [null, null, null, null, null, null, null],
   ];
-  rows[2][5] = ['c', '5'];
-  rows[1][5] = ['r', '4']; // dp[i-1][c]
-  rows[1][3] = ['r', '4']; // dp[i-1][c-w]
+  const kindOf = (r: number, c: number): Kind => {
+    if (r === 2 && c === 5) return 'c';
+    if (r === 1 && (c === 5 || c === 3)) return 'r';
+    return table[r][c] === null ? 'e' : 'f';
+  };
+  const rows: [Kind, string][][] = table.map((row, r) => row.map((val, c) => [kindOf(r, c), val === null ? '' : String(val)]));
   const color = (kind: Kind): string => {
     if (kind === 'c') return 'var(--viz-current)';
     if (kind === 'r') return 'var(--viz-read)';
@@ -126,7 +129,7 @@ export function KnapsackIllustration() {
               y={y0 + r * (SIZE + G) + SIZE / 2 + 4}
               textAnchor="middle"
               fontSize={11}
-              style={{ fill: 'currentColor' }}
+              style={{ fill: kind === 'f' || kind === 'e' ? 'var(--text-primary)' : 'currentColor' }}
             >
               {text}
             </text>

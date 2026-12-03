@@ -39,11 +39,20 @@ export default function TableRenderer({ view }: { view: TableView }) {
               {colLabels.map((_, c) => {
                 const isCurrent = current !== null && current[0] === r && current[1] === c;
                 const isRead = reads.some(([rr, rc]) => rr === r && rc === c);
+                const state = isCurrent
+                  ? 'current'
+                  : isRead
+                    ? 'read'
+                    : cells[r][c] === null
+                      ? 'empty'
+                      : chosenRows.includes(r)
+                        ? 'chosen'
+                        : 'filled';
                 const cls = [styles.cell, isCurrent ? styles.current : '', isRead ? styles.read : '']
                   .filter(Boolean)
                   .join(' ');
                 return (
-                  <td key={c} className={cls} data-testid="table-cell" data-row={r} data-col={c}>
+                  <td key={c} className={cls} data-testid="table-cell" data-state={state} data-row={r} data-col={c}>
                     {cells[r][c] ?? ''}
                   </td>
                 );

@@ -21,13 +21,15 @@ describe('TableRenderer', () => {
     expect(screen.getByText('1 (w=2, v=3)')).toBeInTheDocument();
   });
 
-  it('marks the current cell, the cells it reads and chosen rows', () => {
+  it('exposes each cell state through data-state', () => {
     render(<TableRenderer view={view} />);
-    const cells = screen.getAllByTestId('table-cell');
-    expect(cells[5].className).toMatch(/current/);
-    expect(cells[2].className).toMatch(/read/);
-    expect(cells[0].className).toMatch(/read/);
-    expect(cells[1].className).not.toMatch(/read|current/);
+    const states = screen.getAllByTestId('table-cell').map((el) => el.getAttribute('data-state'));
+    // row 0: (0,0) read, (0,1) filled, (0,2) read; row 1: (1,0) chosen, (1,1) empty, (1,2) current
+    expect(states).toEqual(['read', 'filled', 'read', 'chosen', 'empty', 'current']);
+  });
+
+  it('marks chosen rows on their label', () => {
+    render(<TableRenderer view={view} />);
     const labels = screen.getAllByTestId('table-row-label');
     expect(labels[1].className).toMatch(/chosen/);
     expect(labels[0].className).not.toMatch(/chosen/);
