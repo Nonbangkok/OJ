@@ -1,4 +1,5 @@
 import type { AlgorithmModule, Options, ParseError, Step } from '../types';
+import { lineFinder } from '../codeLines';
 import { parseIntStrict, splitLines, tokens } from '../parseUtil';
 import TreeRenderer, { type HeapView } from '../renderers/TreeRenderer';
 
@@ -26,7 +27,7 @@ using namespace std;
 namespace CP {
 template <typename T, typename Comp = std::less<T>>
 struct priority_queue {
-  T mData[32];
+  T mData[32];           // ย่อจาก priority_queue.h: อาเรย์ขนาดคงที่ ไม่มี expand และไม่ throw
   size_t mSize = 0;
   Comp mLess;
 
@@ -93,12 +94,7 @@ const buildCode = (max: boolean): string =>
   );
 
 const code = buildCode(true);
-const codeLines = code.split('\n');
-/** 1-based line of the first line containing `needle`, searching from line `from` (1-based). */
-function lineOf(needle: string, from = 1): number {
-  for (let i = from - 1; i < codeLines.length; i++) if (codeLines[i].includes(needle)) return i + 1;
-  throw new Error(`binary heap code is missing: ${needle}`);
-}
+const lineOf = lineFinder(code, 'binary heap');
 
 const L = (() => {
   const fixUp = lineOf('void fixUp(size_t idx)');

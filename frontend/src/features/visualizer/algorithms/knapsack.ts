@@ -1,5 +1,6 @@
 import type { AlgorithmModule, ParseError, Step } from '../types';
-import { parseIntStrict, splitLines, tokens } from '../parseUtil';
+import { lineFinder } from '../codeLines';
+import { byLine, lineCountError, parseIntStrict, splitLines, tokens } from '../parseUtil';
 import TableRenderer, { type TableView } from '../renderers/TableRenderer';
 
 export interface KnapsackInput {
@@ -45,12 +46,7 @@ int main() {
   cout << '\n';
 }`;
 
-const codeLines = code.split('\n');
-/** 1-based line of the first line containing `needle`, searching from line `from` (1-based). */
-function lineOf(needle: string, from = 1): number {
-  for (let i = from - 1; i < codeLines.length; i++) if (codeLines[i].includes(needle)) return i + 1;
-  throw new Error(`knapsack code is missing: ${needle}`);
-}
+const lineOf = lineFinder(code, 'knapsack');
 
 const L = (() => {
   const dpDecl = lineOf('vector<vector<long long>> dp(n + 1');
@@ -92,13 +88,8 @@ function parse(text: string) {
   const w = [0];
   const v = [0];
   const items = lines.slice(1);
-  if (n !== null && items.length !== n) {
-    // Extra lines: name the first extra one. Missing lines: name the line where the next one should be.
-    errors.push({
-      line: items.length > n ? n + 2 : items.length + 2,
-      message: `Expected ${n} item lines, found ${items.length}.`,
-    });
-  }
+  const countError = n === null ? null : lineCountError(n, items.length, 'item');
+  if (countError) errors.push(countError);
   items.forEach((line, i) => {
     const t = tokens(line);
     const lineNo = i + 2;
@@ -116,7 +107,7 @@ function parse(text: string) {
     }
   });
 
-  if (errors.length > 0 || cap === null) return { ok: false as const, errors };
+  if (errors.length > 0 || cap === null) return { ok: false as const, errors: byLine(errors) };
   return { ok: true as const, value: { cap, w, v } };
 }
 

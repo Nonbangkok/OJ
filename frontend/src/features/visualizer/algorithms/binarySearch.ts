@@ -1,4 +1,5 @@
 import type { AlgorithmModule, Options, ParseError, Step } from '../types';
+import { lineFinder } from '../codeLines';
 import { parseIntStrict, splitLines, tokens } from '../parseUtil';
 import ArrayRenderer, { type ArrayView } from '../renderers/ArrayRenderer';
 
@@ -75,12 +76,7 @@ int main() {
   }
 }`;
 
-const codeLines = code.split('\n');
-/** 1-based line of the first line containing `needle`, searching from line `from` (1-based). */
-function lineOf(needle: string, from = 1): number {
-  for (let i = from - 1; i < codeLines.length; i++) if (codeLines[i].includes(needle)) return i + 1;
-  throw new Error(`binarySearch code is missing: ${needle}`);
-}
+const lineOf = lineFinder(code, 'binarySearch');
 
 const L = (() => {
   const lbFn = lineOf('int firstAtLeast');
@@ -199,8 +195,8 @@ function trace(input: BinarySearchInput): Step<ArrayView>[] {
     found
       ? `lo < n และ a[${lo}] = ${a[lo]} == x = ${x} จึงเจอ x ที่ดัชนี ${lo}`
       : lo >= n
-        ? `lo = ${lo} == n จึงไม่มี a[lo] ให้เช็ก x = ${x} ไม่อยู่ในอาร์เรย์`
-        : `a[${lo}] = ${a[lo]} != x = ${x} จึงไม่เจอ x ในอาร์เรย์`,
+        ? `lo = ${lo} == n จึงไม่มี a[lo] ให้เช็ก x = ${x} ไม่อยู่ในอาเรย์`
+        : `a[${lo}] = ${a[lo]} != x = ${x} จึงไม่เจอ x ในอาเรย์`,
     view(found ? lo : -1, found ? [lo] : []),
   );
   return steps;

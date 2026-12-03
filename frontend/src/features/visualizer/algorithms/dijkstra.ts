@@ -1,5 +1,6 @@
 import type { AlgorithmModule, Options, ParseError, Step } from '../types';
-import { parseIntStrict, splitLines, tokens } from '../parseUtil';
+import { lineFinder } from '../codeLines';
+import { byLine, lineCountError, parseIntStrict, splitLines, tokens } from '../parseUtil';
 import GraphRenderer, { type GraphView } from '../renderers/GraphRenderer';
 import { layoutGraph } from '../renderers/graphLayout';
 
@@ -75,12 +76,7 @@ const buildCode = (directed: boolean): string =>
     .replace('@@BACK@@', directed ? '// (กราฟทางเดียว จึงไม่มี adj[v].push_back)' : 'adj[v].push_back({u, w});');
 const code = buildCode(false);
 
-const codeLines = code.split('\n');
-/** 1-based line of the first line containing `needle`, searching from line `from` (1-based). */
-function lineOf(needle: string, from = 1): number {
-  for (let i = from - 1; i < codeLines.length; i++) if (codeLines[i].includes(needle)) return i + 1;
-  throw new Error(`dijkstra code is missing: ${needle}`);
-}
+const lineOf = lineFinder(code, 'dijkstra');
 
 // Both variants differ only inside two lines, so these numbers hold for either.
 const L = (() => {
@@ -137,13 +133,8 @@ function parse(text: string, options: Options) {
 
   const edges: DijkstraInput['edges'] = [];
   const rows = lines.slice(1);
-  if (m !== null && rows.length !== m) {
-    // Extra lines: name the first extra one. Missing lines: name the line where the next one should be.
-    errors.push({
-      line: rows.length > m ? m + 2 : rows.length + 2,
-      message: `Expected ${m} edge lines, found ${rows.length}.`,
-    });
-  }
+  const countError = m === null ? null : lineCountError(m, rows.length, 'edge');
+  if (countError) errors.push(countError);
   rows.forEach((row, i) => {
     const t = tokens(row);
     const lineNo = i + 2;
@@ -169,7 +160,7 @@ function parse(text: string, options: Options) {
     if (errors.length === rowErrors && u !== null && v !== null && w !== null) edges.push({ u, v, w });
   });
 
-  if (errors.length > 0 || n === null || s === null) return { ok: false as const, errors };
+  if (errors.length > 0 || n === null || s === null) return { ok: false as const, errors: byLine(errors) };
   return { ok: true as const, value: { n, s, directed, edges } };
 }
 
@@ -294,10 +285,13 @@ function trace(input: DijkstraInput): Step<GraphView>[] {
   if (previous !== null) settled.add(previous);
 
   const last = n;
+  // The final step paints the parent edges green; only talk about them when there are some.
+  const hasTree = parentEdge.some((e) => e >= 0);
   if (dist[last] === Infinity) {
     push(
       [L.loop, L.tail, L.outNone],
-      `heap ว่างแล้ว จบการทำงาน จุดที่ไปไม่ถึงยังเป็น ∞ (ในโค้ดตัวอย่างพิมพ์ -1 เพราะไปจุด ${last} ไม่ถึง) เส้นสีเขียวคือเส้นทางสั้นที่สุดที่เก็บใน parent`,
+      `heap ว่างแล้ว จบการทำงาน จุดที่ไปไม่ถึงยังเป็น ∞ (ในโค้ดตัวอย่างพิมพ์ -1 เพราะไปจุด ${last} ไม่ถึง)`
+        + (hasTree ? ' เส้นสีเขียวคือเส้นทางสั้นที่สุดที่เก็บใน parent' : ''),
       { answer: -1 },
       null,
       null,
@@ -309,7 +303,9 @@ function trace(input: DijkstraInput): Step<GraphView>[] {
     path.reverse();
     push(
       [L.loop, L.tail, L.outDist, L.outPath],
-      `heap ว่างแล้ว จบการทำงาน dist ทุกจุดคือระยะสั้นที่สุดจากจุด ${s} เส้นสีเขียวคือเส้นทางที่เก็บใน parent โค้ดตัวอย่างพิมพ์ dist[${last}] = ${dist[last]} และเส้นทาง ${path.join(' ')}`,
+      `heap ว่างแล้ว จบการทำงาน dist ทุกจุดคือระยะสั้นที่สุดจากจุด ${s}`
+        + (hasTree ? ' เส้นสีเขียวคือเส้นทางที่เก็บใน parent' : '')
+        + ` โค้ดตัวอย่างพิมพ์ dist[${last}] = ${dist[last]} และเส้นทาง ${path.join(' ')}`,
       { answer: dist[last], path },
       null,
       null,

@@ -82,7 +82,29 @@ describe('dijkstra module', () => {
   it('names the first extra or next missing line on an edge count mismatch', () => {
     expect(errorsOf('3 2 1\n1 2 4')).toEqual([{ line: 3, message: 'Expected 2 edge lines, found 1.' }]);
     expect(errorsOf('3 2 1')).toEqual([{ line: 2, message: 'Expected 2 edge lines, found 0.' }]);
-    expect(errorsOf('3 1 1\n1 2 4\n2 3 1\n1 3 1')).toEqual([{ line: 3, message: 'Expected 1 edge lines, found 3.' }]);
+    expect(errorsOf('3 1 1\n1 2 4\n2 3 1\n1 3 1')).toEqual([{ line: 3, message: 'Expected 1 edge line, found 3.' }]);
+  });
+
+  it('lists errors in line order', () => {
+    // The count error names line 3; the bad endpoint is on line 2, so it comes first.
+    expect(errorsOf('3 1 1\n1 9 4\n2 3 1\n1 3 1').map((e) => e.line)).toEqual([2, 3]);
+    expect(errorsOf('x 1 1\n1 2 4\n1 2 x').map((e) => e.line)).toEqual([1, 3, 3]);
+  });
+
+  it('mentions the green parent edges in the final narration only when there are some', () => {
+    const final = (text: string, options = und) => {
+      const steps = dijkstra.trace(valueOf(text, options));
+      return steps[steps.length - 1];
+    };
+    const lone = final('3 0 2');
+    expect(lone.view.edges.some((e) => e.state === 'tree')).toBe(false);
+    expect(lone.narration).not.toContain('เส้นสีเขียว');
+    const single = final('1 0 1');
+    expect(single.narration).not.toContain('เส้นสีเขียว');
+    const partial = final('3 1 1\n1 2 4', dir);
+    expect(partial.view.edges.some((e) => e.state === 'tree')).toBe(true);
+    expect(partial.narration).toContain('เส้นสีเขียว');
+    expect(final('5 6 1\n1 2 7\n1 3 2\n3 2 3\n2 4 1\n3 4 8\n4 5 4').narration).toContain('เส้นสีเขียว');
   });
 
   it('codeFor changes the adj[v] line only, with the same line count', () => {
@@ -230,7 +252,7 @@ describe('dijkstra module', () => {
   });
 
   it('shows the pq sorted as "(d,u)" and a stale pop is skipped', () => {
-    // 1-2 (1), 1-2 (5) parallel: pq gets (5,2) is never pushed since 1 already improved; use a triangle instead.
+    // Triangle 1-2 (5), 1-3 (1), 3-2 (1): (5,2) goes in first, 3 then improves dist[2] to 2, so (5,2) pops stale.
     const input = valueOf('3 3 1\n1 2 5\n1 3 1\n3 2 1', dir);
     const steps = dijkstra.trace(input);
     const pqs = steps.map((s) => s.vars.pq as string[]);

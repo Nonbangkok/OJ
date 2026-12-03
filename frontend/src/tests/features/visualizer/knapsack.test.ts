@@ -50,7 +50,7 @@ describe('knapsack module', () => {
     expect(errorsOf('2 5\n1 1 1\n2 3').some((e) => e.line === 2)).toBe(true);
     expect(errorsOf('2 5\n1 1')).toEqual([{ line: 3, message: 'Expected 2 item lines, found 1.' }]);
     expect(errorsOf('2 5')).toEqual([{ line: 2, message: 'Expected 2 item lines, found 0.' }]);
-    expect(errorsOf('1 5\n1 1\n2 2\n3 3')).toEqual([{ line: 3, message: 'Expected 1 item lines, found 3.' }]);
+    expect(errorsOf('1 5\n1 1\n2 2\n3 3')).toEqual([{ line: 3, message: 'Expected 1 item line, found 3.' }]);
     expect(knapsack.parse('8 20\n' + Array(8).fill('20 999').join('\n'), noOpts).ok).toBe(true);
   });
 

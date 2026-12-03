@@ -1,4 +1,5 @@
 import type { AlgorithmModule, Options, ParseError, Step } from '../types';
+import { lineFinder } from '../codeLines';
 import { parseIntStrict, splitLines, tokens } from '../parseUtil';
 import GridRenderer, { type GridCellState, type GridView } from '../renderers/GridRenderer';
 
@@ -61,12 +62,7 @@ const buildCode = (eight: boolean): string =>
   codeTemplate.replace('@@DIRS@@', dirsText(eight ? 8 : 4)).replace('@@N@@', eight ? '8' : '4');
 const code = buildCode(false);
 
-const codeLines = code.split('\n');
-/** 1-based line of the first line containing `needle`, searching from line `from` (1-based). */
-function lineOf(needle: string, from = 1): number {
-  for (let i = from - 1; i < codeLines.length; i++) if (codeLines[i].includes(needle)) return i + 1;
-  throw new Error(`bfsGrid code is missing: ${needle}`);
-}
+const lineOf = lineFinder(code, 'bfsGrid');
 
 // Both variants differ only inside a line, so these numbers hold for either.
 const L = (() => {
