@@ -47,3 +47,39 @@ export function BinarySearchIllustration() {
     </svg>
   );
 }
+
+/** A small grid mid-BFS: a wall, visited cells, the current cell and the frontier. Same tokens as GridRenderer.module.css. */
+export function BfsGridIllustration() {
+  const SIZE = 20;
+  const G = 3;
+  const x0 = 36;
+  const y0 = 2;
+  const rows = ['vvf.', 'v#cf', 'vv#.', 'v...'];
+  const color = (ch: string): string => {
+    if (ch === 'v') return 'var(--viz-visited)';
+    if (ch === 'c') return 'var(--viz-current)';
+    if (ch === 'f') return 'var(--viz-frontier)';
+    if (ch === '#') return 'var(--viz-wall)';
+    return 'var(--viz-muted)';
+  };
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {rows.map((row, r) =>
+        [...row].map((ch, c) => (
+          <rect
+            key={`${r}-${c}`}
+            x={x0 + c * (SIZE + G)}
+            y={y0 + r * (SIZE + G)}
+            width={SIZE}
+            height={SIZE}
+            rx={3}
+            fill={ch === '#' ? color(ch) : 'none'}
+            stroke={color(ch)}
+            strokeWidth={ch === 'c' ? 3 : 1.5}
+            opacity={ch === '.' ? 0.6 : 1}
+          />
+        )),
+      )}
+    </svg>
+  );
+}

@@ -91,7 +91,7 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
         </div>
         <details className={`${styles.panel} ${styles.code}`} open>
           <summary id={codeTitleId} className={styles.panelTitle}>Code</summary>
-          <CodePanel code={module.code} lines={step?.line ?? []} labelledBy={codeTitleId} />
+          <CodePanel code={module.codeFor ? module.codeFor(input.options) : module.code} lines={step?.line ?? []} labelledBy={codeTitleId} />
         </details>
         <details className={`${styles.panel} ${styles.vars}`} open>
           <summary id={varsTitleId} className={styles.panelTitle}>Variables</summary>

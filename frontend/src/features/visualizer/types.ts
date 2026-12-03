@@ -37,6 +37,8 @@ export interface Example {
 export interface AlgorithmModule<I, V> {
   /** C++ source; `Step.line` is 1-based into this. */
   code: string;
+  /** Per-option variant of `code` (same line count, so `Step.line` stays valid); the viewer prefers it when present. */
+  codeFor?(options: Options): string;
   /** Shown in the input dialog. */
   inputFormat: string;
   options: OptionSpec[];

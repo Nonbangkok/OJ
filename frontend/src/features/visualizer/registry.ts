@@ -1,4 +1,4 @@
-import { BinarySearchIllustration } from './illustrations';
+import { BfsGridIllustration, BinarySearchIllustration } from './illustrations';
 import type { VisualizerEntry } from './types';
 
 export const VISUALIZER_PATH = '/visualizer';
@@ -23,6 +23,24 @@ export const VISUALIZERS: VisualizerEntry[] = [
     complexity: 'O(log n)',
     Illustration: BinarySearchIllustration,
     load: () => import('./algorithms/binarySearch'),
+  },
+  {
+    slug: 'bfs-grid',
+    name: 'BFS / flood fill',
+    nameTh: 'บีเอฟเอส / ฟลัดฟิลล์',
+    tags: ['bfs', 'flood fill', 'grid', 'ตาราง', 'queue', 'คิว', 'multi-source', 'shortest path'],
+    track: 'intermediate',
+    lessonSlug: 'flood-fill',
+    summaryTh: 'หาระยะสั้นที่สุดจาก S ไปทุกช่องในตาราง โดยค่อย ๆ ลามออกไปทีละชั้น',
+    howItWorksTh:
+      'ตารางคือกราฟที่ทุกเส้นยาวเท่ากัน ช่องที่ติดกันคือเพื่อนบ้านกัน (4 ทิศ หรือ 8 ทิศถ้านับแนวทแยง) '
+      + 'BFS ใส่ช่อง S ลงคิวด้วย dist = 0 แล้วเอาหัวคิวออกมาทีละช่อง ดูเพื่อนบ้านของมัน ช่องไหนไม่ใช่กำแพงและยังไม่เคยไปถึง '
+      + '(dist ยังเป็น -1) ก็ตั้ง dist = dist ของช่องปัจจุบัน + 1 แล้วใส่ลงท้ายคิว คิวเป็น FIFO จึงเดินครบทุกช่องที่ห่าง 1 ก้าวก่อน '
+      + 'แล้วค่อยไปช่องที่ห่าง 2 ก้าว ไล่ไปเรื่อย ๆ ทำให้ dist ที่ได้เป็นจำนวนก้าวน้อยที่สุดเสมอ '
+      + 'ถ้ามี S หลายช่อง ก็ใส่ทุกช่องลงคิวตั้งแต่แรกด้วยระยะ 0 (multi-source BFS) แล้ว BFS รอบเดียว',
+    complexity: 'O(R·C)',
+    Illustration: BfsGridIllustration,
+    load: () => import('./algorithms/bfsGrid'),
   },
 ];
 

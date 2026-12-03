@@ -1,0 +1,64 @@
+.root {
+  overflow: auto;
+  padding: 1.25rem 0.5rem;
+  --viz-grid-cell: 2.25rem;
+}
+
+.grid {
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  margin: 0 auto;
+}
+
+.cell {
+  width: var(--viz-grid-cell);
+  height: var(--viz-grid-cell);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 2px solid var(--viz-muted);
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  background: var(--background-primary);
+}
+
+.open {
+  opacity: 0.85;
+}
+
+.wall {
+  background: var(--viz-wall);
+  border-color: var(--viz-wall);
+}
+
+.frontier {
+  border-color: var(--viz-frontier);
+  color: var(--viz-frontier);
+}
+
+.visited {
+  border-color: var(--viz-visited);
+  color: var(--viz-visited);
+}
+
+.current {
+  border-color: var(--viz-current);
+  color: var(--viz-current);
+  border-width: 3px;
+}
+
+.probe {
+  outline: 2px solid var(--viz-read);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell {
+    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+  }
+}
