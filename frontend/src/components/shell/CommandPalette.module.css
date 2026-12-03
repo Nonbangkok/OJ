@@ -1,7 +1,9 @@
 .command {
   display: flex;
   flex-direction: column;
-  min-width: min(560px, 90vw);
+  /* Fill the dialog's content box, never more: a fixed min-width overflowed it. */
+  width: 100%;
+  min-width: 0;
 }
 
 .inputRow {
@@ -15,6 +17,7 @@
 
 .input {
   flex: 1;
+  min-width: 0;
   border: 0;
   outline: none;
   background: transparent;
@@ -44,8 +47,10 @@
 
 .item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  column-gap: 10px;
+  row-gap: 2px;
   padding: 8px;
   border-radius: var(--radius-md);
   color: var(--text-primary);
@@ -55,6 +60,7 @@
 
 /* The leading icon only: status marks keep their verdict colour. */
 .item > svg {
+  flex: none;
   color: var(--text-muted);
 }
 
@@ -62,9 +68,10 @@
   background: var(--background-tertiary);
 }
 
+/* At least ~10 characters before the aside may sit beside it; otherwise the aside wraps below. */
 .title {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 10ch;
+  min-width: 10ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -75,6 +82,16 @@
   background: transparent;
   color: inherit;
   font-weight: 600;
+}
+
+.aside {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  column-gap: 8px;
+  margin-left: auto;
+  max-width: 100%;
 }
 
 .mono {
