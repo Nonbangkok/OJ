@@ -2,11 +2,12 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { CommandPaletteProvider } from '../../../components/shell/CommandPaletteContext';
 import submissionService from '../../../services/submissionService';
-import contestService from '../../../services/contestService';
 import { useAuth } from '../../../context/AuthContext';
+import { useSearchIndex } from '../../../features/spotlight/useSearchIndex';
+import type { SearchIndex, UserSuggestion } from '../../../types';
 
-jest.mock('../../../services/submissionService', () => ({ __esModule: true, default: { searchProblems: jest.fn(), searchUsers: jest.fn() } }));
-jest.mock('../../../services/contestService', () => ({ __esModule: true, default: { getAll: jest.fn() } }));
+jest.mock('../../../services/submissionService', () => ({ __esModule: true, default: { searchUsers: jest.fn() } }));
+jest.mock('../../../features/spotlight/useSearchIndex', () => ({ useSearchIndex: jest.fn() }));
 jest.mock('../../../context/AuthContext', () => ({ useAuth: jest.fn() }));
 jest.mock('../../../context/SettingsContext', () => ({ useSettings: () => ({ isPrivateMode: false }) }));
 const mockToggleTheme = jest.fn();
@@ -17,8 +18,47 @@ beforeAll(() => {
   (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
 });
 
+const HOUR_AGO = new Date(Date.now() - 3_600_000).toISOString();
+
+const fixtureIndex = (): SearchIndex => ({
+  problems: [
+    { id: 'hp_seg03', title: 'Segment Tree', difficulty: 5, type: 'header', status: 'attempted' },
+    { id: 'lp_bsa01', title: 'Binary Search Answer', difficulty: 3, type: 'standard', status: 'solved' },
+    { id: 'hp_vec04_erase', title: 'vector::erase', difficulty: 1, type: 'header', status: null },
+    { id: 'lp_apsp01', title: 'All Pairs Shortest Paths', difficulty: 6, type: 'standard', status: null },
+    { id: 'lp_sec01', title: 'Secret Sauce', difficulty: 2, type: 'standard', status: null, hidden: true },
+  ],
+  lessons: [
+    { slug: 'binary-search', title: 'Binary Search Basics', trackSlug: 'foundations', trackTitle: 'Foundations', completed: true },
+    { slug: 'shortest-paths', title: 'Shortest Paths', trackSlug: 'graphs', trackTitle: 'Graphs', completed: false },
+  ],
+  contests: [
+    { id: 7, title: 'Weekly Round Seven', status: 'running', startTime: HOUR_AGO, endTime: HOUR_AGO },
+  ],
+  recent: {
+    continue: {
+      id: 'hp_seg03', title: 'Segment Tree', difficulty: 5, xp: 40,
+      bestScore: 60, attempts: 3, lastTriedAt: HOUR_AGO, latestStatus: 'Wrong Answer', caseStatuses: [],
+    },
+    submissions: [
+      { id: 18234, problemId: 'hp_seg03', problemTitle: 'Segment Tree', status: 'Wrong Answer', score: 60, submittedAt: HOUR_AGO },
+      { id: 18230, problemId: 'lp_bsa01', problemTitle: 'Binary Search Answer', status: 'Accepted', score: 100, submittedAt: HOUR_AGO },
+      { id: 18221, problemId: 'hp_seg03', problemTitle: 'Segment Tree', status: 'Time Limit Exceeded', score: 20, submittedAt: HOUR_AGO },
+      { id: 18200, problemId: 'hp_seg03', problemTitle: 'Segment Tree', status: 'Accepted', score: 100, submittedAt: HOUR_AGO },
+    ],
+  },
+});
+
 const asRole = (role: 'user' | 'staff') =>
   jest.mocked(useAuth).mockReturnValue({ user: { id: 1, username: 'n', role, hasAvatar: false } } as ReturnType<typeof useAuth>);
+const asGuest = () => jest.mocked(useAuth).mockReturnValue({ user: null } as ReturnType<typeof useAuth>);
+
+const seedRecent = () => window.localStorage.setItem('oj.spotlight.recent.1', JSON.stringify([
+  { kind: 'problem', id: 'lp_bsa01', title: 'Binary Search Answer', at: 4 },
+  { kind: 'lesson', id: 'binary-search', title: 'Binary Search Basics', at: 3 },
+  { kind: 'problem', id: 'gone_01', title: 'Removed problem', at: 2 },
+  { kind: 'user', id: 'carol', title: 'carol', at: 1 },
+]));
 
 const renderApp = () => {
   const router = createMemoryRouter(
@@ -29,20 +69,39 @@ const renderApp = () => {
   return router;
 };
 
+const openPalette = () => {
+  fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
+  return screen.getByRole('dialog', { name: 'Search' });
+};
+const type = (value: string) => fireEvent.change(screen.getByRole('combobox'), { target: { value } });
+const headings = () => Array.from(document.querySelectorAll('[cmdk-group-heading]')).map((el) => el.textContent);
+const groupOptions = (heading: string) => {
+  const group = Array.from(document.querySelectorAll('[cmdk-group]'))
+    .find((el) => el.querySelector('[cmdk-group-heading]')?.textContent === heading);
+  if (!group) throw new Error(`no group ${heading}`);
+  return within(group as HTMLElement).getAllByRole('option');
+};
+
+const deferred = <T,>() => {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => { resolve = r; });
+  return { promise, resolve };
+};
+
 describe('CommandPalette', () => {
   beforeEach(() => {
     jest.useFakeTimers();
+    window.localStorage.clear();
     asRole('user');
-    jest.mocked(contestService.getAll).mockResolvedValue([]);
-    jest.mocked(submissionService.searchProblems).mockResolvedValue([{ id: 'hp_vec04_erase', title: 'vector::erase' }]);
+    jest.mocked(useSearchIndex).mockReturnValue({ index: fixtureIndex(), loading: false });
     jest.mocked(submissionService.searchUsers).mockResolvedValue([]);
   });
   afterEach(() => jest.useRealTimers());
 
   it('opens with Ctrl+K', () => {
     renderApp();
-    fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
-    expect(screen.getByRole('dialog', { name: 'Search' })).toBeInTheDocument();
+    expect(openPalette()).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toHaveAttribute('placeholder', 'Search problems, lessons, contests, people…');
   });
 
   it('does not open on / while typing', () => {
@@ -53,61 +112,147 @@ describe('CommandPalette', () => {
     expect(screen.queryByRole('dialog', { name: 'Search' })).toBeNull();
   });
 
-  it('searches problems after a pause and opens the chosen one', async () => {
+  it('opening view shows Continue, Recent submissions and Recently opened', () => {
+    seedRecent();
+    renderApp();
+    openPalette();
+    expect(headings()).toEqual(['Continue', 'Recent submissions', 'Recently opened', 'Go to', 'Actions']);
+    const [cont] = groupOptions('Continue');
+    expect(cont).toHaveTextContent('Segment Tree');
+    expect(cont).toHaveTextContent('hp_seg03');
+    expect(cont).toHaveTextContent('Attempted · 60/100 · 1 hour ago');
+    const submissions = groupOptions('Recent submissions');
+    expect(submissions).toHaveLength(3);
+    expect(submissions[0]).toHaveTextContent('#18234');
+    expect(submissions[0]).toHaveTextContent('60');
+    const recent = groupOptions('Recently opened');
+    expect(recent.map((o) => o.textContent)).toEqual([
+      expect.stringContaining('Binary Search Answer'),
+      expect.stringContaining('Binary Search Basics'),
+      expect.stringContaining('carol'),
+    ]);
+  });
+
+  it('opens a recently opened lesson at its track URL', () => {
+    seedRecent();
     const router = renderApp();
-    fireEvent.keyDown(document.body, { key: '/' });
-    const box = within(screen.getByRole('dialog', { name: 'Search' })).getByRole('combobox');
-    fireEvent.change(box, { target: { value: 'vec' } });
-    expect(submissionService.searchProblems).not.toHaveBeenCalled();
-    await act(async () => { jest.advanceTimersByTime(200); });
-    expect(submissionService.searchProblems).toHaveBeenCalledTimes(1);
-    expect(submissionService.searchProblems).toHaveBeenCalledWith('vec');
-    const option = await screen.findByRole('option', { name: /vector::erase/ });
-    expect(option).toHaveTextContent('hp_vec04_erase');
-    fireEvent.click(option);
-    expect(router.state.location.pathname).toBe('/problems/hp_vec04_erase');
+    openPalette();
+    fireEvent.click(groupOptions('Recently opened')[1]);
+    expect(router.state.location.pathname).toBe('/learn/foundations/binary-search');
+  });
+
+  it("a guest's opening view has only Go to and Actions", () => {
+    asGuest();
+    jest.mocked(useSearchIndex).mockReturnValue({ index: null, loading: false });
+    seedRecent();
+    renderApp();
+    openPalette();
+    expect(headings()).toEqual(['Go to', 'Actions']);
+  });
+
+  it('selecting a recent submission navigates to /submissions/:id', () => {
+    const router = renderApp();
+    openPalette();
+    fireEvent.click(groupOptions('Recent submissions')[1]);
+    expect(router.state.location.pathname).toBe('/submissions/18230');
     expect(screen.queryByRole('dialog', { name: 'Search' })).toBeNull();
   });
 
-  it('shows the Users group only to staff', async () => {
-    renderApp();
-    fireEvent.keyDown(document.body, { key: 'k', metaKey: true });
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'na' } });
-    await act(async () => { jest.advanceTimersByTime(200); });
-    expect(submissionService.searchUsers).not.toHaveBeenCalled();
-  });
-
-  it('searches users for staff', async () => {
-    asRole('staff');
-    jest.mocked(submissionService.searchUsers).mockResolvedValue([{ id: 2, username: 'nattapat' }] as never);
+  it('opens a problem from the index and bolds the matched part', () => {
     const router = renderApp();
-    fireEvent.keyDown(document.body, { key: 'k', metaKey: true });
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'nat' } });
-    await act(async () => { jest.advanceTimersByTime(200); });
-    fireEvent.click(await screen.findByRole('option', { name: /nattapat/ }));
-    expect(router.state.location.pathname).toBe('/profile/nattapat');
+    openPalette();
+    type('vec');
+    const [option] = groupOptions('Problems');
+    expect(option).toHaveTextContent('vector::erase');
+    expect(option).toHaveTextContent('hp_vec04_erase');
+    expect(option.querySelector('mark')).toHaveTextContent(/^vec$/);
+    fireEvent.click(option);
+    expect(router.state.location.pathname).toBe('/problems/hp_vec04_erase');
   });
 
-  it('does not call the login-only search endpoints for guests', async () => {
-    jest.mocked(useAuth).mockReturnValue({ user: null } as ReturnType<typeof useAuth>);
+  it('typed query ranks a misspelled title first and shows its status', () => {
     renderApp();
-    fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'rev' } });
+    openPalette();
+    type('sgement');
+    const [first] = groupOptions('Problems');
+    expect(first).toHaveTextContent('Segment Tree');
+    expect(first).toHaveTextContent('Attempted');
+  });
+
+  it('a lesson-title query puts Lessons before Problems', () => {
+    renderApp();
+    openPalette();
+    type('shortest paths');
+    const order = headings();
+    expect(order.indexOf('Lessons')).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf('Lessons')).toBeLessThan(order.indexOf('Problems'));
+  });
+
+  it('lesson and contest items show their track, completion and status', () => {
+    renderApp();
+    openPalette();
+    type('binary search basics');
+    const [lesson] = groupOptions('Lessons');
+    expect(lesson).toHaveTextContent('Foundations');
+    expect(lesson).toHaveTextContent('Completed');
+    type('weekly round');
+    const [contest] = groupOptions('Contests');
+    expect(contest).toHaveTextContent('Running');
+  });
+
+  it('students can search people', async () => {
+    jest.mocked(submissionService.searchUsers).mockResolvedValue([{ id: 2, username: 'alice' }]);
+    const router = renderApp();
+    openPalette();
+    type('al');
+    expect(submissionService.searchUsers).not.toHaveBeenCalled();
     await act(async () => { jest.advanceTimersByTime(200); });
-    expect(submissionService.searchProblems).not.toHaveBeenCalled();
+    expect(submissionService.searchUsers).toHaveBeenCalledWith('al');
+    fireEvent.click(await screen.findByRole('option', { name: /alice/ }));
+    expect(router.state.location.pathname).toBe('/profile/alice');
+  });
+
+  it('does not show a stale people answer', async () => {
+    const forAl = deferred<UserSuggestion[]>();
+    jest.mocked(submissionService.searchUsers).mockImplementation((term: string) => (
+      term === 'al' ? forAl.promise : new Promise(() => undefined)
+    ));
+    renderApp();
+    openPalette();
+    type('al');
+    await act(async () => { jest.advanceTimersByTime(200); });
+    type('bo');
+    await act(async () => { jest.advanceTimersByTime(200); });
+    await act(async () => { forAl.resolve([{ id: 2, username: 'alice' }]); });
+    expect(screen.queryByRole('option', { name: /alice/ })).toBeNull();
+  });
+
+  it('does not call the people search for guests', async () => {
+    asGuest();
+    renderApp();
+    openPalette();
+    type('rev');
+    await act(async () => { jest.advanceTimersByTime(200); });
     expect(submissionService.searchUsers).not.toHaveBeenCalled();
   });
 
-  it('drops results from an older query as soon as the query changes', async () => {
+  it('staff see the Hidden badge', () => {
+    asRole('staff');
     renderApp();
-    fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'vec' } });
-    await act(async () => { jest.advanceTimersByTime(200); });
-    expect(await screen.findByRole('option', { name: /vector::erase/ })).toBeInTheDocument();
-    jest.mocked(submissionService.searchProblems).mockReturnValue(new Promise(() => undefined));
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'zzz' } });
-    await act(async () => { jest.advanceTimersByTime(200); });
-    expect(screen.queryByRole('option', { name: /vector::erase/ })).toBeNull();
+    openPalette();
+    type('secret');
+    const [hidden] = groupOptions('Problems');
+    expect(hidden).toHaveTextContent('Secret Sauce');
+    expect(hidden).toHaveTextContent('Hidden');
+  });
+
+  it('with no index, typed queries still find pages', () => {
+    jest.mocked(useSearchIndex).mockReturnValue({ index: null, loading: false });
+    renderApp();
+    openPalette();
+    type('prob');
+    expect(screen.getByRole('option', { name: 'Problems' })).toBeInTheDocument();
+    expect(headings()).toEqual(['Go to']);
   });
 
   it('does not open over another open dialog', () => {
@@ -119,7 +264,7 @@ describe('CommandPalette', () => {
 
   it('toggles the theme', () => {
     renderApp();
-    fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
+    openPalette();
     fireEvent.click(screen.getByRole('option', { name: /toggle theme/i }));
     expect(mockToggleTheme).toHaveBeenCalled();
   });

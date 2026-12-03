@@ -53,7 +53,8 @@
   cursor: pointer;
 }
 
-.item svg {
+/* The leading icon only: status marks keep their verdict colour. */
+.item > svg {
   color: var(--text-muted);
 }
 
@@ -61,9 +62,47 @@
   background: var(--background-tertiary);
 }
 
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Matched part of a title: bold, not a highlight colour. */
+.title mark {
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+}
+
 .mono {
-  margin-left: auto;
   font-family: var(--font-family-mono);
   font-size: 12px;
   color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Status, track and time text beside a result. */
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.done {
+  color: var(--verdict-accepted);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
