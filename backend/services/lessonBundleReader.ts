@@ -9,6 +9,7 @@ import {
   LESSON_LIMITS,
   LESSON_PROBLEM_ID_PATTERN,
   LESSON_PROBLEM_ROLES,
+  LESSON_RENDERER_VERSION,
   LESSON_SLUG_MAX_LENGTH,
   LESSON_SLUG_PATTERN,
   type LessonProblemRole,
@@ -217,9 +218,15 @@ async function openBundle(zip: Buffer): Promise<BundleFiles> {
   return new BundleFiles(entries);
 }
 
+/**
+ * What makes a lesson "changed" in a dry run. The stored HTML and TOC are a
+ * function of the source and the renderer, so the renderer's version is hashed
+ * too: a renderer fix then shows up as changed lessons instead of "0 changed".
+ */
 function hashLesson(lesson: Omit<BundleLesson, 'contentHash' | 'html' | 'toc' | 'problemRefs'>, trackSlug: string, moduleSlug: string): string {
   const hash = createHash('sha256');
   hash.update(JSON.stringify({
+    renderer: LESSON_RENDERER_VERSION,
     trackSlug, moduleSlug, slug: lesson.slug, title: lesson.title, summary: lesson.summary,
     minutes: lesson.minutes, position: lesson.position, problems: lesson.problems,
   }));

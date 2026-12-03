@@ -52,5 +52,17 @@ export const LESSON_ASSET_TYPES: Readonly<Record<string, string>> = {
 /** Bundle format version this backend understands (manifest.json "format"). */
 export const LESSON_BUNDLE_FORMAT = 1;
 
+/**
+ * Version of the Markdown → HTML/TOC renderer (lessonMarkdown.ts), part of every
+ * lesson's content hash. Bump it whenever the stored HTML or TOC of an unchanged
+ * source would come out differently, so the next dry run lists those lessons as
+ * changed and the import rewrites them.
+ *   2 — TOC text keeps the math of a heading; section ids come from heading text.
+ */
+export const LESSON_RENDERER_VERSION = 2;
+
+/** Longest section id (in characters) derived from a heading's text. */
+export const LESSON_HEADING_ID_MAX_LENGTH = 80;
+
 /** One import at a time (pg_advisory_xact_lock key). */
 export const LESSON_IMPORT_LOCK_ID = 734101;

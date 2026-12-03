@@ -1,5 +1,6 @@
 import { compileStatementSource, renderStatementMath, StatementError } from '@oj/statement-renderer';
-import { LESSON_LIMITS, LESSON_PROBLEM_ID_PATTERN } from '../constants/lessons';
+import { Parser } from 'htmlparser2';
+import { LESSON_HEADING_ID_MAX_LENGTH, LESSON_LIMITS, LESSON_PROBLEM_ID_PATTERN } from '../constants/lessons';
 
 /**
  * Lesson Markdown → stored HTML (spec §4, D3/D4).
@@ -57,10 +58,6 @@ const MAX_DIRECTIVE_TITLE = 120;
 const escapeHtml = (value: string): string => value
   .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
   .replaceAll('"', '&quot;').replaceAll("'", '&#039;');
-
-const decodeEntities = (value: string): string => value
-  .replace(/&#0*39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-  .replace(/&amp;/g, '&');
 
 function reservePrefix(source: string): string {
   for (let attempt = 0; attempt < 8; attempt += 1) {
@@ -191,17 +188,94 @@ function preprocess(source: string): Preprocessed {
   return { markdown: out.join('\n'), replacements, problemRefs };
 }
 
+/** TeX symbols that read better as their Unicode character in a plain-text heading. */
+const TEX_SYMBOLS: Readonly<Record<string, string>> = {
+  cdot: '·', times: '×', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠',
+  to: '→', rightarrow: '→', leftarrow: '←', infty: '∞', ldots: '…', dots: '…', cdots: '…',
+  bmod: 'mod', pmod: 'mod',
+};
+
+/**
+ * Plain text of a TeX source for the table of contents: `3^{13} \bmod 7` →
+ * `3^13 mod 7`, `O(N \log N)` → `O(N log N)`. Not a TeX renderer — it keeps
+ * the source readable, which is all a TOC entry needs.
+ */
+export function texToPlainText(tex: string): string {
+  return tex
+    // Escaped braces are text; park them where the grouping-brace removal cannot reach.
+    .replace(/\\\{/g, '').replace(/\\\}/g, '')
+    .replace(/\\([$%&#_])/g, '$1')
+    .replace(/\\(?:text|mathrm|mathit|mathbf|operatorname)\s*\{([^{}]*)\}/g, ' $1 ')
+    .replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '$1/$2')
+    .replace(/\\([A-Za-z]+)/g, (_whole, name: string) => ` ${TEX_SYMBOLS[name] ?? name} `)
+    .replace(/\\[,;:! ]|\\\\|~/g, ' ')
+    .replace(/[{}]/g, '')
+    .replace(//g, '{').replace(//g, '}')
+    .replace(/\s+/g, ' ')
+    .replace(/([([]) /g, '$1')
+    .replace(/ ([)\],^_])/g, '$1')
+    .trim();
+}
+
+/**
+ * Visible text of a rendered heading. KaTeX writes each formula twice — MathML
+ * (with the TeX source in an annotation) and the `katex-html` glyph tree — so
+ * the text is read with a parser: the formula becomes its TeX source and the
+ * glyph tree is skipped whole, however deeply its spans nest.
+ */
+export function headingText(innerHtml: string): string {
+  const parts: string[] = [];
+  const stack: Array<'tex' | 'skip' | 'plain'> = [];
+  let tex = 0;
+  let skip = 0;
+  const parser = new Parser({
+    onopentag(name, attributes) {
+      const classes = (attributes.class ?? '').split(/\s+/);
+      const kind = name === 'annotation' && attributes.encoding === 'application/x-tex' ? 'tex'
+        : classes.includes('katex-mathml') || classes.includes('katex-html') ? 'skip' : 'plain';
+      stack.push(kind);
+      if (kind === 'tex') tex += 1;
+      if (kind === 'skip') skip += 1;
+    },
+    ontext(value) {
+      if (tex > 0) parts.push(` ${texToPlainText(value)} `);
+      else if (skip === 0) parts.push(value);
+    },
+    onclosetag() {
+      const kind = stack.pop();
+      if (kind === 'tex') tex -= 1;
+      if (kind === 'skip') skip -= 1;
+    },
+  }, { decodeEntities: true });
+  parser.write(innerHtml);
+  parser.end();
+  return parts.join('').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Section id from heading text: lowercase letters (Thai included), digits and
+ * single dashes, so a link to a section survives headings added above it. It
+ * never contains `_`, which the page's own element ids use, so the two cannot
+ * collide; repeats get `-2`, `-3`, ….
+ */
+export function headingSlug(text: string): string {
+  const slug = text.normalize('NFC').toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '');
+  return Array.from(slug).slice(0, LESSON_HEADING_ID_MAX_LENGTH).join('').replace(/-+$/, '') || 'section';
+}
+
 function addHeadingIds(html: string): { html: string; toc: LessonTocEntry[] } {
   const toc: LessonTocEntry[] = [];
+  const used = new Set<string>();
   const withIds = html.replace(/<h([23])((?:\s[^>]*)?)>([\s\S]*?)<\/h\1>/g, (_whole, level: string, attributes: string, inner: string) => {
-    const id = `section-${toc.length + 1}`;
-    const text = decodeEntities(inner
-      .replace(/<annotation[\s\S]*?<\/annotation>/g, '')
-      .replace(/<span class="katex-mathml">[\s\S]*?<\/span><\/span>/g, '')
-      .replace(/<[^>]+>/g, ''))
-      .replace(/\s+/g, ' ').trim();
+    const text = headingText(inner);
+    const base = headingSlug(text);
+    let id = base;
+    for (let n = 2; used.has(id); n += 1) id = `${base}-${n}`;
+    used.add(id);
     toc.push({ id, text, level: Number(level) as 2 | 3 });
-    return `<h${level} id="${id}"${attributes}>${inner}</h${level}>`;
+    return `<h${level} id="${escapeHtml(id)}"${attributes}>${inner}</h${level}>`;
   });
   return { html: withIds, toc };
 }

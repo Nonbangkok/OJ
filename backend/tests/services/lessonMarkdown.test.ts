@@ -1,4 +1,4 @@
-import { LessonContentError, renderLessonMarkdown } from '../../services/lessonMarkdown';
+import { headingSlug, headingText, LessonContentError, renderLessonMarkdown, texToPlainText } from '../../services/lessonMarkdown';
 
 const lesson = [
   '## ทำไมต้อง prefix sum',
@@ -56,14 +56,45 @@ describe('renderLessonMarkdown', () => {
     expect(html).toContain('// $not math$');
   });
 
-  it('numbers h2/h3 headings and builds the table of contents', () => {
+  it('gives h2/h3 headings ids from their text and builds the table of contents', () => {
     const { html, toc } = renderLessonMarkdown('## นิยาม\n\nข้อความ\n\n### โค้ด & ตัวอย่าง\n\n#### ไม่นับ', []);
-    expect(html).toContain('<h2 id="section-1">นิยาม</h2>');
-    expect(html).toContain('<h3 id="section-2">');
+    expect(html).toContain('<h2 id="นิยาม">นิยาม</h2>');
+    expect(html).toContain('<h3 id="โค้ด-ตัวอย่าง">');
     expect(toc).toEqual([
-      { id: 'section-1', text: 'นิยาม', level: 2 },
-      { id: 'section-2', text: 'โค้ด & ตัวอย่าง', level: 3 },
+      { id: 'นิยาม', text: 'นิยาม', level: 2 },
+      { id: 'โค้ด-ตัวอย่าง', text: 'โค้ด & ตัวอย่าง', level: 3 },
     ]);
+  });
+
+  it('keeps a section id when a heading is added above it, and numbers repeats', () => {
+    const before = renderLessonMarkdown('## ไอเดีย\n\n## โค้ด', []).toc.map((entry) => entry.id);
+    const after = renderLessonMarkdown('## เกริ่นนำ\n\n## ไอเดีย\n\n## โค้ด\n\n## โค้ด\n\n## โค้ด', []).toc.map((entry) => entry.id);
+    expect(before).toEqual(['ไอเดีย', 'โค้ด']);
+    expect(after).toEqual(['เกริ่นนำ', 'ไอเดีย', 'โค้ด', 'โค้ด-2', 'โค้ด-3']);
+  });
+
+  it('makes ids safe and bounded whatever the heading says', () => {
+    const { html, toc } = renderLessonMarkdown(`## "quoted" <b>bold</b> _x_\n\n## !!!\n\n## ${'ยาว'.repeat(60)}`, []);
+    expect(toc[0].id).toBe('quoted-bold-x');
+    expect(toc[1].id).toBe('section');
+    expect(Array.from(toc[2].id).length).toBeLessThanOrEqual(80);
+    expect(toc.every((entry) => /^[\p{L}\p{M}\p{N}]+(?:-[\p{L}\p{M}\p{N}]+)*$/u.test(entry.id))).toBe(true);
+    expect(html).not.toMatch(/id="[^"]*[<>&'_]/);
+  });
+
+  // Headings from the real lessons (CP-Author lessons/, audit 2026-12-03 B1): the old regex cut the formula.
+  it.each([
+    ['## Prim แบบ $O(N^2)$ สำหรับกราฟหนาแน่น', 'Prim แบบ O(N^2) สำหรับกราฟหนาแน่น'],
+    ['## ลองไล่มือ: $3^{13} \\bmod 7$', 'ลองไล่มือ: 3^13 mod 7'],
+    ['## ทำไมถึงเป็น $O(\\log N)$', 'ทำไมถึงเป็น O(log N)'],
+    ['## กฎ $10^8$ ต่อวินาที', 'กฎ 10^8 ต่อวินาที'],
+    ['### Dijkstra แบบ $O((N + M) \\log N)$', 'Dijkstra แบบ O((N + M) log N)'],
+    ['## เซต $\\{1, 2\\}$ กับ $\\frac{n}{2}$ และ $a_{i} \\le b$', 'เซต {1, 2} กับ n/2 และ a_i ≤ b'],
+    ['## ใช้ `long long` & $\\text{mod}$', 'ใช้ long long & mod'],
+  ])('reads the TOC text of %j from the formula source', (source, text) => {
+    const { html, toc } = renderLessonMarkdown(source, []);
+    expect(toc).toEqual([expect.objectContaining({ text })]);
+    expect(html).toContain('class="katex"');
   });
 
   it('ignores directive-looking lines inside fenced code', () => {
@@ -111,5 +142,25 @@ describe('renderLessonMarkdown', () => {
 
   it('rejects oversized lessons', () => {
     expect(() => renderLessonMarkdown('ก'.repeat(80_000), [])).toThrow('exceeds');
+  });
+});
+
+describe('texToPlainText / headingText / headingSlug', () => {
+  it('turns TeX into readable text', () => {
+    expect(texToPlainText('O(N \\log N)')).toBe('O(N log N)');
+    expect(texToPlainText('a \\times b \\cdot c')).toBe('a × b · c');
+    expect(texToPlainText('\\sum_{i=1}^{n} a_i')).toBe('sum_i=1^n a_i');
+  });
+
+  it('skips the KaTeX glyph tree however deeply it nests', () => {
+    const inner = 'ก <span class="katex"><span class="katex-mathml"><math><semantics><mi>x</mi>'
+      + '<annotation encoding="application/x-tex">x^{2}</annotation></semantics></math></span>'
+      + '<span class="katex-html" aria-hidden="true"><span><span><span>x</span></span></span><span>2</span></span></span> ข';
+    expect(headingText(inner)).toBe('ก x^2 ข');
+  });
+
+  it('decodes entities in plain heading text', () => {
+    expect(headingText('A &amp; B &lt;x&gt; <code>c</code>')).toBe('A & B <x> c');
+    expect(headingSlug('A & B <x> c')).toBe('a-b-x-c');
   });
 });
