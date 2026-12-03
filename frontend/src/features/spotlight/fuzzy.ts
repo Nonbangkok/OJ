@@ -4,7 +4,8 @@
  * Text is compared after normalisation (NFC, lower-case, `_ - .` as spaces, collapsed
  * whitespace, trimmed). Thai vowels and tone marks stay ordinary characters, so a
  * missing mark is one edit. Match ranges are half-open `[start, end)` offsets into the
- * ORIGINAL field text, mapped back through the normalisation.
+ * ORIGINAL field text, mapped back through the normalisation and widened so they never
+ * start or end inside a base-plus-combining-marks cluster.
  */
 
 export interface FuzzyField { text: string; isId?: boolean }
@@ -251,8 +252,33 @@ function mergeRanges(ranges: [number, number][]): [number, number][] {
   return merged;
 }
 
-function toOriginal(norm: Normalized, start: number, end: number): [number, number] {
-  return [norm.starts[start], norm.ends[end - 1]];
+const MARK = /\p{M}/u;
+/** Lowest code point of any combining mark (U+0300); everything below is never one. */
+const FIRST_MARK = 0x300;
+
+/** Whether the code point starting at `i` is a combining mark (Thai vowels/tone marks are). */
+function isMarkAt(text: string, i: number): boolean {
+  const code = text.codePointAt(i);
+  return code !== undefined && code >= FIRST_MARK && MARK.test(String.fromCodePoint(code));
+}
+
+/**
+ * Maps normalized `[start, end)` back to the original text, widened to whole clusters:
+ * the start moves back off a combining mark onto its base and the end takes the base's
+ * trailing marks, so a highlight never splits a Thai consonant from its tone mark.
+ */
+function toOriginal(original: string, norm: Normalized, start: number, end: number): [number, number] {
+  let from = norm.starts[start];
+  let to = norm.ends[end - 1];
+  while (from > 0 && isMarkAt(original, from)) {
+    from -= 1;
+    // Step over a whole surrogate pair.
+    if (from > 0 && (original.charCodeAt(from) & 0xfc00) === 0xdc00) from -= 1;
+  }
+  while (to < original.length && isMarkAt(original, to)) {
+    to += (original.codePointAt(to) ?? 0) > 0xffff ? 2 : 1;
+  }
+  return [from, to];
 }
 
 interface FieldScore { score: number; ranges: [number, number][] }
@@ -261,7 +287,7 @@ function scoreField(query: string, queryWords: string[], field: FuzzyField, floo
   const norm = normalizeWithMap(field.text);
   const text = norm.text;
   if (text.length === 0) return null;
-  const whole = (): [number, number][] => [toOriginal(norm, 0, query.length)];
+  const whole = (): [number, number][] => [toOriginal(field.text, norm, 0, query.length)];
 
   if (field.isId) {
     if (text === query) return { score: SCORE.EXACT_ID, ranges: whole() };
@@ -273,10 +299,10 @@ function scoreField(query: string, queryWords: string[], field: FuzzyField, floo
   if (at !== -1) {
     for (let i = at; i !== -1; i = text.indexOf(query, i + 1)) {
       if (text[i - 1] === ' ') {
-        return { score: SCORE.WORD_PREFIX, ranges: [toOriginal(norm, i, i + query.length)] };
+        return { score: SCORE.WORD_PREFIX, ranges: [toOriginal(field.text, norm, i, i + query.length)] };
       }
     }
-    return { score: SCORE.SUBSTRING, ranges: [toOriginal(norm, at, at + query.length)] };
+    return { score: SCORE.SUBSTRING, ranges: [toOriginal(field.text, norm, at, at + query.length)] };
   }
 
   if (queryWords.length >= 2) {
@@ -284,7 +310,7 @@ function scoreField(query: string, queryWords: string[], field: FuzzyField, floo
     for (const word of queryWords) {
       const i = text.indexOf(word);
       if (i === -1) break;
-      ranges.push(toOriginal(norm, i, i + word.length));
+      ranges.push(toOriginal(field.text, norm, i, i + word.length));
     }
     if (ranges.length === queryWords.length) return { score: SCORE.ALL_WORDS, ranges: mergeRanges(ranges) };
   }

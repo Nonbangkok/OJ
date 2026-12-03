@@ -90,6 +90,41 @@ describe('fuzzy scorer', () => {
     expect(hit?.ranges).toEqual([[9, 22]]);
   });
 
+  describe('Thai ranges never split a base consonant from its marks', () => {
+    const title = 'ต้นไม้ค้นหา';
+    const isMark = (ch: string | undefined): boolean => ch !== undefined && /\p{M}/u.test(ch);
+    const expectWholeClusters = (ranges: [number, number][] | undefined): void => {
+      for (const [start, end] of ranges ?? []) {
+        expect(isMark(title[start])).toBe(false);
+        expect(isMark(title[end])).toBe(false);
+      }
+    };
+
+    it('a one-letter query takes the tone mark after it', () => {
+      const ranges = scoreFields('ต', [{ text: title }])?.ranges;
+      expect(ranges).toEqual([[0, 2]]);
+      expectWholeClusters(ranges);
+    });
+
+    it('a query ending on a base consonant takes that consonant\'s marks', () => {
+      const ranges = scoreFields('ต้นไม', [{ text: title }])?.ranges;
+      expect(ranges).toEqual([[0, 6]]);
+      expectWholeClusters(ranges);
+    });
+
+    it('a query starting on a mark starts at the base consonant', () => {
+      const ranges = scoreFields('้นห', [{ text: title }])?.ranges;
+      expect(ranges).toEqual([[6, 10]]);
+      expectWholeClusters(ranges);
+    });
+
+    it('all-words ranges are widened too', () => {
+      const ranges = scoreFields('ค ต', [{ text: title }])?.ranges;
+      expect(ranges).toEqual([[0, 2], [6, 8]]);
+      expectWholeClusters(ranges);
+    });
+  });
+
   it('reports which field matched', () => {
     const hit = scoreFields('a1', fieldsOf(item('a1', 'Zed')));
     expect(hit?.field).toBe(1);
