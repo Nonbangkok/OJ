@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import type { SearchIndex } from '../../src/types/api';
 
 const fixedTime = new Date('2026-09-16T09:00:00+07:00');
 
@@ -369,7 +370,7 @@ export async function mockGuestApi(page: Page): Promise<void> {
     nextCursor: null, hasMore: false })));
 }
 
-/** A signed-in student ("nattapat") with the phase 3 endpoints mocked. */
+// The Spotlight index the student palette opens on.
 const searchIndex = {
   problems: [
     { id: 'hp_vec04_erase', title: 'vector::erase', difficulty: 1200, type: 'header', status: 'attempted' },
@@ -391,8 +392,9 @@ const searchIndex = {
       { id: 48102, problemId: 'interval', problemTitle: 'Interval merge', status: 'Time Limit Exceeded', score: 40, submittedAt: '2026-09-14T09:05:00.000Z' },
     ],
   },
-};
+} satisfies SearchIndex;
 
+/** A signed-in student ("nattapat") with the phase 3 endpoints mocked. */
 export async function mockStudentApi(page: Page): Promise<void> {
   await page.clock.setFixedTime(fixedTime);
   await page.route('**/api/**', (route) =>
