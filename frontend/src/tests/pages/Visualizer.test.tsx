@@ -344,4 +344,15 @@ describe('VisualizerPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit input' }));
     expect(await screen.findByRole('textbox', { name: 'Input' })).toHaveValue('1 2\n2');
   });
+
+  it('shows the 8-direction arrays in the code panel after applying neighbours = 8', async () => {
+    await openViewer('/visualizer/bfs-grid');
+    expect(document.body.textContent).toContain('dr[4] = {-1, 1, 0, 0}');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit input' }));
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Neighbours' }), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    await waitFor(() => expect(document.body.textContent).toContain('dr[8] = {-1, -1, -1, 0, 0, 1, 1, 1}'));
+    expect(document.body.textContent).toContain('dc[8] = {-1, 0, 1, -1, 1, -1, 0, 1}');
+    expect(document.body.textContent).not.toContain('dr[4]');
+  });
 });

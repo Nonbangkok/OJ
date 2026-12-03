@@ -11,10 +11,13 @@ const MAX_SIDE = 15;
 
 // Copied from CP-Author/lessons/intermediate/05-graphs/flood-fill.md ("ระยะจาก S ไปทุกช่อง").
 // The 8-neighbour variant swaps in the lesson's 8-direction arrays; both have the same line count.
-const DIRS_4 = `  const int dr[4] = {-1, 1, 0, 0};
-  const int dc[4] = {0, 0, -1, 1};`;
-const DIRS_8 = `  const int dr[8] = {-1, -1, -1, 0, 0, 1, 1, 1};
-  const int dc[8] = {-1, 0, 1, -1, 1, -1, 0, 1};`;
+const DIRS = {
+  4: { dr: [-1, 1, 0, 0], dc: [0, 0, -1, 1] },
+  8: { dr: [-1, -1, -1, 0, 0, 1, 1, 1], dc: [-1, 0, 1, -1, 1, -1, 0, 1] },
+};
+// One numeric source: trace() walks these, and the code text below is printed from them.
+const dirsText = (n: 4 | 8): string =>
+  `  const int dr[${n}] = {${DIRS[n].dr.join(', ')}};\n  const int dc[${n}] = {${DIRS[n].dc.join(', ')}};`;
 
 const codeTemplate = String.raw`#include <bits/stdc++.h>
 using namespace std;
@@ -55,7 +58,7 @@ int main() {
 }`;
 
 const buildCode = (eight: boolean): string =>
-  codeTemplate.replace('@@DIRS@@', eight ? DIRS_8 : DIRS_4).replace('@@N@@', eight ? '8' : '4');
+  codeTemplate.replace('@@DIRS@@', dirsText(eight ? 8 : 4)).replace('@@N@@', eight ? '8' : '4');
 const code = buildCode(false);
 
 const codeLines = code.split('\n');
@@ -81,6 +84,7 @@ const L = (() => {
     farthest: lineOf('farthest = max', loop),
     nb,
     next: lineOf('int nr = r + dr[d]', nb),
+    guard: lineOf("if (g[nr][nc] == '#'", nb),
     setDist: lineOf('dist[nr][nc] = dist[r][c] + 1;', nb),
     push: lineOf('q.push({nr, nc});', nb),
     out: lineOf('cout << reached'),
@@ -146,11 +150,6 @@ function parse(text: string, options: Options) {
   if (errors.length > 0) return { ok: false as const, errors };
   return { ok: true as const, value: { grid: rows, eight } };
 }
-
-const DIRS = {
-  4: { dr: [-1, 1, 0, 0], dc: [0, 0, -1, 1] },
-  8: { dr: [-1, -1, -1, 0, 0, 1, 1, 1], dc: [-1, 0, 1, -1, 1, -1, 0, 1] },
-};
 
 function trace(input: GridInput): Step<GridView>[] {
   const { grid, eight } = input;
@@ -218,7 +217,7 @@ function trace(input: GridInput): Step<GridView>[] {
       state[nr][nc] = 'frontier';
       queue.push([nr, nc]);
       push(
-        [L.nb, L.next, L.setDist, L.push],
+        [L.nb, L.next, L.guard, L.setDist, L.push],
         `ช่อง ${pos(nr, nc)} ไม่ใช่กำแพงและยังไปไม่ถึง จึงตั้ง dist = ${dist[r][c]} + 1 = ${dist[nr][nc]} แล้วใส่ลงท้ายคิว`,
         [nr, nc],
       );

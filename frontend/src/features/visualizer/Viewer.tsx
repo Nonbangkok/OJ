@@ -71,6 +71,7 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
     const result = module.parse(input.text, input.options);
     return 'errors' in result ? [] : module.trace(result.value);
   }, [module, input]);
+  const code = useMemo(() => (module.codeFor ? module.codeFor(input.options) : module.code), [module, input.options]);
   const player = usePlayer(steps.length, steps);
   usePlayerKeys(player);
 
@@ -91,7 +92,7 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
         </div>
         <details className={`${styles.panel} ${styles.code}`} open>
           <summary id={codeTitleId} className={styles.panelTitle}>Code</summary>
-          <CodePanel code={module.codeFor ? module.codeFor(input.options) : module.code} lines={step?.line ?? []} labelledBy={codeTitleId} />
+          <CodePanel code={code} lines={step?.line ?? []} labelledBy={codeTitleId} />
         </details>
         <details className={`${styles.panel} ${styles.vars}`} open>
           <summary id={varsTitleId} className={styles.panelTitle}>Variables</summary>

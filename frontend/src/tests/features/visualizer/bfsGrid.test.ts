@@ -113,7 +113,10 @@ describe('bfs grid module', () => {
           }
           const text = s.line.map((l) => codeLines[l - 1]).join('\n');
           if (s.narration.startsWith('เอา ')) expect(text).toContain('q.pop()');
-          if (s.narration.startsWith('ช่อง ')) expect(text).toContain('q.push({nr, nc})');
+          if (s.narration.startsWith('ช่อง ')) {
+            expect(text).toContain('q.push({nr, nc})');
+            expect(text).toContain("g[nr][nc] == '#' || dist[nr][nc] != -1");
+          }
           if (s.narration.startsWith('เริ่ม')) expect(text).toContain('q.push({r, c})');
           if (s.narration.startsWith('คิวว่าง')) expect(text).toContain('cout << reached');
         }

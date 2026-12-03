@@ -52,7 +52,7 @@ export function BinarySearchIllustration() {
 export function BfsGridIllustration() {
   const SIZE = 20;
   const G = 3;
-  const x0 = 36;
+  const x0 = 54;
   const y0 = 2;
   const rows = ['vvf.', 'v#cf', 'vv#.', 'v...'];
   const color = (ch: string): string => {
