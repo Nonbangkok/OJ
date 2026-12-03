@@ -1,5 +1,6 @@
 .code {
   font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
   font-size: 0.8125rem;
   line-height: 1.55;
   background: var(--background-secondary);
@@ -41,6 +42,7 @@
   display: grid;
   gap: 4px;
   font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
   font-size: 0.8125rem;
 }
 
@@ -158,6 +160,7 @@
 
 .inputArea {
   font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
   min-height: 12rem;
   resize: vertical;
 }

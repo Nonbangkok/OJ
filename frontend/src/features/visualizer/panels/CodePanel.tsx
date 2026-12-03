@@ -27,18 +27,37 @@ function highlightLines(code: string): string[] {
   });
 }
 
+/**
+ * Scrolls `box` itself (never the page) so the lit block sits in the middle. A block taller than the box
+ * centres its last line instead: that is the statement the step depicts.
+ */
+function centreLitLines(box: HTMLElement, first: number, last: number) {
+  const firstEl = box.querySelector<HTMLElement>(`[data-line="${first}"]`);
+  const lastEl = box.querySelector<HTMLElement>(`[data-line="${last}"]`);
+  // A folded panel has no layout; the next step after it opens scrolls it.
+  if (!firstEl || !lastEl || box.clientHeight === 0) return;
+  const origin = box.getBoundingClientRect().top + box.clientTop - box.scrollTop;
+  const top = firstEl.getBoundingClientRect().top - origin;
+  const lastRect = lastEl.getBoundingClientRect();
+  const bottom = lastRect.bottom - origin;
+  const view = box.clientHeight;
+  const centre = bottom - top > view ? (lastRect.top + lastRect.bottom) / 2 - origin : (top + bottom) / 2;
+  // Whole pixels: a fractional scrollTop rasterizes differently from run to run.
+  box.scrollTop = Math.max(0, Math.round(centre - view / 2));
+}
+
 export function CodePanel({ code, lines, labelledBy }: CodePanelProps) {
   const rows = useMemo(() => highlightLines(code), [code]);
-  const activeRef = useRef<HTMLDivElement | null>(null);
+  const boxRef = useRef<HTMLDivElement | null>(null);
   const firstActive = lines.length ? Math.min(...lines) : 0;
+  const lastActive = lines.length ? Math.max(...lines) : 0;
 
   useEffect(() => {
-    const el = activeRef.current;
-    if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' });
-  }, [firstActive, code]);
+    if (boxRef.current && firstActive > 0) centreLitLines(boxRef.current, firstActive, lastActive);
+  }, [firstActive, lastActive, code]);
 
   return (
-    <div className={styles.code} role="region" aria-label={labelledBy ? undefined : 'Code'} aria-labelledby={labelledBy}>
+    <div ref={boxRef} className={styles.code} role="region" aria-label={labelledBy ? undefined : 'Code'} aria-labelledby={labelledBy}>
       {rows.map((html, i) => {
         const n = i + 1;
         const active = lines.includes(n);
@@ -46,7 +65,6 @@ export function CodePanel({ code, lines, labelledBy }: CodePanelProps) {
           <div
             key={n}
             data-line={n}
-            ref={n === firstActive ? activeRef : undefined}
             className={[styles.codeLine, active ? styles.codeLineActive : ''].filter(Boolean).join(' ')}
             aria-current={active ? 'true' : undefined}
           >

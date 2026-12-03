@@ -57,18 +57,11 @@ test.describe('algorithm visualizer', () => {
     await page.goto('/visualizer/dijkstra');
     await expect(page.getByText(/^Step 1\//)).toBeVisible();
     await expect(page.getByRole('link', { name: /Lesson: Shortest Paths/ })).toBeVisible();
+    // Step once the fonts are in: the code panel centres the lit lines from the final line metrics.
+    await page.evaluate(() => document.fonts.ready);
     for (let i = 0; i < 6; i += 1) await page.keyboard.press('ArrowRight');
     await expect(page.getByText(/^Step 7\//)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Edit input' })).toBeVisible();
-    // The code panel scrolls the active line into view; redo that once fonts are in so metrics are final.
-    await page.evaluate(() => document.fonts.ready);
-    await page.keyboard.press('ArrowLeft');
-    await page.keyboard.press('ArrowRight');
-    await expect(page.getByText(/^Step 7\//)).toBeVisible();
-    // scrollIntoView leaves a scrollTop that differs by a fraction from run to run and rasterizes
-    // differently; pin it (line 28, the active line, stays in view).
-    const code = page.getByRole('region', { name: 'Code' });
-    if (await code.isVisible()) await code.evaluate((el) => { el.scrollTop = 210; });
     await settle(page);
     await shot(page, 'visualizer-dijkstra');
   });

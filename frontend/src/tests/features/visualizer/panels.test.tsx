@@ -21,6 +21,57 @@ describe('CodePanel', () => {
     expect(active[1].textContent).toContain('int d;');
     expect(container.querySelectorAll('[data-line]')).toHaveLength(5);
   });
+
+  describe('scrolling to the lit lines', () => {
+    const LINE = 20;
+    const BOX = 100;
+    const code = Array.from({ length: 30 }, (_, i) => `int v${i + 1};`).join('\n');
+    let rectSpy: jest.SpyInstance;
+    let heightSpy: jest.SpyInstance;
+    let scrollIntoView: jest.Mock;
+    let scrollTo: jest.SpyInstance;
+
+    beforeEach(() => {
+      // Lines are LINE px tall from the top of the box's content; the box shows BOX px.
+      rectSpy = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        const line = Number(this.getAttribute('data-line'));
+        const box = this.closest('[role="region"]') as HTMLElement | null;
+        const shift = box ? box.scrollTop : 0;
+        const top = line ? (line - 1) * LINE - shift : 0;
+        return { top, bottom: line ? top + LINE : BOX, left: 0, right: 0, width: 0, height: line ? LINE : BOX, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+      });
+      heightSpy = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.getAttribute('role') === 'region' ? BOX : 0;
+      });
+      scrollIntoView = jest.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+      scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      rectSpy.mockRestore();
+      heightSpy.mockRestore();
+      scrollTo.mockRestore();
+    });
+
+    it('scrolls only its own box, centring the lit block', () => {
+      const { rerender } = render(<CodePanel code={code} lines={[10, 11]} />);
+      const box = screen.getByRole('region', { name: 'Code' });
+      // Lines 10-11 span 180..220, centre 200; the box is 100 tall.
+      expect(box.scrollTop).toBe(150);
+      rerender(<CodePanel code={code} lines={[3]} />);
+      // Line 3 spans 40..60, centre 50: scrolled back to the top.
+      expect(box.scrollTop).toBe(0);
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('centres the last lit line when the lit block is taller than the box', () => {
+      render(<CodePanel code={code} lines={[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]} />);
+      // Line 12 spans 220..240, centre 230.
+      expect(screen.getByRole('region', { name: 'Code' }).scrollTop).toBe(180);
+    });
+  });
 });
 
 describe('VariablesPanel', () => {
