@@ -124,7 +124,7 @@ describe('CommandPalette', () => {
     const submissions = groupOptions('Recent submissions');
     expect(submissions).toHaveLength(3);
     expect(submissions[0]).toHaveTextContent('#18234');
-    expect(submissions[0]).toHaveTextContent('60');
+    expect(submissions[0]).toHaveTextContent('WRONG · 60');
     const recent = groupOptions('Recently opened');
     expect(recent.map((o) => o.textContent)).toEqual([
       expect.stringContaining('Binary Search Answer'),

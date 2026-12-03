@@ -130,8 +130,10 @@ export function SubmissionItem({ submission, onSelect }: { submission: SearchInd
       <span className={styles.mono}>#{submission.id}</span>
       <span className={`${styles.title} ${styles.mono}`}>{submission.problemId}</span>
       <Aside>
-        <VerdictText status={submission.status} />
-        {submission.score !== null && <span className={styles.mono}>{submission.score}</span>}
+        <span className={styles.meta}>
+          <VerdictText status={submission.status} />
+          {submission.score !== null && <>{' · '}<span className={styles.mono}>{submission.score}</span></>}
+        </span>
         <span className={styles.meta}>{formatTimeAgo(submission.submittedAt)}</span>
       </Aside>
     </Command.Item>
