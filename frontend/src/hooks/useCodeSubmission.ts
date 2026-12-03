@@ -4,6 +4,7 @@ import cpp from 'highlight.js/lib/languages/cpp';
 import python from 'highlight.js/lib/languages/python';
 import java from 'highlight.js/lib/languages/java';
 import submissionService from '../services/submissionService';
+import { markSearchIndexStale } from '../features/spotlight/searchIndexStore';
 import { APP_CONSTANTS, JAVA_STARTER_TEMPLATE, SUPPORTED_LANGUAGES } from '../utils/constants';
 import type { SubmissionLanguage } from '../utils/constants';
 import type { SubmitRequest } from '../types';
@@ -150,6 +151,7 @@ const useCodeSubmission = (
       }
 
       const response = await submissionService.submit(submitData);
+      markSearchIndexStale();
 
       const submissionCache = readSubmissionCache();
       submissionCache[`${problemId}:${language}`] = {

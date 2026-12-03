@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import submissionService from '../services/submissionService';
+import { markSearchIndexStale } from '../features/spotlight/searchIndexStore';
 import {
   subscribeSubmissions,
   isRealtimeSupported,
@@ -87,6 +88,7 @@ export const useSubmissions = (
     }
     return subscribeSubmissions((payload) => {
       setLastRealtimeEvent(payload);
+      markSearchIndexStale();
       void fetchData();
       // A positive xp_awarded changed the user's total XP: refresh /me so
       // the sidebar level updates without a reload (SCORE-008).

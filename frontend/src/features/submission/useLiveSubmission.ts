@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { POLLING_INTERVALS, REALTIME } from '../../config/constants';
 import submissionService from '../../services/submissionService';
+import { markSearchIndexStale } from '../spotlight/searchIndexStore';
 import { subscribeSubmissions } from '../../services/realtimeService';
 import type { SubmissionDetail } from '../../types';
 import { getErrorStatus } from '../../utils/error';
@@ -48,7 +49,12 @@ export default function useLiveSubmission(
   useEffect(() => {
     if (id === null) return undefined;
     return subscribeSubmissions(
-      (payload) => { if (payload.submissionId === id) setRefreshTick((t) => t + 1); },
+      (payload) => {
+        if (payload.submissionId === id) {
+          markSearchIndexStale();
+          setRefreshTick((t) => t + 1);
+        }
+      },
       { onStreamDown: () => setStreamDown(true) },
     );
   }, [id]);
