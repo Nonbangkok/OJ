@@ -67,8 +67,8 @@ const databaseUrl = process.env.INTEGRATION_DATABASE_URL;
     await admin.end();
   });
 
-  const importSample = async (tracks = sampleTracks(), confirmRemovals = false) =>
-    importLessonBundle(await buildLessonBundle(tracks), { userId: staff.userId, confirmRemovals });
+  const importSample = async (tracks = sampleTracks(), confirmRemovals = false, hideNewTracks = false) =>
+    importLessonBundle(await buildLessonBundle(tracks), { userId: staff.userId, confirmRemovals, hideNewTracks });
 
   it('previews a first import without writing anything', async () => {
     const plan = await previewLessonImport(await buildLessonBundle(sampleTracks()));
@@ -176,6 +176,24 @@ const databaseUrl = process.env.INTEGRATION_DATABASE_URL;
       trackSlug: 'foundations', trackTitle: 'Foundations', moduleTitle: 'Complexity',
       lessonSlug: 'prefix-sums', lessonTitle: 'Prefix Sums', minutes: 12,
     });
+  });
+
+  it('imports new tracks hidden when asked, and leaves existing tracks as staff set them', async () => {
+    const foundationsOnly = sampleTracks().slice(0, 1);
+    await importSample(foundationsOnly, false, true);
+    expect((await getLearnTracks(learner)).tracks).toEqual([]);
+    const foundationsId = (await pool.query<{ id: number }>(`SELECT id FROM lesson_tracks WHERE slug = 'foundations'`)).rows[0].id;
+    await setLessonTrackVisibility(foundationsId, true);
+
+    const result = await importSample(sampleTracks(), false, true);
+    expect(result.plan.tracks.added).toEqual(['graphs']);
+    expect((await getLearnTracks(learner)).tracks.map((t) => t.slug)).toEqual(['foundations']);
+    expect((await getLearnTrack('graphs', staff))!.track.isVisible).toBe(false);
+
+    // Showing new tracks at once never re-shows a track staff hid.
+    await setLessonTrackVisibility(foundationsId, false);
+    await importSample(sampleTracks(), false, false);
+    expect((await getLearnTracks(learner)).tracks.map((t) => t.slug)).toEqual([]);
   });
 
   it('continues in the next track once the last-touched track is done', async () => {
@@ -349,7 +367,7 @@ const databaseUrl = process.env.INTEGRATION_DATABASE_URL;
             : client.query(text, values))) as pg.PoolClient['query'];
         return body(failing);
       }));
-    await expect(importLessonBundle(zip, { userId: staff.userId, confirmRemovals: false })).rejects.toThrow('disk full');
+    await expect(importLessonBundle(zip, { userId: staff.userId, confirmRemovals: false, hideNewTracks: false })).rejects.toThrow('disk full');
     const bfs = await pool.query(`SELECT source_md FROM lessons WHERE slug = 'bfs'`);
     expect(bfs.rows[0].source_md).toContain('เดินทีละชั้น');
   });

@@ -162,18 +162,24 @@ async function replaceLessonAssets(client: PoolClient, lessonId: number, lesson:
   }
 }
 
-async function writeBundle(client: PoolClient, bundle: LessonBundle, plan: LessonImportPlan, userId: number): Promise<number> {
+interface WriteOptions {
+  userId: number;
+  /** Tracks the bundle adds start hidden; existing tracks keep their visibility either way. */
+  hideNewTracks: boolean;
+}
+
+async function writeBundle(client: PoolClient, bundle: LessonBundle, plan: LessonImportPlan, options: WriteOptions): Promise<number> {
   const touched = new Set([...plan.lessons.added, ...plan.lessons.changed].map((item) => item.slug));
   const keptModuleIds: number[] = [];
 
   for (const track of bundle.tracks) {
     const trackRow = await client.query<{ id: number }>(
-      `INSERT INTO lesson_tracks (slug, title, description, position)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO lesson_tracks (slug, title, description, position, is_visible)
+       VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (slug) DO UPDATE
          SET title = EXCLUDED.title, description = EXCLUDED.description, position = EXCLUDED.position, updated_at = NOW()
        RETURNING id`,
-      [track.slug, track.title, track.description, track.position],
+      [track.slug, track.title, track.description, track.position, !options.hideNewTracks],
     );
     const trackId = trackRow.rows[0].id;
     for (const module of track.modules) {
@@ -216,7 +222,7 @@ async function writeBundle(client: PoolClient, bundle: LessonBundle, plan: Lesso
   const record = await client.query<{ id: number }>(
     `INSERT INTO lesson_imports (imported_by, bundle_sha256, source_commit, added, changed, removed)
      VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [userId, bundle.sha256, bundle.sourceCommit, plan.lessons.added.length, plan.lessons.changed.length, plan.lessons.removed.length],
+    [options.userId, bundle.sha256, bundle.sourceCommit, plan.lessons.added.length, plan.lessons.changed.length, plan.lessons.removed.length],
   );
   return record.rows[0].id;
 }
@@ -224,10 +230,12 @@ async function writeBundle(client: PoolClient, bundle: LessonBundle, plan: Lesso
 /**
  * Apply a bundle. Nothing is written unless the whole bundle is valid and,
  * when completed lessons would be deleted, `confirmRemovals` is set.
+ * `hideNewTracks` imports the tracks the bundle adds as hidden, so staff can
+ * review them before learners see them.
  */
 export async function importLessonBundle(
   zip: Buffer,
-  options: { userId: number; confirmRemovals: boolean },
+  options: { userId: number; confirmRemovals: boolean; hideNewTracks: boolean },
 ): Promise<LessonImportResult> {
   const bundle = await readLessonBundle(zip);
   if (bundle.issues.length > 0) {
@@ -241,7 +249,7 @@ export async function importLessonBundle(
       if (!options.confirmRemovals && plan.lessons.removed.some((item) => item.usersWithProgress > 0)) {
         throw new ImportStopped({ kind: 'needs_confirmation', plan });
       }
-      const importId = await writeBundle(client, bundle, plan, options.userId);
+      const importId = await writeBundle(client, bundle, plan, options);
       return { kind: 'imported' as const, plan, importId };
     });
   } catch (error) {

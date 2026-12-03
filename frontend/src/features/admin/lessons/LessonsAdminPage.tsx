@@ -66,9 +66,12 @@ function ImportPanel({ onImported }: { onImported: () => void }) {
   const toast = useToast();
   const [state, setState] = useState<ImportState>({ step: 'idle' });
   const [confirmed, setConfirmed] = useState(false);
+  // New tracks arrive hidden by default so staff can read them before learners do.
+  const [hideNewTracks, setHideNewTracks] = useState(true);
 
   const check = async (file: File) => {
     setConfirmed(false);
+    setHideNewTracks(true);
     setState({ step: 'checking', file });
     try {
       const outcome = await lessonsAdminService.importLessonBundle(file, { dryRun: true });
@@ -81,10 +84,11 @@ function ImportPanel({ onImported }: { onImported: () => void }) {
   const apply = async (file: File, plan: LessonImportPlan) => {
     setState({ step: 'importing', file, plan });
     try {
-      const outcome = await lessonsAdminService.importLessonBundle(file, { dryRun: false, confirmRemovals: confirmed });
+      const outcome = await lessonsAdminService.importLessonBundle(file, { dryRun: false, confirmRemovals: confirmed, hideNewTracks });
       if (outcome.kind === 'imported') {
         const n = changeCount(outcome.plan);
-        toast.show(n === 0 ? 'Bundle imported. No lessons changed.' : `Bundle imported: ${n} ${n === 1 ? 'lesson' : 'lessons'} changed.`, { tone: 'success' });
+        const hidden = hideNewTracks && outcome.plan.tracks.added.length > 0 ? ' New tracks stay hidden until you show them.' : '';
+        toast.show(`${n === 0 ? 'Bundle imported. No lessons changed.' : `Bundle imported: ${n} ${n === 1 ? 'lesson' : 'lessons'} changed.`}${hidden}`, { tone: 'success' });
         setState({ step: 'idle' });
         onImported();
         return;
@@ -155,6 +159,12 @@ function ImportPanel({ onImported }: { onImported: () => void }) {
 
       {plan && (
         <div className={styles.confirmRow}>
+          {plan.tracks.added.length > 0 && plan.issues.length === 0 && (
+            <label className={styles.checkbox}>
+              <input type="checkbox" checked={hideNewTracks} onChange={(event) => setHideNewTracks(event.target.checked)} />
+              Import new tracks as hidden
+            </label>
+          )}
           {removalsWithProgress.length > 0 && plan.issues.length === 0 && (
             <label className={styles.checkbox}>
               <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
@@ -162,7 +172,7 @@ function ImportPanel({ onImported }: { onImported: () => void }) {
             </label>
           )}
           <span className={styles.spacer} />
-          <Button variant="secondary" onClick={() => { setState({ step: 'idle' }); setConfirmed(false); }} disabled={state.step === 'importing'}>Cancel</Button>
+          <Button variant="secondary" onClick={() => { setState({ step: 'idle' }); setConfirmed(false); setHideNewTracks(true); }} disabled={state.step === 'importing'}>Cancel</Button>
           <Button
             onClick={() => { if (plan && file) void apply(file, plan); }}
             disabled={blocked}

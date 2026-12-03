@@ -162,7 +162,7 @@ describe('POST /admin/lessons/import', () => {
     const ok = await request(app).post('/admin/lessons/import').attach('bundle', zip, 'b.zip');
     expect(ok.status).toBe(200);
     expect(ok.body.importId).toBe(5);
-    expect(importer.importLessonBundle).toHaveBeenCalledWith(expect.any(Buffer), { userId: 7, confirmRemovals: false });
+    expect(importer.importLessonBundle).toHaveBeenCalledWith(expect.any(Buffer), { userId: 7, confirmRemovals: false, hideNewTracks: true });
 
     (importer.importLessonBundle as jest.Mock).mockResolvedValueOnce({ kind: 'invalid', plan });
     expect((await request(app).post('/admin/lessons/import').attach('bundle', zip, 'b.zip')).status).toBe(400);
@@ -172,7 +172,17 @@ describe('POST /admin/lessons/import', () => {
 
     (importer.importLessonBundle as jest.Mock).mockResolvedValueOnce({ kind: 'imported', plan, importId: 6 });
     await request(app).post('/admin/lessons/import?confirmRemovals=1').attach('bundle', zip, 'b.zip');
-    expect(importer.importLessonBundle).toHaveBeenLastCalledWith(expect.any(Buffer), { userId: 7, confirmRemovals: true });
+    expect(importer.importLessonBundle).toHaveBeenLastCalledWith(expect.any(Buffer), { userId: 7, confirmRemovals: true, hideNewTracks: true });
+  });
+
+  it('imports new tracks hidden unless hideNewTracks=0', async () => {
+    const app = buildApp('staff');
+    (importer.importLessonBundle as jest.Mock).mockResolvedValue({ kind: 'imported', plan, importId: 7 });
+    await request(app).post('/admin/lessons/import?hideNewTracks=1').attach('bundle', zip, 'b.zip');
+    expect(importer.importLessonBundle).toHaveBeenLastCalledWith(expect.any(Buffer), { userId: 7, confirmRemovals: false, hideNewTracks: true });
+    await request(app).post('/admin/lessons/import?hideNewTracks=0').attach('bundle', zip, 'b.zip');
+    expect(importer.importLessonBundle).toHaveBeenLastCalledWith(expect.any(Buffer), { userId: 7, confirmRemovals: false, hideNewTracks: false });
+    expect((await request(app).post('/admin/lessons/import?hideNewTracks=maybe').attach('bundle', zip, 'b.zip')).status).toBe(400);
   });
 
   it('answers 400 for an unreadable bundle and for a missing or extra file', async () => {
