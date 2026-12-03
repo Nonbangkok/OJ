@@ -1,4 +1,10 @@
-import { BfsGridIllustration, BinarySearchIllustration, DijkstraIllustration, KnapsackIllustration } from './illustrations';
+import {
+  BfsGridIllustration,
+  BinaryHeapIllustration,
+  BinarySearchIllustration,
+  DijkstraIllustration,
+  KnapsackIllustration,
+} from './illustrations';
 import type { VisualizerEntry } from './types';
 
 export const VISUALIZER_PATH = '/visualizer';
@@ -77,6 +83,25 @@ export const VISUALIZERS: VisualizerEntry[] = [
     complexity: 'O((n + m) log m)',
     Illustration: DijkstraIllustration,
     load: () => import('./algorithms/dijkstra'),
+  },
+  {
+    slug: 'binary-heap',
+    name: 'Binary heap (priority queue)',
+    nameTh: 'ฮีปทวิภาค (priority queue)',
+    tags: ['heap', 'priority queue', 'pq', 'ฮีป', 'fixUp', 'fixDown', 'mLess', 'CP::priority_queue'],
+    track: 'data-structures',
+    lessonSlug: 'binary-heap',
+    summaryTh: 'ต้นไม้ทวิภาคที่ซ่อนอยู่ในอาเรย์ ตัวที่สำคัญที่สุดอยู่ที่ราก push ให้ค่าใหม่ลอยขึ้น pop ให้ตัวท้ายจมลง',
+    howItWorksTh:
+      'CP::priority_queue เก็บข้อมูลในอาเรย์ mData แต่มองเป็นต้นไม้ทวิภาคที่เต็มทุกชั้น ปุ่มที่ดัชนี i มีลูกซ้ายที่ 2i + 1 ลูกขวาที่ 2i + 2 และพ่อที่ (i - 1) / 2 '
+      + 'กติกาของฮีปมีข้อเดียวคือทุกปุ่มต้องสำคัญไม่น้อยกว่าลูกของมัน ตัวที่สำคัญที่สุดจึงอยู่ที่ราก และทุกการเทียบผ่าน mLess(a, b) '
+      + 'ซึ่งจริงเมื่อ a สำคัญน้อยกว่า b (std::less ได้ max-heap, std::greater ได้ min-heap) '
+      + 'push ใส่ค่าใหม่ไว้ท้ายอาเรย์ แล้ว fixUp ให้มันลอยขึ้น โดยเก็บค่านั้นไว้ใน tmp ดึงพ่อที่สำคัญน้อยกว่าลงมาทีละชั้น แล้ววาง tmp ลงช่องว่างครั้งเดียวตอนท้าย '
+      + 'pop ย้ายตัวท้ายมาที่รากแล้วลด mSize จากนั้น fixDown ให้มันจมลง โดยดึงลูกที่สำคัญกว่าขึ้นมาทีละชั้นจนกว่าลูกจะสำคัญน้อยกว่า tmp หรือเป็นใบ '
+      + 'ความสูงของต้นไม้คือ log2 n ทั้ง push และ pop จึงใช้ O(log n)',
+    complexity: 'O(log n)',
+    Illustration: BinaryHeapIllustration,
+    load: () => import('./algorithms/binaryHeap'),
   },
 ];
 

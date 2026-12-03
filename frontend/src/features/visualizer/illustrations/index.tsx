@@ -214,3 +214,72 @@ export function DijkstraIllustration() {
     </svg>
   );
 }
+
+/** A max-heap mid-fixUp: the gap (dashed) climbing, tmp held beside the tree, and the array row. Same tokens as TreeRenderer.module.css. */
+export function BinaryHeapIllustration() {
+  const R = 10;
+  const values: (number | null)[] = [9, 7, 8, null, 5, 2, 6];
+  const gap = 3;
+  const px = (i: number) => {
+    const level = Math.floor(Math.log2(i + 1));
+    return 118 + (((i + 1 - 2 ** level) + 0.5) / 2 ** level - 0.5) * 120;
+  };
+  const py = (i: number) => 14 + Math.floor(Math.log2(i + 1)) * 24;
+  const cell = 16;
+  const rowX = (i: number) => 118 - (values.length * cell) / 2 + i * cell;
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {values.map((_, i) =>
+        i > 0 ? (
+          <line
+            key={`e${i}`}
+            x1={px((i - 1) >> 1)}
+            y1={py((i - 1) >> 1)}
+            x2={px(i)}
+            y2={py(i)}
+            stroke="var(--viz-muted)"
+            strokeWidth="1.5"
+            strokeDasharray={i === gap ? '3 2' : undefined}
+          />
+        ) : null,
+      )}
+      {values.map((v, i) => (
+        <g key={`n${i}`}>
+          <circle
+            cx={px(i)}
+            cy={py(i)}
+            r={R}
+            fill="var(--background-primary)"
+            stroke={i === gap ? 'var(--viz-frontier)' : i === 1 ? 'var(--viz-read)' : 'var(--viz-visited)'}
+            strokeWidth={i === 1 ? 3.5 : i === gap ? 2.5 : 2}
+            strokeDasharray={i === gap ? '3 2' : undefined}
+          />
+          <text x={px(i)} y={py(i)} textAnchor="middle" dominantBaseline="central" fontSize="10" fontWeight="700" style={{ fill: 'var(--text-primary)' }}>
+            {v ?? ''}
+          </text>
+        </g>
+      ))}
+      <rect x="4" y="6" width="34" height="26" rx="4" fill="var(--background-primary)" stroke="var(--viz-current)" strokeWidth="2.5" />
+      <text x="21" y="14" textAnchor="middle" dominantBaseline="central" fontSize="8" fontWeight="600" style={{ fill: 'var(--text-muted)' }}>tmp</text>
+      <text x="21" y="25" textAnchor="middle" dominantBaseline="central" fontSize="10" fontWeight="700" style={{ fill: 'var(--viz-current)' }}>8</text>
+      {values.map((v, i) => (
+        <g key={`c${i}`}>
+          <rect
+            x={rowX(i) + 1}
+            y={77}
+            width={cell - 2}
+            height={16}
+            rx="2"
+            fill="var(--background-primary)"
+            stroke={i === gap ? 'var(--viz-frontier)' : 'var(--viz-visited)'}
+            strokeWidth={i === gap ? 2 : 1.5}
+            strokeDasharray={i === gap ? '3 2' : undefined}
+          />
+          <text x={rowX(i) + cell / 2} y={85} textAnchor="middle" dominantBaseline="central" fontSize="9" fontWeight="700" style={{ fill: 'var(--text-primary)' }}>
+            {v ?? ''}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
