@@ -2,7 +2,7 @@ import { ArrowRight } from '@phosphor-icons/react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ActionMenu, DifficultyBadge, type ActionMenuItem } from '../../../components/ui';
 import { useAuth } from '../../../context/AuthContext';
-import { problemPath } from '../../learn/lessonHtml';
+import { problemPath } from '../../learn/paths';
 import { useLessonLinks } from '../useLessonLinks';
 import styles from './Panels.module.css';
 
@@ -21,7 +21,7 @@ export function LessonLinks({ lessonSlug }: { lessonSlug: string | null }) {
     .map((p) => {
       const reason = p.available ? null : REASON[p.unavailableReason ?? 'hidden'];
       return {
-        key: p.id as string,
+        key: String(p.position),
         label: p.title as string,
         content: (
           <span className={styles.practiceItem}>

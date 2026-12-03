@@ -9,6 +9,8 @@ export interface CodePanelProps {
   code: string;
   /** 1-based lines to mark as active. */
   lines: number[];
+  /** Id of a visible heading that names the region; without it the region is labelled "Code". */
+  labelledBy?: string;
 }
 
 /** hljs may emit spans that cross a newline; split so every line is balanced markup. */
@@ -25,7 +27,7 @@ function highlightLines(code: string): string[] {
   });
 }
 
-export function CodePanel({ code, lines }: CodePanelProps) {
+export function CodePanel({ code, lines, labelledBy }: CodePanelProps) {
   const rows = useMemo(() => highlightLines(code), [code]);
   const activeRef = useRef<HTMLDivElement | null>(null);
   const firstActive = lines.length ? Math.min(...lines) : 0;
@@ -36,7 +38,7 @@ export function CodePanel({ code, lines }: CodePanelProps) {
   }, [firstActive, code]);
 
   return (
-    <div className={styles.code} role="region" aria-label="Code">
+    <div className={styles.code} role="region" aria-label={labelledBy ? undefined : 'Code'} aria-labelledby={labelledBy}>
       {rows.map((html, i) => {
         const n = i + 1;
         const active = lines.includes(n);

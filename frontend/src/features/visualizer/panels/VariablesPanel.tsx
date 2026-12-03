@@ -13,9 +13,10 @@ function format(value: VarValue): string {
   return String(value);
 }
 
-export function VariablesPanel({ vars }: { vars: Readonly<Record<string, VarValue>> }) {
+/** `labelledBy`: id of a visible heading that names the list; without it the list is labelled "Variables". */
+export function VariablesPanel({ vars, labelledBy }: { vars: Readonly<Record<string, VarValue>>; labelledBy?: string }) {
   return (
-    <dl className={styles.vars} aria-label="Variables">
+    <dl className={styles.vars} aria-label={labelledBy ? undefined : 'Variables'} aria-labelledby={labelledBy}>
       {Object.entries(vars).map(([name, value]) => (
         <div key={name} className={styles.varRow}>
           <dt className={styles.varName}>{name}</dt>

@@ -1,4 +1,5 @@
-import { codeForCopyButton, prepareLessonHtml, problemPath, selectTab } from '../../../features/learn/lessonHtml';
+import { codeForCopyButton, prepareLessonHtml, selectTab } from '../../../features/learn/lessonHtml';
+import { problemPath } from '../../../features/learn/paths';
 import type { LearnLessonProblem } from '../../../types';
 
 const problem = (overrides: Partial<LearnLessonProblem> = {}): LearnLessonProblem => ({

@@ -30,7 +30,19 @@ jest.mock('../../features/visualizer/registry', () => {
       return { default: { ...mod, examples: [{ name: 'Short', input: '1 2\n2' }, ...mod.examples] } };
     },
   };
-  const list = [...actual.VISUALIZERS, extra];
+  // Fails its first load, as a stale chunk after a deploy would, then loads.
+  let flakyCalls = 0;
+  const flaky = {
+    ...base,
+    slug: 'flaky',
+    name: 'Flaky',
+    lessonSlug: null,
+    load: () => {
+      flakyCalls += 1;
+      return flakyCalls === 1 ? Promise.reject(new Error('chunk failed')) : base.load();
+    },
+  };
+  const list = [...actual.VISUALIZERS, extra, flaky];
   return {
     __esModule: true,
     ...actual,
@@ -158,6 +170,45 @@ describe('VisualizerPage', () => {
     expect(screen.getByText('Step 1/8')).toBeInTheDocument();
     // The modal hides the page from the accessibility tree, hence `hidden`.
     expect(screen.getByRole('button', { name: 'Play', hidden: true })).toBeInTheDocument();
+  });
+
+  it('toggles play with Space from the page', async () => {
+    await openViewer();
+    jest.useFakeTimers();
+    fireEvent.keyDown(document.body, { key: ' ' });
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: ' ' });
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    expect(screen.getByText('Step 1/8')).toBeInTheDocument();
+  });
+
+  it('toggles play exactly once with Space on a focused player button, without pressing it', async () => {
+    await openViewer();
+    jest.useFakeTimers();
+    const next = screen.getByRole('button', { name: 'Next' });
+    next.focus();
+    // false = default prevented, so the browser does not also activate the focused button.
+    expect(fireEvent.keyDown(next, { key: ' ' })).toBe(false);
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    expect(screen.getByText('Step 1/8')).toBeInTheDocument();
+  });
+
+  it('names the code and variables panels once, by their section titles', async () => {
+    await openViewer();
+    const code = screen.getByRole('region', { name: 'Code' });
+    expect(code).not.toHaveAttribute('aria-label');
+    expect(document.getElementById(code.getAttribute('aria-labelledby') as string)?.tagName).toBe('SUMMARY');
+    const vars = screen.getByLabelText('Variables', { selector: 'dl' });
+    expect(vars).not.toHaveAttribute('aria-label');
+    expect(document.getElementById(vars.getAttribute('aria-labelledby') as string)?.tagName).toBe('SUMMARY');
+  });
+
+  it('offers a retry when the algorithm code fails to load', async () => {
+    renderAt('/visualizer/flaky');
+    expect(await screen.findByText('Could not load this visualization.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Step 1/8')).toBeInTheDocument();
+    expect(screen.queryByText('Could not load this visualization.')).toBeNull();
   });
 
   it('ignores the arrow keys while typing in an input field', async () => {

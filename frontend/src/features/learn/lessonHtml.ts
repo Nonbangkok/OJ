@@ -3,6 +3,7 @@ import cpp from 'highlight.js/lib/languages/cpp';
 import java from 'highlight.js/lib/languages/java';
 import python from 'highlight.js/lib/languages/python';
 import type { LearnLessonProblem } from '../../types';
+import { problemPath } from './paths';
 
 /**
  * Turns a lesson's stored HTML (sanitized at import, spec §4) into the HTML the
@@ -27,8 +28,6 @@ const ROLE_LABELS: Record<LearnLessonProblem['role'], string> = { example: 'Exam
 const STATUS_LABELS: Record<NonNullable<LearnLessonProblem['status']>, string> = {
   solved: 'Solved', attempted: 'Attempted', not_tried: 'Not tried',
 };
-
-export const problemPath = (id: string): string => `/problems/${encodeURIComponent(id)}`;
 
 const languageOf = (code: Element): string | null => {
   const match = /(?:^|\s)language-([A-Za-z0-9_+-]+)/.exec(code.getAttribute('class') ?? '');

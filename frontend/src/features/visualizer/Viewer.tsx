@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { ArrowLeft } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import { ActionMenu, Button, InlineError } from '../../components/ui';
@@ -23,16 +23,17 @@ const withDefaults = (module: AnyAlgorithmModule, options?: Options): Options =>
   ...options,
 });
 
-/** Shortcuts never fire while the user types, works a dialog or menu, or presses a modifier. */
+/**
+ * Shortcuts never fire while the user types, works a dialog or menu, or presses a modifier.
+ * Space toggles play even on a focused button; the handler's preventDefault stops that button's own activation.
+ */
 function shouldIgnoreKey(event: KeyboardEvent): boolean {
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return true;
   const target = event.target;
   if (!(target instanceof Element)) return false;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return true;
   if ((target as HTMLElement).isContentEditable || target.closest('[contenteditable]:not([contenteditable="false"])')) return true;
-  if (target.closest('[role="dialog"], [role="menu"]')) return true;
-  // Space on a focused control activates that control instead.
-  return event.key === ' ' && target.closest('button, a, summary, [role="button"]') !== null;
+  return target.closest('[role="dialog"], [role="menu"]') !== null;
 }
 
 function usePlayerKeys(player: Player) {
@@ -56,6 +57,8 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
     options: withDefaults(module, module.examples[0].options),
   }));
   const [editing, setEditing] = useState(false);
+  const codeTitleId = useId();
+  const varsTitleId = useId();
 
   const steps = useMemo(() => {
     const result = module.parse(input.text, input.options);
@@ -80,12 +83,12 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
           {step ? <Renderer view={step.view} /> : <InlineError message="This input could not be traced." />}
         </div>
         <details className={`${styles.panel} ${styles.code}`} open>
-          <summary className={styles.panelTitle}>Code</summary>
-          <CodePanel code={module.code} lines={step?.line ?? []} />
+          <summary id={codeTitleId} className={styles.panelTitle}>Code</summary>
+          <CodePanel code={module.code} lines={step?.line ?? []} labelledBy={codeTitleId} />
         </details>
         <details className={`${styles.panel} ${styles.vars}`} open>
-          <summary className={styles.panelTitle}>Variables</summary>
-          <VariablesPanel vars={step?.vars ?? {}} />
+          <summary id={varsTitleId} className={styles.panelTitle}>Variables</summary>
+          <VariablesPanel vars={step?.vars ?? {}} labelledBy={varsTitleId} />
         </details>
         <div className={styles.narration}>
           <Narration index={player.index} total={steps.length} text={step?.narration ?? ''} />

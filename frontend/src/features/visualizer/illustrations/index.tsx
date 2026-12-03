@@ -38,11 +38,12 @@ export function BinarySearchIllustration() {
         fill="none"
         stroke="currentColor"
         strokeWidth={1.5}
-        style={{ color: 'var(--viz-frontier)' }}
+        style={{ color: 'var(--text-muted)' }}
       />
+      {/* Same token per pointer as ArrayRenderer.module.css (.p_lo, .p_mid, .p_hi). */}
       {pointer(lo, 'lo', 'var(--viz-visited)')}
       {pointer(mid, 'mid', 'var(--viz-current)')}
-      {pointer(hi, 'hi', 'var(--viz-result)')}
+      {pointer(hi, 'hi', 'var(--viz-frontier)')}
     </svg>
   );
 }
