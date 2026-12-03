@@ -166,3 +166,37 @@
   border-radius: 6px;
   font-size: 0.875rem;
 }
+
+.lessonLinks {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.lessonLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.lessonLink:hover,
+.lessonLink:focus-visible {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.practiceItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.practiceReason {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}

@@ -1,0 +1,48 @@
+/**
+ * Static catalog-card motifs, one per registry entry. Decorative only (the card
+ * carries the name), drawn with currentColor and --viz-* tokens so both themes work.
+ */
+
+const CELL = 22;
+const GAP = 4;
+const X0 = 12;
+const cellX = (i: number) => X0 + i * (CELL + GAP);
+
+/** A sorted array with lo / mid / hi pointers; cells left of lo are ruled out. */
+export function BinarySearchIllustration() {
+  const values = [1, 3, 5, 7, 9, 11, 13];
+  const lo = 2;
+  const mid = 4;
+  const hi = 6;
+  const pointer = (i: number, label: string, color: string) => (
+    <g style={{ color }}>
+      <path d={`M${cellX(i) + CELL / 2} 66 l-4 6 h8 z`} fill="currentColor" />
+      <text x={cellX(i) + CELL / 2} y={86} textAnchor="middle" fontSize="10" fill="currentColor">{label}</text>
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <g fontSize="11" textAnchor="middle">
+        {values.map((v, i) => {
+          const out = i < lo || i >= hi;
+          return (
+            <g key={v} opacity={out ? 0.4 : 1} style={{ color: i === mid ? 'var(--viz-current)' : 'var(--viz-muted)' }}>
+              <rect x={cellX(i)} y={34} width={CELL} height={CELL} rx={4} fill="none" stroke="currentColor" strokeWidth={i === mid ? 2 : 1.5} />
+              <text x={cellX(i) + CELL / 2} y={49} style={{ fill: 'var(--text-primary)' }}>{v}</text>
+            </g>
+          );
+        })}
+      </g>
+      <path
+        d={`M${cellX(lo)} 26 v-6 h${cellX(hi) - cellX(lo) - GAP} v6`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        style={{ color: 'var(--viz-frontier)' }}
+      />
+      {pointer(lo, 'lo', 'var(--viz-visited)')}
+      {pointer(mid, 'mid', 'var(--viz-current)')}
+      {pointer(hi, 'hi', 'var(--viz-result)')}
+    </svg>
+  );
+}

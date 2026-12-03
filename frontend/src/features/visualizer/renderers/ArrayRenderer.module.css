@@ -92,3 +92,9 @@
   font-weight: 700;
   color: var(--viz-result);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell {
+    transition: border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+  }
+}

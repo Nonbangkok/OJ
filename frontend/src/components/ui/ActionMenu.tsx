@@ -5,8 +5,10 @@ import styles from './ActionMenu.module.css';
 export interface ActionMenuItem {
   /** Stable key for list rendering. */
   key: string;
-  /** Visible label. */
+  /** Visible label (also the typeahead text). */
   label: string;
+  /** Optional richer visible content (e.g. a title with a badge); `label` stays the typeahead text. */
+  content?: React.ReactNode;
   onClick: () => void;
   /** Visual variant: 'danger' renders destructive styling. */
   variant?: 'default' | 'danger';
@@ -70,7 +72,7 @@ export function ActionMenu({ label, items, trigger = 'ellipsis', triggerContent,
                 label={item.label}
                 onClick={item.onClick}
               >
-                {item.label}
+                {item.content ?? item.label}
               </Menu.Item>
             ))}
           </Menu.Popup>
