@@ -86,12 +86,15 @@ export function ContestItem({ contest, ranges, value, onSelect }: {
   );
 }
 
-export function PersonItem({ username, value, onSelect }: { username: string; value: string; onSelect: Select }) {
+/** `labelled` adds a "Person" kind label, for groups that mix kinds (Recently opened). */
+export function PersonItem({ username, value, labelled = false, onSelect }: {
+  username: string; value: string; labelled?: boolean; onSelect: Select;
+}) {
   return (
     <Command.Item value={value} onSelect={onSelect} className={styles.item}>
       <User size={16} aria-hidden="true" />
       <span className={styles.title}>{username}</span>
-      <span className={styles.meta}>Person</span>
+      {labelled && <span className={styles.meta}>Person</span>}
     </Command.Item>
   );
 }

@@ -146,7 +146,7 @@ function recentItem(entry: RecentEntry, index: SearchIndex, go: (to: string) => 
       return contest ? <ContestItem key={value} value={value} contest={contest} onSelect={() => go(`/contests/${contest.id}`)} /> : null;
     }
     default:
-      return <PersonItem key={value} value={value} username={entry.id} onSelect={() => go(`/profile/${encodeURIComponent(entry.id)}`)} />;
+      return <PersonItem key={value} value={value} username={entry.id} labelled onSelect={() => go(`/profile/${encodeURIComponent(entry.id)}`)} />;
   }
 }
 
@@ -181,7 +181,7 @@ function typedGroups(
   }
   // Compare with the live query: results for an older query are hidden at once.
   const users = people && people.term === live ? people.items.slice(0, LIMIT.people) : [];
-  groups.push({ key: 'people', heading: 'Users', score: -Infinity, items: users.map((u) => (
+  groups.push({ key: 'people', heading: 'People', score: -Infinity, items: users.map((u) => (
     <PersonItem key={u.id} value={`user-${u.id}`} username={u.username} onSelect={() => go(`/profile/${encodeURIComponent(u.username)}`)} />
   )) });
   return groups.filter((group) => group.items.length > 0);

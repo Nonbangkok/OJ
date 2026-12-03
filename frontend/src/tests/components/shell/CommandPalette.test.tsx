@@ -131,6 +131,7 @@ describe('CommandPalette', () => {
       expect.stringContaining('Binary Search Basics'),
       expect.stringContaining('carol'),
     ]);
+    expect(recent[2]).toHaveTextContent('Person');
   });
 
   it('opens a recently opened lesson at its track URL', () => {
@@ -208,7 +209,11 @@ describe('CommandPalette', () => {
     expect(submissionService.searchUsers).not.toHaveBeenCalled();
     await act(async () => { jest.advanceTimersByTime(200); });
     expect(submissionService.searchUsers).toHaveBeenCalledWith('al');
-    fireEvent.click(await screen.findByRole('option', { name: /alice/ }));
+    await screen.findByRole('option', { name: /alice/ });
+    const [alice] = groupOptions('People');
+    expect(alice).toHaveTextContent('alice');
+    expect(alice).not.toHaveTextContent('Person');
+    fireEvent.click(alice);
     expect(router.state.location.pathname).toBe('/profile/alice');
   });
 
