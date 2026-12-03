@@ -91,3 +91,11 @@ export const SPOTLIGHT = {
   RECENT_MAX: 8,
   PEOPLE_DEBOUNCE_MS: 200,
 } as const;
+
+/** Algorithm visualizer: trace size cap, autoplay base interval (ms at 1x), speed choices, variable-panel array preview length. */
+export const VISUALIZER = {
+  MAX_STEPS: 5000,
+  BASE_STEP_MS: 800,
+  SPEEDS: [0.5, 1, 2, 4],
+  VAR_ARRAY_PREVIEW: 16,
+} as const;
