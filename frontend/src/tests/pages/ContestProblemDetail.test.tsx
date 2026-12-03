@@ -7,6 +7,7 @@ import contestService from '../../services/contestService';
 import submissionService from '../../services/submissionService';
 import type { Contest } from '../../types';
 
+jest.mock('../../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, username: 'n', role: 'user', hasAvatar: false } }) }));
 jest.mock('../../services/problemService');
 jest.mock('../../services/contestService');
 jest.mock('../../services/submissionService');

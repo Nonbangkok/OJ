@@ -1,6 +1,6 @@
-# API Schema — WOI Grader Backend (116 APIs)
+# API Schema — WOI Grader Backend (117 APIs)
 
-เอกสารนี้สรุป API ของ backend ตาม controller ทั้งหมด **ครบ 116 APIs** ตามรายการด้านล่าง
+เอกสารนี้สรุป API ของ backend ตาม controller ทั้งหมด **ครบ 117 APIs** ตามรายการด้านล่าง
 - `adminController.ts` = 18 APIs
 - `analyticsController.ts` = 9 APIs
 - `authController.ts` = 7 APIs
@@ -8,12 +8,12 @@
 - `healthController.ts` = 2 APIs
 - `problemController.ts` = 21 APIs
 - `realtimeController.ts` = 2 APIs
-- `submissionController.ts` = 6 APIs
+- `submissionController.ts` = 7 APIs
 - `userProfileController.ts` = 3 APIs
 - `authorProfileController.ts` = 4 APIs
 - Problem authoring draft/job/testcase/workspace controllers = 27 APIs
 
-รวมทั้งหมด: **116 APIs**
+รวมทั้งหมด: **117 APIs**
 
 ## Global Conventions
 
@@ -544,7 +544,7 @@
 
 ---
 
-## 5) Submission Controller (6 APIs)
+## 5) Submission Controller (7 APIs)
 
 ### 64. `POST /submit`
 - Auth: required (rate-limited 30/min)
@@ -580,10 +580,33 @@
 - Response 200: `[]` ถ้า `q` ว่าง, ไม่ว่าง => `[{ id, title }]`
 - ผลลัพธ์ visibility-filtered ตาม role ของ caller (PROBLEM-001) — สาขา contest ต้องเป็น participant
 
+### 66a. `GET /search/index`
+- Auth: `requirePublicAccess` (PUBLIC mode guest ได้ index; PRIVATE mode guest ได้ 401)
+- Purpose: corpus ทั้งหมดของ Spotlight palette (⌘K) — frontend โหลดครั้งเดียวต่อ session แล้ว fuzzy-match ฝั่ง client
+- Query: ไม่มี (`searchIndexQuerySchema` เป็น strict — query param ใด ๆ ได้ 400)
+- Response header: `Cache-Control: private, no-store`
+- Response 200:
+  ```ts
+  {
+    problems: { id, title, difficulty: number | null, type: 'standard' | 'header',
+                status: 'solved' | 'attempted' | null, hidden?: true }[],
+    lessons:  { slug, title, trackSlug, trackTitle, completed: boolean, hidden?: true }[],
+    contests: { id, title, status, startTime, endTime, hidden?: true }[],
+    recent: {
+      continue: HomeContinue | null,   // ตัวเดียวกับ continue ของ home summary
+      submissions: { id, problemId, problemTitle, status, score: number | null, submittedAt }[],
+    } | null,
+  }
+  ```
+- Visibility: non-staff ได้เฉพาะโจทย์ standalone ที่ visible (ไม่อยู่ใน contest), track ที่ visible และ contest ที่ visible; staff/admin ได้ทุกแถวและแถวที่ non-staff มองไม่เห็นมี `hidden: true` (แถวที่มองเห็นไม่มี field `hidden`)
+- `status`/`completed` เป็นของผู้เรียกเอง (best score / `lesson_progress`); guest: `status` เป็น `null` ทุกแถว, `completed` เป็น `false`, `recent` เป็น `null`
+- `recent.submissions`: submission ของผู้เรียกเองใน practice pool เฉพาะโจทย์ที่ยังเปิดได้, เรียง `submitted_at DESC, id DESC` (เหมือน feed "mine" — contest finish ย้ายแถวมาด้วย id ใหม่แต่ `submitted_at` เดิม), สูงสุด `SEARCH_INDEX.RECENT_SUBMISSIONS` (5)
+- Caps (`SEARCH_INDEX`): problems 5000 (เรียงตาม id), lessons 1000 (ตามลำดับ track/module/lesson), contests 500 (ใหม่สุดก่อน)
+
 ### 67. `GET /search/users`
-- Auth: required
+- Auth: required (`requireAuth`) — ผู้ใช้ที่ login ทุก role ใช้ได้ ไม่ใช่เฉพาะ staff; Spotlight ใช้ endpoint นี้ทำ people search ให้ผู้ใช้ที่ login ทุกคน (guest ไม่ถูกเรียก)
 - Query: เหมือน search/problems
-- Response 200: `[]` หรือ `[{ username }]`
+- Response 200: `[]` หรือ `[{ id, username }]` (สูงสุด 10)
 
 ### 68. `GET /submissions/:id`
 - Auth: required (guest ไม่ได้รับสิทธิ์นี้แม้ใน PUBLIC mode)

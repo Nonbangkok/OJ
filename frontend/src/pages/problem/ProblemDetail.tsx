@@ -10,6 +10,7 @@ import LoadingPage from '../../components/shared/LoadingPage';
 import type { ProblemDetail as ProblemDetailModel } from '../../types';
 import { useContest } from '../../features/contest/ContestContext';
 import { problemLetter } from '../../features/contest/letters';
+import { useRecordRecent } from '../../features/spotlight/useRecordRecent';
 import { useCountdown } from '../../components/shell/useCountdown';
 import { SUPPORTED_LANGUAGES, getLanguageDisplayName } from '../../utils/constants';
 
@@ -56,6 +57,8 @@ const ProblemDetail = () => {
   const submissionParam = Number(searchParams.get('submission'));
   const legacySubmissionId = Number.isSafeInteger(submissionParam) && submissionParam > 0 ? submissionParam : null;
   const navigate = useNavigate();
+  // Contest problems live under the contest, not /problems/:id.
+  useRecordRecent(!contestId && problem && problemId ? { kind: 'problem', id: problemId, title: problem.title } : null);
 
   const selectTab = (next: Tab) => {
     setSearchParams((previous) => {

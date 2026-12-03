@@ -1,107 +1,87 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Command } from 'cmdk';
-import { CircleHalf, FlagCheckered, ListChecks, MagnifyingGlass, User } from '@phosphor-icons/react';
+import { CircleHalf, MagnifyingGlass } from '@phosphor-icons/react';
 import { Dialog } from '../ui';
 import { useAuth } from '../../context/AuthContext';
 import { useSettings } from '../../context/SettingsContext';
 import { useTheme } from '../../context/ThemeContext';
 import submissionService from '../../services/submissionService';
-import contestService from '../../services/contestService';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
-import type { Contest, ProblemSuggestion, UserSuggestion } from '../../types';
+import { SPOTLIGHT } from '../../config/constants';
+import { useSearchIndex } from '../../features/spotlight/useSearchIndex';
+import { rank } from '../../features/spotlight/fuzzy';
+import { readRecent, visibleRecent, type RecentEntry } from '../../features/spotlight/recent';
+import {
+  ContestItem, ContinueItem, LessonItem, PersonItem, ProblemItem, SubmissionItem,
+} from '../../features/spotlight/SpotlightItems';
+import type { SearchIndex, SearchIndexLesson, SearchIndexProblem, UserSuggestion } from '../../types';
 import { navItemsFor } from './navItems';
 import styles from './CommandPalette.module.css';
 
-const DEBOUNCE_MS = 200;
-const matches = (text: string, query: string) => text.toLowerCase().includes(query.trim().toLowerCase());
+const LIMIT = { problems: 8, lessons: 5, contests: 5, people: 5, submissions: 3, recent: 5 } as const;
+const THEME_ACTION = 'Toggle theme';
+/** Among equal scores: attempted, then solved, then untried. */
+const STATUS_ORDER = { attempted: 0, solved: 1 } as const;
+const statusRank = (p: SearchIndexProblem) => (p.status ? STATUS_ORDER[p.status] : 2);
+const byStatus = (a: SearchIndexProblem, b: SearchIndexProblem) => statusRank(a) - statusRank(b);
+/** Only the title field (index 0) carries highlight ranges worth showing. */
+const titleRanges = (hit: { field: number; ranges: [number, number][] }) => (hit.field === 0 ? hit.ranges : undefined);
+
+const lessonPath = (lesson: SearchIndexLesson) =>
+  `/learn/${encodeURIComponent(lesson.trackSlug)}/${encodeURIComponent(lesson.slug)}`;
+
+interface Group { key: string; heading: string; score: number; items: ReactNode[] }
 
 export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { isPrivateMode } = useSettings();
   const { toggleTheme } = useTheme();
+  const { index, loading } = useSearchIndex(true);
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const debounced = useDebouncedValue(query, DEBOUNCE_MS);
-  // Results are stored with the query they answer, so a stale answer is never shown.
-  const [problemResult, setProblemResult] = useState<{ term: string; items: ProblemSuggestion[] }>({ term: '', items: [] });
+  // Read once per opening: the palette mounts each time it opens.
+  const [recentEntries] = useState<RecentEntry[]>(() => (user ? readRecent(user.id) : []));
+  const debounced = useDebouncedValue(query, SPOTLIGHT.PEOPLE_DEBOUNCE_MS);
+  // People results are stored with the query they answer, so a stale answer is never shown.
   const [userResult, setUserResult] = useState<{ term: string; items: UserSuggestion[] }>({ term: '', items: [] });
-  const [contests, setContests] = useState<Contest[]>([]);
-  const isStaff = user?.role === 'staff' || user?.role === 'admin';
   const term = debounced.trim();
 
   useEffect(() => {
-    if (!user) return undefined;
-    let cancelled = false;
-    contestService.getAll().then((data) => { if (!cancelled) setContests(data); }).catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [user]);
-
-  useEffect(() => {
-    // The search endpoints require a session; guests only get pages and contests.
+    // The people endpoint requires a session.
     if (!term || !user) return undefined;
     let cancelled = false;
-    submissionService.searchProblems(term).then((data) => { if (!cancelled) setProblemResult({ term, items: data }); }).catch(() => undefined);
-    if (isStaff) {
-      submissionService.searchUsers(term).then((data) => { if (!cancelled) setUserResult({ term, items: data }); }).catch(() => undefined);
-    }
+    submissionService.searchUsers(term).then((data) => { if (!cancelled) setUserResult({ term, items: data }); }).catch(() => undefined);
     return () => { cancelled = true; };
-  }, [term, isStaff, user]);
+  }, [term, user]);
 
   const go = (to: string) => {
     onClose();
     navigate(to);
   };
 
-  const pages = navItemsFor(user?.role ?? null, { privateMode: isPrivateMode }).filter((item) => !query || matches(item.label, query));
-  const contestHits = query ? contests.filter((c) => matches(c.title, query)).slice(0, 5) : [];
-  // Compare with the live query: results for an older query are hidden at once.
   const live = query.trim();
-  const problemHits = user && live && problemResult.term === live ? problemResult.items.slice(0, 8) : [];
-  const userHits = user && live && isStaff && userResult.term === live ? userResult.items.slice(0, 5) : [];
-  const showTheme = !query || matches('Toggle theme', query);
+  const allPages = navItemsFor(user?.role ?? null, { privateMode: isPrivateMode });
+  const pages = live ? rank(live, allPages, (p) => [{ text: p.label }]).map((hit) => hit.item) : allPages;
+  const showTheme = !live || rank(live, [THEME_ACTION], (text) => [{ text }]).length > 0;
+  const groups = live ? typedGroups(live, index, user ? userResult : null, go) : openingGroups(user ? index : null, recentEntries, go);
 
   return (
     <Dialog open title="Search" onClose={onClose} initialFocusRef={inputRef}>
       <Command shouldFilter={false} label="Search" className={styles.command}>
         <div className={styles.inputRow}>
           <MagnifyingGlass size={16} aria-hidden="true" />
-          <Command.Input ref={inputRef} value={query} onValueChange={setQuery} placeholder="Search problems, contests, pages…" className={styles.input} />
+          <Command.Input ref={inputRef} value={query} onValueChange={setQuery} placeholder="Search problems, lessons, contests, people…" className={styles.input} />
         </div>
         <Command.List className={styles.list}>
-          <Command.Empty className={styles.empty}>No results</Command.Empty>
-          {problemHits.length > 0 && (
-            <Command.Group heading="Problems" className={styles.group}>
-              {problemHits.map((p) => (
-                <Command.Item key={p.id} value={`problem-${p.id}`} onSelect={() => go(`/problems/${p.id}`)} className={styles.item}>
-                  <ListChecks size={16} aria-hidden="true" />
-                  <span>{p.title}</span>
-                  <span className={styles.mono}>{p.id}</span>
-                </Command.Item>
-              ))}
+          {/* Before the first index arrives, an empty list means "not yet", not "nothing". */}
+          <Command.Empty className={styles.empty}>{loading && !index ? 'Searching…' : 'No results'}</Command.Empty>
+          {groups.map((group) => (
+            <Command.Group key={group.key} heading={group.heading} className={styles.group}>
+              {group.items}
             </Command.Group>
-          )}
-          {contestHits.length > 0 && (
-            <Command.Group heading="Contests" className={styles.group}>
-              {contestHits.map((c) => (
-                <Command.Item key={c.id} value={`contest-${c.id}`} onSelect={() => go(`/contests/${c.id}`)} className={styles.item}>
-                  <FlagCheckered size={16} aria-hidden="true" />
-                  <span>{c.title}</span>
-                </Command.Item>
-              ))}
-            </Command.Group>
-          )}
-          {userHits.length > 0 && (
-            <Command.Group heading="Users" className={styles.group}>
-              {userHits.map((u) => (
-                <Command.Item key={u.id} value={`user-${u.id}`} onSelect={() => go(`/profile/${u.username}`)} className={styles.item}>
-                  <User size={16} aria-hidden="true" />
-                  <span>{u.username}</span>
-                </Command.Item>
-              ))}
-            </Command.Group>
-          )}
+          ))}
           {pages.length > 0 && (
             <Command.Group heading="Go to" className={styles.group}>
               {pages.map((item) => {
@@ -109,7 +89,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                 return (
                   <Command.Item key={item.key} value={`page-${item.key}`} onSelect={() => go(item.to)} className={styles.item}>
                     <Icon size={16} aria-hidden="true" />
-                    <span>{item.group === 'manage' ? `Manage · ${item.label}` : item.label}</span>
+                    <span className={styles.title}>{item.group === 'manage' ? `Manage · ${item.label}` : item.label}</span>
                   </Command.Item>
                 );
               })}
@@ -119,7 +99,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
             <Command.Group heading="Actions" className={styles.group}>
               <Command.Item value="action-theme" onSelect={() => { toggleTheme(); onClose(); }} className={styles.item}>
                 <CircleHalf size={16} aria-hidden="true" />
-                <span>Toggle theme</span>
+                <span className={styles.title}>{THEME_ACTION}</span>
               </Command.Item>
             </Command.Group>
           )}
@@ -127,4 +107,83 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       </Command>
     </Dialog>
   );
+}
+
+/** Empty query, signed in: Continue, Recent submissions, Recently opened. Empty groups are left out. */
+function openingGroups(index: SearchIndex | null, entries: RecentEntry[], go: (to: string) => void): Group[] {
+  if (!index) return [];
+  const groups: Group[] = [];
+  const cont = index.recent?.continue;
+  if (cont) {
+    groups.push({ key: 'continue', heading: 'Continue', score: 0, items: [
+      <ContinueItem key={cont.id} problem={cont} onSelect={() => go(`/problems/${encodeURIComponent(cont.id)}`)} />,
+    ] });
+  }
+  const submissions = (index.recent?.submissions ?? []).slice(0, LIMIT.submissions);
+  if (submissions.length > 0) {
+    groups.push({ key: 'submissions', heading: 'Recent submissions', score: 0, items: submissions.map((s) => (
+      <SubmissionItem key={s.id} submission={s} onSelect={() => go(`/submissions/${s.id}`)} />
+    )) });
+  }
+  const recent = visibleRecent(entries, index).slice(0, LIMIT.recent)
+    .map((entry) => recentItem(entry, index, go)).filter((item) => item !== null);
+  if (recent.length > 0) groups.push({ key: 'recent', heading: 'Recently opened', score: 0, items: recent });
+  return groups;
+}
+
+function recentItem(entry: RecentEntry, index: SearchIndex, go: (to: string) => void): ReactNode | null {
+  const value = `recent-${entry.kind}-${entry.id}`;
+  switch (entry.kind) {
+    case 'problem': {
+      const problem = index.problems.find((p) => p.id === entry.id);
+      return problem ? <ProblemItem key={value} value={value} problem={problem} onSelect={() => go(`/problems/${encodeURIComponent(problem.id)}`)} /> : null;
+    }
+    case 'lesson': {
+      const lesson = index.lessons.find((l) => l.slug === entry.id);
+      return lesson ? <LessonItem key={value} value={value} lesson={lesson} onSelect={() => go(lessonPath(lesson))} /> : null;
+    }
+    case 'contest': {
+      const contest = index.contests.find((c) => String(c.id) === entry.id);
+      return contest ? <ContestItem key={value} value={value} contest={contest} onSelect={() => go(`/contests/${contest.id}`)} /> : null;
+    }
+    default:
+      return <PersonItem key={value} value={value} username={entry.id} labelled onSelect={() => go(`/profile/${encodeURIComponent(entry.id)}`)} />;
+  }
+}
+
+/** Typed query: groups ordered by their best hit's score; People (unscored) last; empty groups left out. */
+function typedGroups(
+  live: string,
+  index: SearchIndex | null,
+  people: { term: string; items: UserSuggestion[] } | null,
+  go: (to: string) => void,
+): Group[] {
+  const groups: Group[] = [];
+  if (index) {
+    const problems = rank(live, index.problems, (p) => [{ text: p.title }, { text: p.id, isId: true }], byStatus, LIMIT.problems);
+    const lessons = rank(live, index.lessons, (l) => [{ text: l.title }, { text: l.trackTitle }], undefined, LIMIT.lessons);
+    const contests = rank(live, index.contests, (c) => [{ text: c.title }], undefined, LIMIT.contests);
+    groups.push(
+      { key: 'problems', heading: 'Problems', score: problems[0]?.score ?? 0, items: problems.map((hit) => (
+        <ProblemItem key={hit.item.id} value={`problem-${hit.item.id}`} problem={hit.item} ranges={titleRanges(hit)}
+          onSelect={() => go(`/problems/${encodeURIComponent(hit.item.id)}`)} />
+      )) },
+      { key: 'lessons', heading: 'Lessons', score: lessons[0]?.score ?? 0, items: lessons.map((hit) => (
+        <LessonItem key={hit.item.slug} value={`lesson-${hit.item.slug}`} lesson={hit.item} ranges={titleRanges(hit)}
+          onSelect={() => go(lessonPath(hit.item))} />
+      )) },
+      { key: 'contests', heading: 'Contests', score: contests[0]?.score ?? 0, items: contests.map((hit) => (
+        <ContestItem key={hit.item.id} value={`contest-${hit.item.id}`} contest={hit.item} ranges={titleRanges(hit)}
+          onSelect={() => go(`/contests/${hit.item.id}`)} />
+      )) },
+    );
+    // Stable sort: equal scores keep Problems, Lessons, Contests.
+    groups.sort((a, b) => b.score - a.score);
+  }
+  // Compare with the live query: results for an older query are hidden at once.
+  const users = people && people.term === live ? people.items.slice(0, LIMIT.people) : [];
+  groups.push({ key: 'people', heading: 'People', score: -Infinity, items: users.map((u) => (
+    <PersonItem key={u.id} value={`user-${u.id}`} username={u.username} onSelect={() => go(`/profile/${encodeURIComponent(u.username)}`)} />
+  )) });
+  return groups.filter((group) => group.items.length > 0);
 }

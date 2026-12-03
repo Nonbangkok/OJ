@@ -235,7 +235,7 @@ const FULL_SCORE = SUBMISSION_QUERY_CONFIG.FULL_PROBLEM_SCORE;
 /** Viewer ($1) has any submission / a full-score submission on problem p. */
 const HAS_SUBMISSION = 'EXISTS (SELECT 1 FROM submissions us WHERE us.user_id = $1 AND us.problem_id = p.id)';
 const HAS_FULL_SCORE = `EXISTS (SELECT 1 FROM submissions us WHERE us.user_id = $1 AND us.problem_id = p.id AND us.score = ${FULL_SCORE})`;
-const STATUS_CLAUSE: Record<ProblemStatusFilter, string> = {
+export const STATUS_CLAUSE: Record<ProblemStatusFilter, string> = {
   solved: HAS_FULL_SCORE,
   attempted: `${HAS_SUBMISSION} AND NOT ${HAS_FULL_SCORE}`,
   unsolved: `NOT ${HAS_SUBMISSION}`,

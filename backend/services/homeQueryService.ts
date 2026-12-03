@@ -52,7 +52,7 @@ const getActivity = async (userId: number) => {
   return result.rows[0];
 };
 
-const getContinue = async (userId: number): Promise<HomeContinue | null> => {
+export const getContinue = async (userId: number): Promise<HomeContinue | null> => {
   const result = await query<ProblemRow & {
     best_score: number; attempts: number; last_tried_at: Date; latest_status: string; best_results: unknown;
   }>(`

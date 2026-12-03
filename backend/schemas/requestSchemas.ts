@@ -636,6 +636,8 @@ export const searchQuerySchema = z.object({
   contestId: optionalTrimmedString,
 });
 
+export const searchIndexQuerySchema = z.object({}).strict();
+
 export const submissionDetailQuerySchema = z.object({
   contestId: optionalTrimmedString,
 });

@@ -7,6 +7,7 @@ import ProblemSolvingProfile from '../../features/user/ProblemSolvingProfile';
 import LoadingPage from '../../components/shared/LoadingPage';
 import { DifficultyBadge, ProgressBar } from '../../components/ui';
 import type { AchievementStats } from '../../types';
+import { useRecordRecent } from '../../features/spotlight/useRecordRecent';
 import { useAuth } from '../../context/AuthContext';
 import userService from '../../services/userService';
 import {
@@ -136,6 +137,8 @@ const UserProfile = () => {
     }
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, [username]);
+
+  useRecordRecent(profile && !loading ? { kind: 'user', id: profile.username, title: profile.username } : null);
 
   if (loading) return <LoadingPage />;
   if (error) return <div className={`error-message ${styles['error-message']}`}>{error}</div>;

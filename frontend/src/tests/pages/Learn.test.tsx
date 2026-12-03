@@ -6,6 +6,7 @@ import LearnHome from '../../pages/learn/LearnHome';
 import TrackPage from '../../pages/learn/TrackPage';
 import LessonPage from '../../pages/learn/LessonPage';
 import learnService from '../../services/learnService';
+import { markSearchIndexStale } from '../../features/spotlight/useSearchIndex';
 import type { LearnLessonResponse, LearnTrackResponse, LearnTracksResponse } from '../../types';
 
 jest.mock('../../services/learnService', () => {
@@ -16,6 +17,11 @@ jest.mock('../../services/learnService', () => {
     default: { getTracks: jest.fn(), getTrack: jest.fn(), getLesson: jest.fn(), setCompleted: jest.fn() },
   };
 });
+
+jest.mock('../../features/spotlight/useSearchIndex', () => ({
+  ...jest.requireActual('../../features/spotlight/useSearchIndex'),
+  markSearchIndexStale: jest.fn(),
+}));
 
 type MockUser = { id: number; username: string; role: 'user' | 'staff' | 'admin'; hasAvatar: boolean } | null;
 let mockUser: MockUser = { id: 1, username: 'nattapat', role: 'user', hasAvatar: false };
@@ -194,6 +200,7 @@ describe('LessonPage', () => {
     expect(screen.getByText('Completed')).toBeInTheDocument();
     expect(screen.getByText('2 / 2 completed')).toBeInTheDocument();
     expect(service.setCompleted).toHaveBeenCalledWith('prefix-sums', true);
+    expect(markSearchIndexStale).toHaveBeenCalledTimes(1);
   });
 
   it('rolls back and says so when saving fails', async () => {
@@ -205,6 +212,7 @@ describe('LessonPage', () => {
     expect(await screen.findByText("Couldn't save your progress. Try again.")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Mark as completed' })).toBeEnabled());
     expect(screen.queryByText('Completed')).toBeNull();
+    expect(markSearchIndexStale).not.toHaveBeenCalled();
   });
 
   it('asks guests to log in instead of offering completion', async () => {

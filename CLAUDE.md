@@ -142,6 +142,7 @@ Schema changes go through versioned, non-destructive migrations in `backend/migr
 
 - **`pages/`** — route-level screens, grouped by domain (`problem`, `contest`, `admin`, `auth`, …), mapped to routes in `App.tsx`.
 - **`features/`** — larger composed feature modules, primarily the admin panels (`admin/users`, `admin/problems`, `admin/contests`, `admin/settings`, `admin/authoring`) plus `submission`, `scoreboard`, `user`.
+- **`features/spotlight/`** — the ⌘K palette's search index store, fuzzy scorer and recents, behind `GET /search/index`.
 - **`services/`** — typed axios API clients (one per domain; admin clients split under `services/admin/`) over the shared instance in `services/api.ts`.
 - **`context/`** — global React context: `AuthContext` (with `refreshUser` for post-XP-award refresh), `SettingsContext` (site config from `/site-config`: access mode, registration, password-change toggle; refetches on window focus), `ThemeContext`.
 - **`hooks/`** — page/feature logic, e.g. `useIncrementalProblems` (keyset "Show More" loading with debounced search, stale-response guard, dedupe).

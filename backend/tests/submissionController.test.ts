@@ -5,6 +5,8 @@ import submissionRouter from '../controllers/submissionController';
 import * as db from '../db';
 import { processContestSubmission, processSubmission } from '../services/submissionService';
 import { errorHandler } from '../middleware/errorHandler';
+import { getSearchIndex } from '../services/searchIndexService';
+import { getSiteAccessMode } from '../services/siteSettingsService';
 
 // Mock dependencies
 jest.mock('../db');
@@ -14,6 +16,7 @@ jest.mock('../services/siteSettingsService', () => ({
     resetSiteAccessModeCache: jest.fn(),
 }));
 jest.mock('../services/submissionService');
+jest.mock('../services/searchIndexService', () => ({ getSearchIndex: jest.fn() }));
 jest.mock('../middleware/auth', () => ({
     requireAuth: (req: Request, _res: Response, next: NextFunction) => {
         // Keep an explicitly staged identity (staff/admin apps below) instead
@@ -295,6 +298,33 @@ describe('Submission Controller', () => {
 
             const zero = await request(app).get('/submissions?page=0');
             expect(zero.status).toBe(400);
+        });
+    });
+
+    describe('GET /search/index', () => {
+        const index = { problems: [], lessons: [], contests: [], recent: null };
+
+        it('answers with the index and no-store', async () => {
+            (getSearchIndex as jest.Mock).mockResolvedValue(index);
+            const res = await request(app).get('/search/index');
+            expect(res.status).toBe(200);
+            expect(res.body).toEqual(index);
+            expect(res.headers['cache-control']).toBe('private, no-store');
+            expect(getSearchIndex).toHaveBeenCalledWith({ userId: 1, isStaff: false });
+        });
+
+        it('rejects query parameters', async () => {
+            const res = await request(app).get('/search/index?q=x');
+            expect(res.status).toBe(400);
+            expect(getSearchIndex).not.toHaveBeenCalled();
+        });
+
+        it('a PRIVATE-mode guest gets 401', async () => {
+            (getSiteAccessMode as jest.Mock).mockResolvedValueOnce('private');
+            requestUser = undefined as unknown as NonNullable<Request['user']>;
+            const res = await request(app).get('/search/index');
+            expect(res.status).toBe(401);
+            expect(getSearchIndex).not.toHaveBeenCalled();
         });
     });
 

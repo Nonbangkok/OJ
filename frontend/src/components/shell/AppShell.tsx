@@ -10,6 +10,7 @@ import MobileTabBar from './MobileTabBar';
 import { navItemsFor } from './navItems';
 import { isEditableTarget, isModalOpen } from './keyboard';
 import { useCommandPalette } from './CommandPaletteContext';
+import { useSearchIndexWarmup } from '../../features/spotlight/useSearchIndex';
 import styles from './AppShell.module.css';
 
 const STORAGE_KEY = 'oj.sidebar.collapsed';
@@ -50,6 +51,7 @@ export interface AppShellProps {
 
 export default function AppShell({ children, onOpenSearch: onOpenSearchProp }: AppShellProps) {
   const palette = useCommandPalette();
+  useSearchIndexWarmup();
   const onOpenSearch = onOpenSearchProp ?? palette.open;
   const { pathname } = useLocation();
   const { user } = useAuth();

@@ -57,6 +57,7 @@ The Grader System offers a rich set of features for both users and administrator
     *   transactional publication into the problem pool.
 
     It also includes an in-app AI Docs API reference with a copy-for-AI-agent button. Authoring publishes **standard problems only**; header-problem support is tracked in [#55](https://github.com/Nonbangkok/OJ/issues/55).
+*   **Spotlight Search:** Press ⌘K (Ctrl+K) anywhere to find problems, lessons, contests and people with typo-tolerant matching; it opens on Continue, your recent submissions and recently opened pages.
 *   **Site Access Modes (Admin):** PUBLIC mode allows guests to browse problems, submissions, and scoreboards read-only; PRIVATE mode requires login for all content.
 *   **Analytics (Admin/Staff):** Submission analytics with overview KPIs, daily/hourly activity (site timezone), user/problem drill-downs, retention, and CSV export.
 *   **Database Management (Admin Only):**
