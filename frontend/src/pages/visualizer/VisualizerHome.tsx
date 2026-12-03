@@ -32,7 +32,7 @@ export default function VisualizerHome() {
             type="search"
             className={styles.search}
             aria-label="Search visualizations"
-            placeholder="Search… dijkstra, heap, ไบนารี"
+            placeholder="Search… heap, ไบนารี"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
