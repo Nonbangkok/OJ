@@ -1,0 +1,18 @@
+import { render, screen } from '@testing-library/react';
+import ArrayRenderer from '../../../features/visualizer/renderers/ArrayRenderer';
+
+describe('ArrayRenderer', () => {
+  it('draws n cells and a mid pointer label', () => {
+    render(<ArrayRenderer view={{ values: [1, 3, 5, 7], pointers: [{ name: 'mid', index: 2 }], range: [0, 4], highlight: [2], result: null }} />);
+    expect(screen.getAllByTestId('array-cell')).toHaveLength(4);
+    expect(screen.queryByTestId('array-ghost')).toBeNull();
+    expect(screen.getByTestId('pointer-mid').closest('[data-index]')?.getAttribute('data-index')).toBe('2');
+  });
+
+  it('draws a ghost cell when a pointer sits at n', () => {
+    render(<ArrayRenderer view={{ values: [1, 3], pointers: [{ name: 'hi', index: 2 }], range: [0, 2], highlight: [], result: null }} />);
+    expect(screen.getAllByTestId('array-cell')).toHaveLength(2);
+    expect(screen.getByTestId('array-ghost')).toBeTruthy();
+    expect(screen.getByTestId('pointer-hi')).toBeTruthy();
+  });
+});
