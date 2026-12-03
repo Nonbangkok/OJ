@@ -78,9 +78,9 @@ const track: LearnTrackResponse = {
 const lesson = (overrides: Partial<LearnLessonResponse['lesson']> = {}): LearnLessonResponse => ({
   lesson: {
     slug: 'prefix-sums', title: 'Prefix Sums', summary: null, minutes: 12,
-    html: '<h2 id="ไอเดีย">ไอเดีย</h2><p>เตรียมไว้ก่อนเลย</p><div data-lesson="problem" data-problem="P0002"></div>'
-      + '<h3 id="o-n-log-n">O(N log N)</h3>',
-    toc: [{ id: 'ไอเดีย', text: 'ไอเดีย', level: 2 }, { id: 'o-n-log-n', text: 'O(N log N)', level: 3 }],
+    html: '<h2 id="sec-ไอเดีย">ไอเดีย</h2><p>เตรียมไว้ก่อนเลย</p><div data-lesson="problem" data-problem="P0002"></div>'
+      + '<h3 id="sec-o-n-log-n">O(N log N)</h3>',
+    toc: [{ id: 'sec-ไอเดีย', text: 'ไอเดีย', level: 2 }, { id: 'sec-o-n-log-n', text: 'O(N log N)', level: 3 }],
     updatedAt: '2026-11-18T10:00:00Z', completed: false, ...overrides,
   },
   track: { slug: 'foundations', title: 'Foundations' },
@@ -269,7 +269,7 @@ describe('LessonPage', () => {
   it('shows the role of each problem as a chip for phones', async () => {
     service.getLesson.mockResolvedValue(lesson());
     renderAt('/learn/foundations/prefix-sums');
-    const row = (await screen.findByRole('link', { name: 'Range Sum' })).closest('td')!;
+    const row = (await screen.findByRole('link', { name: 'Range Sum' })).closest('td') as HTMLElement;
     expect(row).toHaveTextContent('Example');
   });
 
@@ -287,18 +287,38 @@ describe('LessonPage', () => {
       renderAt('/learn/foundations/prefix-sums');
       const toc = await screen.findByRole('navigation', { name: 'On this page' });
       fireEvent.click(within(toc).getByRole('link', { name: 'O(N log N)' }));
-      expect(window.location.hash).toBe('#o-n-log-n');
+      expect(window.location.hash).toBe('#sec-o-n-log-n');
       fireEvent.click(within(toc).getByRole('link', { name: 'ไอเดีย' }));
-      expect(decodeURIComponent(window.location.hash)).toBe('#ไอเดีย');
+      expect(decodeURIComponent(window.location.hash)).toBe('#sec-ไอเดีย');
       expect(within(toc).getByRole('link', { name: 'ไอเดีย' })).toHaveAttribute('aria-current', 'location');
     });
 
     it('opens a shared link at its section once the lesson has rendered', async () => {
       service.getLesson.mockResolvedValue(lesson());
-      renderAt(`/learn/foundations/prefix-sums#${encodeURIComponent('o-n-log-n')}`);
+      renderAt(`/learn/foundations/prefix-sums#${encodeURIComponent('sec-o-n-log-n')}`);
       await screen.findByRole('heading', { name: 'O(N log N)' });
       await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
-      expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('o-n-log-n'));
+      expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('sec-o-n-log-n'));
+    });
+
+    it('scrolls to a heading named like an element id the page already has', async () => {
+      // index.html mounts the app in #root; a "Root" heading is #sec-root, so the two never meet.
+      const appRoot = document.createElement('div');
+      appRoot.id = 'root';
+      document.body.prepend(appRoot);
+      try {
+        service.getLesson.mockResolvedValue(lesson({
+          html: '<h2 id="sec-root">Root</h2><p>ราก</p>',
+          toc: [{ id: 'sec-root', text: 'Root', level: 2 }],
+        }));
+        renderAt('/learn/foundations/prefix-sums');
+        const toc = await screen.findByRole('navigation', { name: 'On this page' });
+        fireEvent.click(within(toc).getByRole('link', { name: 'Root' }));
+        expect(window.location.hash).toBe('#sec-root');
+        expect(scrollIntoView.mock.contexts.at(-1)).toBe(screen.getByRole('heading', { name: 'Root' }));
+      } finally {
+        appRoot.remove();
+      }
     });
 
     it('ignores a hash that names no section', async () => {
@@ -322,7 +342,7 @@ describe('LessonPage', () => {
       service.getLesson.mockResolvedValue(lesson());
       renderAt('/learn/foundations/prefix-sums');
       const summary = await screen.findByText('On this page · 2');
-      const disclosure = summary.closest('details')!;
+      const disclosure = summary.closest('details') as HTMLDetailsElement;
       expect(disclosure.open).toBe(false);
       fireEvent.click(summary);
       disclosure.open = true;

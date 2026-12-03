@@ -155,7 +155,7 @@ describe('texToPlainText / headingText / headingSlug', () => {
   it('turns TeX into readable text', () => {
     expect(texToPlainText('O(N \\log N)')).toBe('O(N log N)');
     expect(texToPlainText('a \\times b \\cdot c')).toBe('a × b · c');
-    expect(texToPlainText('\\sum_{i=1}^{n} a_i')).toBe('sum_i=1^n a_i');
+    expect(texToPlainText('\\sum_{i=1}^{n} a_i')).toBe('sum_(i=1)^n a_i');
   });
 
   it('resolves nested groups, roots, floors and sizing commands', () => {
@@ -166,6 +166,26 @@ describe('texToPlainText / headingText / headingSlug', () => {
     expect(texToPlainText('\\lceil \\log_2 N \\rceil')).toBe('⌈log_2 N⌉');
     expect(texToPlainText('\\left( a \\right)')).toBe('(a)');
     expect(texToPlainText('x \\in \\mathbb{N}')).toBe('x in N');
+  });
+
+  it('keeps scripts, roots and fractions grouped as written', () => {
+    expect(texToPlainText('\\frac{N^{2}}{2}')).toBe('(N^2)/2');
+    expect(texToPlainText('\\frac{2^{k}}{2}')).toBe('(2^k)/2');
+    expect(texToPlainText('\\sqrt{x^{2}+1}')).toBe('√(x^2+1)');
+    expect(texToPlainText('O(\\sqrt{N \\log_{2} N})')).toBe('O(√(N log_2 N))');
+    expect(texToPlainText('P_{i-1}')).toBe('P_(i-1)');
+    expect(texToPlainText('\\sqrt[3]{n+1}')).toBe('∛(n+1)');
+    expect(texToPlainText('\\sqrt[k]{n}')).toBe('√[k]n');
+    expect(texToPlainText('\\frac12 + \\frac{n}2')).toBe('1/2 + n/2');
+    expect(texToPlainText('\\frac{a}{b}\\frac{c}{d}')).toBe('a/b c/d');
+    expect(texToPlainText('\\left. \\frac{df}{dx} \\right|_{x=0}')).toBe('df/dx |_(x=0)');
+    expect(texToPlainText('\\bigg( a \\mid b \\bigg)')).toBe('(a | b)');
+    expect(texToPlainText('\\binom{n}{k}')).toBe('C(n, k)');
+  });
+
+  it('ends on unbalanced braces', () => {
+    expect(texToPlainText('\\frac{a}{b')).toBe('frac ab');
+    expect(texToPlainText('}}}{{{')).toBe('');
   });
 
   it('keeps words apart across a line break in a heading', () => {

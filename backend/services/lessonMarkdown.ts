@@ -192,23 +192,39 @@ function preprocess(source: string): Preprocessed {
 const TEX_SYMBOLS: Readonly<Record<string, string>> = {
   cdot: '·', times: '×', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠',
   to: '→', rightarrow: '→', leftarrow: '←', infty: '∞', ldots: '…', dots: '…', cdots: '…',
-  bmod: 'mod', pmod: 'mod', sqrt: '√', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉',
+  bmod: 'mod', pmod: 'mod', mid: '|', sqrt: '√', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉',
   // Sizing commands only change how big the next bracket is drawn.
-  left: '', right: '', big: '', Big: '', bigl: '', bigr: '', Bigl: '', Bigr: '',
+  left: '', right: '', big: '', Big: '', bigg: '', Bigg: '',
+  bigl: '', bigr: '', Bigl: '', Bigr: '', biggl: '', biggr: '', Biggl: '', Biggr: '',
 };
 
 /** Commands whose one argument is the text to keep: `\text{if}` → `if`, `\mathbb{N}` → `N`. */
 const TEX_TEXT_COMMAND = /\\(?:text|textbf|textit|mathrm|mathit|mathbf|mathbb|mathcal|mathsf|mathtt|operatorname|overline|underline|hat|bar|vec)\s*\{([^{}]*)\}/g;
-const TEX_SQRT = /\\sqrt\s*\{([^{}]*)\}/g;
-const TEX_FRAC = /\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g;
+/** `\sqrt{x}` and `\sqrt[3]{x}`. */
+const TEX_SQRT = /\\sqrt\s*(?:\[([^\]{}]*)\])?\s*\{([^{}]*)\}/g;
+/** `\frac{a}{b}`, and the brace-less `\frac12` / `\frac{n}2`. */
+const TEX_FRAC = /\\[dt]?frac\s*(?:\{([^{}]*)\}|([A-Za-z0-9]))\s*(?:\{([^{}]*)\}|([A-Za-z0-9]))/g;
+const TEX_BINOM = /\\binom\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g;
+/** A superscript or subscript group: `2^{k}` → `2^k`, `a_{i-1}` → `a_(i-1)`. */
+const TEX_SCRIPT = /([\^_])\s*\{([^{}]*)\}/g;
+/** `\left.` / `\right.` draw no bracket at all. */
+const TEX_EMPTY_DELIMITER = /\\(?:left|right|[bB]igg?[lr]?)\s*\./g;
 /** Private-use stand-ins for escaped braces while grouping braces are removed. */
 const OPEN_BRACE = '\uE000';
 const CLOSE_BRACE = '\uE001';
 
-/** One operand of a fraction or root, bracketed unless it is a single word or number: `n+1` → `(n+1)`. */
+/** One operand of a fraction, root or script, bracketed unless it is a single word or number: `n+1` → `(n+1)`. */
 const texOperand = (value: string): string => {
   const trimmed = value.trim();
-  return /^[\p{L}\p{N}.√]*$/u.test(trimmed) ? trimmed : `(${trimmed})`;
+  return /^[\p{L}\p{N}.√∛∜]*$/u.test(trimmed) ? trimmed : `(${trimmed})`;
+};
+
+const rootSign = (index: string | undefined): string => {
+  const trimmed = index?.trim();
+  if (!trimmed) return '√';
+  if (trimmed === '3') return '∛';
+  if (trimmed === '4') return '∜';
+  return `√[${trimmed}]`;
 };
 
 /**
@@ -220,14 +236,19 @@ const texOperand = (value: string): string => {
 export function texToPlainText(tex: string): string {
   let text = tex
     .replace(/\\\{/g, OPEN_BRACE).replace(/\\\}/g, CLOSE_BRACE)
-    .replace(/\\([$%&#_])/g, '$1');
+    .replace(/\\([$%&#_])/g, '$1')
+    .replace(TEX_EMPTY_DELIMITER, ' ');
   // Innermost groups first, repeated until nothing changes, so nested groups resolve too.
+  // Every pass that changes the text removes at least one brace, so the loop ends.
   for (let previous = ''; previous !== text;) {
     previous = text;
     text = text
       .replace(TEX_TEXT_COMMAND, ' $1 ')
-      .replace(TEX_SQRT, (_whole, body: string) => `√${texOperand(body)}`)
-      .replace(TEX_FRAC, (_whole, top: string, bottom: string) => `${texOperand(top)}/${texOperand(bottom)}`);
+      .replace(TEX_SQRT, (_whole, index: string | undefined, body: string) => `${rootSign(index)}${texOperand(body)}`)
+      .replace(TEX_FRAC, (_whole, top: string | undefined, topChar: string | undefined, bottom: string | undefined, bottomChar: string | undefined) => (
+        ` ${texOperand(top ?? topChar ?? '')}/${texOperand(bottom ?? bottomChar ?? '')} `))
+      .replace(TEX_BINOM, (_whole, n: string, k: string) => ` C(${n.trim()}, ${k.trim()}) `)
+      .replace(TEX_SCRIPT, (_whole, mark: string, body: string) => `${mark}${texOperand(body)}`);
   }
   return text
     .replace(/\\([A-Za-z]+)/g, (_whole, name: string) => ` ${TEX_SYMBOLS[name] ?? name} `)
@@ -235,7 +256,7 @@ export function texToPlainText(tex: string): string {
     .replace(/[{}]/g, '')
     .replaceAll(OPEN_BRACE, '{').replaceAll(CLOSE_BRACE, '}')
     .replace(/\s+/g, ' ')
-    .replace(/([([⌊⌈√]) /g, '$1')
+    .replace(/([([⌊⌈√∛∜]) /g, '$1')
     .replace(/ ([)\],^_⌋⌉])/g, '$1')
     .trim();
 }

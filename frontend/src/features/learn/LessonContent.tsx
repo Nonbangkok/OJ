@@ -25,9 +25,12 @@ export default function LessonContent({ lessonSlug, html, problems }: LessonCont
   const navigate = useNavigate();
   // What the polite live region says ("Copied"): the copy button's own text change is not announced.
   const [announcement, setAnnouncement] = useState('');
-  // The pending "Copied" → "Copy" reset: a second copy restarts it, leaving the page cancels it.
-  const copyReset = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(copyReset.current), []);
+  // The button showing "Copied" and its pending reset to "Copy": copying again (this
+  // block or another) resets that button first, and leaving the page cancels the timer.
+  const copied = useRef<{ button: HTMLElement; timer: number } | null>(null);
+  useEffect(() => () => {
+    if (copied.current) window.clearTimeout(copied.current.timer);
+  }, []);
   const prepared = useMemo(
     () => prepareLessonHtml(resolveLessonAssets(html, lessonSlug), problems),
     [html, lessonSlug, problems],
@@ -44,13 +47,18 @@ export default function LessonContent({ lessonSlug, html, problems }: LessonCont
     if (copy) {
       const code = codeForCopyButton(copy);
       void navigator.clipboard?.writeText(code).then(() => {
-        window.clearTimeout(copyReset.current);
+        if (copied.current) {
+          window.clearTimeout(copied.current.timer);
+          copied.current.button.textContent = 'Copy';
+        }
         copy.textContent = 'Copied';
         setAnnouncement('Copied');
-        copyReset.current = window.setTimeout(() => {
+        const timer = window.setTimeout(() => {
           copy.textContent = 'Copy';
           setAnnouncement('');
+          copied.current = null;
         }, UI_TIMEOUTS.COPY_CLIPBOARD);
+        copied.current = { button: copy, timer };
       }, () => { /* clipboard refused: nothing to show */ });
       return;
     }
