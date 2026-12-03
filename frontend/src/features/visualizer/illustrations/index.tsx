@@ -83,3 +83,56 @@ export function BfsGridIllustration() {
     </svg>
   );
 }
+
+/** A partly filled knapsack table: filled cells, the current cell and the two it reads. Same tokens as TableRenderer.module.css. */
+export function KnapsackIllustration() {
+  const SIZE = 22;
+  const G = 3;
+  const x0 = 30;
+  const y0 = 2;
+  // [kind, text]: f filled, r read, c current, e not filled yet
+  type Kind = 'f' | 'r' | 'c' | 'e';
+  const rows: [Kind, string][][] = [
+    [['f', '0'], ['f', '0'], ['f', '0'], ['f', '0'], ['f', '0'], ['f', '0'], ['f', '0']],
+    [['f', '0'], ['f', '0'], ['f', '0'], ['f', '4'], ['f', '4'], ['f', '4'], ['f', '4']],
+    [['f', '0'], ['f', '0'], ['f', '0'], ['f', '4'], ['f', '4'], ['f', '5'], ['f', '5']],
+    [['e', ''], ['e', ''], ['e', ''], ['e', ''], ['e', ''], ['e', ''], ['e', '']],
+  ];
+  rows[2][5] = ['c', '5'];
+  rows[1][5] = ['r', '4']; // dp[i-1][c]
+  rows[1][3] = ['r', '4']; // dp[i-1][c-w]
+  const color = (kind: Kind): string => {
+    if (kind === 'c') return 'var(--viz-current)';
+    if (kind === 'r') return 'var(--viz-read)';
+    return 'var(--viz-muted)';
+  };
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {rows.map((row, r) =>
+        row.map(([kind, text], c) => (
+          <g key={`${r}-${c}`} style={{ color: color(kind) }} opacity={kind === 'e' ? 0.5 : 1}>
+            <rect
+              x={x0 + c * (SIZE + G)}
+              y={y0 + r * (SIZE + G)}
+              width={SIZE}
+              height={SIZE}
+              rx={3}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={kind === 'c' ? 3 : 1.5}
+            />
+            <text
+              x={x0 + c * (SIZE + G) + SIZE / 2}
+              y={y0 + r * (SIZE + G) + SIZE / 2 + 4}
+              textAnchor="middle"
+              fontSize={11}
+              style={{ fill: 'currentColor' }}
+            >
+              {text}
+            </text>
+          </g>
+        )),
+      )}
+    </svg>
+  );
+}

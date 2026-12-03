@@ -1,4 +1,4 @@
-import { BfsGridIllustration, BinarySearchIllustration } from './illustrations';
+import { BfsGridIllustration, BinarySearchIllustration, KnapsackIllustration } from './illustrations';
 import type { VisualizerEntry } from './types';
 
 export const VISUALIZER_PATH = '/visualizer';
@@ -41,6 +41,24 @@ export const VISUALIZERS: VisualizerEntry[] = [
     complexity: 'O(R·C)',
     Illustration: BfsGridIllustration,
     load: () => import('./algorithms/bfsGrid'),
+  },
+  {
+    slug: 'knapsack',
+    name: '0/1 knapsack',
+    nameTh: 'เป้ 0/1',
+    tags: ['dp', 'knapsack', 'ไดนามิก', 'เป้', 'dynamic programming', '0/1', 'trace-back'],
+    track: 'intermediate',
+    lessonSlug: 'dp-grids-knapsack',
+    summaryTh: 'เลือกของแต่ละชิ้นแค่ครั้งเดียวให้ได้ค่ามากสุดโดยน้ำหนักไม่เกินกระเป๋า แล้วย้อนรอยหาว่าเลือกชิ้นไหน',
+    howItWorksTh:
+      'ของ n ชิ้น ชิ้นที่ i หนัก w และมีค่า v กระเป๋ารับได้ไม่เกิน W ใช้ตาราง dp[i][c] = ค่ามากสุดเมื่อพิจารณาของ i ชิ้นแรก '
+      + 'โดยน้ำหนักรวมไม่เกิน c แถว 0 เป็น 0 ทุกช่อง (ไม่มีของก็ไม่มีค่า) แต่ละช่องมีสองทาง คือไม่เอาชิ้น i ได้ dp[i-1][c] '
+      + 'หรือเอา (ถ้า w <= c) ได้ dp[i-1][c-w] + v แล้วเลือกค่าที่มากกว่า เติมทีละแถวจนถึง dp[n][W] ซึ่งเป็นคำตอบ '
+      + 'จากนั้นย้อนรอยจากช่อง (n, W) ถ้า dp[i][c] ไม่เท่ากับ dp[i-1][c] แปลว่าชิ้น i ถูกเลือก ให้ลด c ลง w แล้วขึ้นแถวบน '
+      + 'ถ้าเท่ากันก็ขึ้นแถวบนเฉย ๆ ตารางมี (n + 1)(W + 1) ช่อง ช่องละ O(1)',
+    complexity: 'O(n·W)',
+    Illustration: KnapsackIllustration,
+    load: () => import('./algorithms/knapsack'),
   },
 ];
 
