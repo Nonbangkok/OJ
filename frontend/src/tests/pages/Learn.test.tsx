@@ -197,13 +197,14 @@ describe('LessonPage', () => {
     service.getLesson.mockResolvedValue(lesson());
     renderAt('/learn/foundations/prefix-sums');
     expect(await screen.findByRole('heading', { name: 'Prefix Sums', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('12 min read · 2 problems · Updated 18 Nov 2026')).toBeInTheDocument();
+    // The problem the learner cannot open is listed but not counted, as on the track page.
+    expect(screen.getByText('12 min read · 1 problem · Updated 18 Nov 2026')).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'On this page' })).toHaveTextContent('ไอเดีย');
     const table = screen.getByRole('table');
     expect(within(table).getByRole('link', { name: 'Range Sum' })).toHaveAttribute('href', '/problems/P0002');
     expect(within(table).getByText('Problem unavailable')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Previous lesson: Time Complexity' })).toHaveAttribute('href', '/learn/foundations/time-complexity');
-    expect(screen.getByText('Solved 1 / 2')).toBeInTheDocument();
+    expect(screen.getByText('Solved 1 / 1')).toBeInTheDocument();
   });
 
   it('marks the lesson complete and can undo it', async () => {
@@ -254,6 +255,9 @@ describe('LessonPage', () => {
     const table = await screen.findByRole('table');
     expect(within(table).getByRole('link', { name: 'Subarray Sum K' })).toBeInTheDocument();
     expect(within(table).getByText('In a contest')).toBeInTheDocument();
+    // Staff count every problem, as the track page does for them.
+    expect(screen.getByText('12 min read · 2 problems · Updated 18 Nov 2026')).toBeInTheDocument();
+    expect(screen.getByText('Solved 1 / 2')).toBeInTheDocument();
   });
 
   it('says when a lesson does not exist', async () => {

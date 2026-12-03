@@ -58,28 +58,34 @@ describe('renderLessonMarkdown', () => {
 
   it('gives h2/h3 headings ids from their text and builds the table of contents', () => {
     const { html, toc } = renderLessonMarkdown('## นิยาม\n\nข้อความ\n\n### โค้ด & ตัวอย่าง\n\n#### ไม่นับ', []);
-    expect(html).toContain('<h2 id="นิยาม">นิยาม</h2>');
-    expect(html).toContain('<h3 id="โค้ด-ตัวอย่าง">');
+    expect(html).toContain('<h2 id="sec-นิยาม">นิยาม</h2>');
+    expect(html).toContain('<h3 id="sec-โค้ด-ตัวอย่าง">');
     expect(toc).toEqual([
-      { id: 'นิยาม', text: 'นิยาม', level: 2 },
-      { id: 'โค้ด-ตัวอย่าง', text: 'โค้ด & ตัวอย่าง', level: 3 },
+      { id: 'sec-นิยาม', text: 'นิยาม', level: 2 },
+      { id: 'sec-โค้ด-ตัวอย่าง', text: 'โค้ด & ตัวอย่าง', level: 3 },
     ]);
   });
 
   it('keeps a section id when a heading is added above it, and numbers repeats', () => {
     const before = renderLessonMarkdown('## ไอเดีย\n\n## โค้ด', []).toc.map((entry) => entry.id);
     const after = renderLessonMarkdown('## เกริ่นนำ\n\n## ไอเดีย\n\n## โค้ด\n\n## โค้ด\n\n## โค้ด', []).toc.map((entry) => entry.id);
-    expect(before).toEqual(['ไอเดีย', 'โค้ด']);
-    expect(after).toEqual(['เกริ่นนำ', 'ไอเดีย', 'โค้ด', 'โค้ด-2', 'โค้ด-3']);
+    expect(before).toEqual(['sec-ไอเดีย', 'sec-โค้ด']);
+    expect(after).toEqual(['sec-เกริ่นนำ', 'sec-ไอเดีย', 'sec-โค้ด', 'sec-โค้ด-2', 'sec-โค้ด-3']);
   });
 
   it('makes ids safe and bounded whatever the heading says', () => {
     const { html, toc } = renderLessonMarkdown(`## "quoted" <b>bold</b> _x_\n\n## !!!\n\n## ${'ยาว'.repeat(60)}`, []);
-    expect(toc[0].id).toBe('quoted-bold-x');
-    expect(toc[1].id).toBe('section');
-    expect(Array.from(toc[2].id).length).toBeLessThanOrEqual(80);
-    expect(toc.every((entry) => /^[\p{L}\p{M}\p{N}]+(?:-[\p{L}\p{M}\p{N}]+)*$/u.test(entry.id))).toBe(true);
+    expect(toc[0].id).toBe('sec-quoted-bold-x');
+    expect(toc[1].id).toBe('sec-section');
+    expect(Array.from(toc[2].id).length).toBeLessThanOrEqual('sec-'.length + 80);
+    expect(toc.every((entry) => /^sec-[\p{L}\p{M}\p{N}]+(?:-[\p{L}\p{M}\p{N}]+)*$/u.test(entry.id))).toBe(true);
     expect(html).not.toMatch(/id="[^"]*[<>&'_]/);
+  });
+
+  // The page has its own ids without "_" (index.html's root, LearnHome's learn-tracks): a heading must not copy one.
+  it('keeps heading ids apart from the page\'s own element ids', () => {
+    const { toc } = renderLessonMarkdown('## Root\n\n## Learn tracks\n\n## Loading page', []);
+    expect(toc.map((entry) => entry.id)).toEqual(['sec-root', 'sec-learn-tracks', 'sec-loading-page']);
   });
 
   // Headings from the real lessons (CP-Author lessons/, audit 2026-12-03 B1): the old regex cut the formula.
@@ -152,6 +158,20 @@ describe('texToPlainText / headingText / headingSlug', () => {
     expect(texToPlainText('\\sum_{i=1}^{n} a_i')).toBe('sum_i=1^n a_i');
   });
 
+  it('resolves nested groups, roots, floors and sizing commands', () => {
+    expect(texToPlainText('\\frac{\\sqrt{n}}{2}')).toBe('√n/2');
+    expect(texToPlainText('\\frac{n + 1}{2}')).toBe('(n + 1)/2');
+    expect(texToPlainText('O(\\sqrt{N})')).toBe('O(√N)');
+    expect(texToPlainText('\\lfloor n/2 \\rfloor')).toBe('⌊n/2⌋');
+    expect(texToPlainText('\\lceil \\log_2 N \\rceil')).toBe('⌈log_2 N⌉');
+    expect(texToPlainText('\\left( a \\right)')).toBe('(a)');
+    expect(texToPlainText('x \\in \\mathbb{N}')).toBe('x in N');
+  });
+
+  it('keeps words apart across a line break in a heading', () => {
+    expect(headingText('a<br>b')).toBe('a b');
+  });
+
   it('skips the KaTeX glyph tree however deeply it nests', () => {
     const inner = 'ก <span class="katex"><span class="katex-mathml"><math><semantics><mi>x</mi>'
       + '<annotation encoding="application/x-tex">x^{2}</annotation></semantics></math></span>'
@@ -161,6 +181,6 @@ describe('texToPlainText / headingText / headingSlug', () => {
 
   it('decodes entities in plain heading text', () => {
     expect(headingText('A &amp; B &lt;x&gt; <code>c</code>')).toBe('A & B <x> c');
-    expect(headingSlug('A & B <x> c')).toBe('a-b-x-c');
+    expect(headingSlug('A & B <x> c')).toBe('sec-a-b-x-c');
   });
 });

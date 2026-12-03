@@ -1,6 +1,6 @@
 import { compileStatementSource, renderStatementMath, StatementError } from '@oj/statement-renderer';
 import { Parser } from 'htmlparser2';
-import { LESSON_HEADING_ID_MAX_LENGTH, LESSON_LIMITS, LESSON_PROBLEM_ID_PATTERN } from '../constants/lessons';
+import { LESSON_HEADING_ID_MAX_LENGTH, LESSON_HEADING_ID_PREFIX, LESSON_LIMITS, LESSON_PROBLEM_ID_PATTERN } from '../constants/lessons';
 
 /**
  * Lesson Markdown → stored HTML (spec §4, D3/D4).
@@ -192,28 +192,51 @@ function preprocess(source: string): Preprocessed {
 const TEX_SYMBOLS: Readonly<Record<string, string>> = {
   cdot: '·', times: '×', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠',
   to: '→', rightarrow: '→', leftarrow: '←', infty: '∞', ldots: '…', dots: '…', cdots: '…',
-  bmod: 'mod', pmod: 'mod',
+  bmod: 'mod', pmod: 'mod', sqrt: '√', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉',
+  // Sizing commands only change how big the next bracket is drawn.
+  left: '', right: '', big: '', Big: '', bigl: '', bigr: '', Bigl: '', Bigr: '',
+};
+
+/** Commands whose one argument is the text to keep: `\text{if}` → `if`, `\mathbb{N}` → `N`. */
+const TEX_TEXT_COMMAND = /\\(?:text|textbf|textit|mathrm|mathit|mathbf|mathbb|mathcal|mathsf|mathtt|operatorname|overline|underline|hat|bar|vec)\s*\{([^{}]*)\}/g;
+const TEX_SQRT = /\\sqrt\s*\{([^{}]*)\}/g;
+const TEX_FRAC = /\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g;
+/** Private-use stand-ins for escaped braces while grouping braces are removed. */
+const OPEN_BRACE = '\uE000';
+const CLOSE_BRACE = '\uE001';
+
+/** One operand of a fraction or root, bracketed unless it is a single word or number: `n+1` → `(n+1)`. */
+const texOperand = (value: string): string => {
+  const trimmed = value.trim();
+  return /^[\p{L}\p{N}.√]*$/u.test(trimmed) ? trimmed : `(${trimmed})`;
 };
 
 /**
  * Plain text of a TeX source for the table of contents: `3^{13} \bmod 7` →
- * `3^13 mod 7`, `O(N \log N)` → `O(N log N)`. Not a TeX renderer — it keeps
- * the source readable, which is all a TOC entry needs.
+ * `3^13 mod 7`, `O(N \log N)` → `O(N log N)`, `\frac{\sqrt{n}}{2}` → `√n/2`.
+ * Not a TeX renderer — it keeps the source readable, which is all a TOC entry
+ * needs. Heading ids are built from this text, so changing it changes ids.
  */
 export function texToPlainText(tex: string): string {
-  return tex
-    // Escaped braces are text; park them where the grouping-brace removal cannot reach.
-    .replace(/\\\{/g, '').replace(/\\\}/g, '')
-    .replace(/\\([$%&#_])/g, '$1')
-    .replace(/\\(?:text|mathrm|mathit|mathbf|operatorname)\s*\{([^{}]*)\}/g, ' $1 ')
-    .replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '$1/$2')
+  let text = tex
+    .replace(/\\\{/g, OPEN_BRACE).replace(/\\\}/g, CLOSE_BRACE)
+    .replace(/\\([$%&#_])/g, '$1');
+  // Innermost groups first, repeated until nothing changes, so nested groups resolve too.
+  for (let previous = ''; previous !== text;) {
+    previous = text;
+    text = text
+      .replace(TEX_TEXT_COMMAND, ' $1 ')
+      .replace(TEX_SQRT, (_whole, body: string) => `√${texOperand(body)}`)
+      .replace(TEX_FRAC, (_whole, top: string, bottom: string) => `${texOperand(top)}/${texOperand(bottom)}`);
+  }
+  return text
     .replace(/\\([A-Za-z]+)/g, (_whole, name: string) => ` ${TEX_SYMBOLS[name] ?? name} `)
     .replace(/\\[,;:! ]|\\\\|~/g, ' ')
     .replace(/[{}]/g, '')
-    .replace(//g, '{').replace(//g, '}')
+    .replaceAll(OPEN_BRACE, '{').replaceAll(CLOSE_BRACE, '}')
     .replace(/\s+/g, ' ')
-    .replace(/([([]) /g, '$1')
-    .replace(/ ([)\],^_])/g, '$1')
+    .replace(/([([⌊⌈√]) /g, '$1')
+    .replace(/ ([)\],^_⌋⌉])/g, '$1')
     .trim();
 }
 
@@ -230,6 +253,8 @@ export function headingText(innerHtml: string): string {
   let skip = 0;
   const parser = new Parser({
     onopentag(name, attributes) {
+      // A line break separates words even though it holds no text.
+      if (name === 'br' && skip === 0 && tex === 0) parts.push(' ');
       const classes = (attributes.class ?? '').split(/\s+/);
       const kind = name === 'annotation' && attributes.encoding === 'application/x-tex' ? 'tex'
         : classes.includes('katex-mathml') || classes.includes('katex-html') ? 'skip' : 'plain';
@@ -253,16 +278,18 @@ export function headingText(innerHtml: string): string {
 }
 
 /**
- * Section id from heading text: lowercase letters (Thai included), digits and
- * single dashes, so a link to a section survives headings added above it. It
- * never contains `_`, which the page's own element ids use, so the two cannot
- * collide; repeats get `-2`, `-3`, ….
+ * Section id from heading text: `LESSON_HEADING_ID_PREFIX`, then lowercase
+ * letters (Thai included), digits and single dashes, so a link to a section
+ * survives headings added above it. The prefix keeps it apart from the page's
+ * own element ids (`root`, `learn-tracks`, …), which a heading such as
+ * "Root" would otherwise copy; repeats get `-2`, `-3`, ….
  */
 export function headingSlug(text: string): string {
   const slug = text.normalize('NFC').toLowerCase()
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '');
-  return Array.from(slug).slice(0, LESSON_HEADING_ID_MAX_LENGTH).join('').replace(/-+$/, '') || 'section';
+  const body = Array.from(slug).slice(0, LESSON_HEADING_ID_MAX_LENGTH).join('').replace(/-+$/, '') || 'section';
+  return `${LESSON_HEADING_ID_PREFIX}${body}`;
 }
 
 function addHeadingIds(html: string): { html: string; toc: LessonTocEntry[] } {

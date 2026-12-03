@@ -64,5 +64,8 @@ export const LESSON_RENDERER_VERSION = 2;
 /** Longest section id (in characters) derived from a heading's text. */
 export const LESSON_HEADING_ID_MAX_LENGTH = 80;
 
+/** Every section id starts with this, so a heading can never take an id the page itself uses. */
+export const LESSON_HEADING_ID_PREFIX = 'sec-';
+
 /** One import at a time (pg_advisory_xact_lock key). */
 export const LESSON_IMPORT_LOCK_ID = 734101;

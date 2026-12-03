@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import 'katex/dist/katex.min.css';
 import { resolveLessonAssets } from '../../services/learnService';
@@ -25,6 +25,9 @@ export default function LessonContent({ lessonSlug, html, problems }: LessonCont
   const navigate = useNavigate();
   // What the polite live region says ("Copied"): the copy button's own text change is not announced.
   const [announcement, setAnnouncement] = useState('');
+  // The pending "Copied" → "Copy" reset: a second copy restarts it, leaving the page cancels it.
+  const copyReset = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(copyReset.current), []);
   const prepared = useMemo(
     () => prepareLessonHtml(resolveLessonAssets(html, lessonSlug), problems),
     [html, lessonSlug, problems],
@@ -41,9 +44,10 @@ export default function LessonContent({ lessonSlug, html, problems }: LessonCont
     if (copy) {
       const code = codeForCopyButton(copy);
       void navigator.clipboard?.writeText(code).then(() => {
+        window.clearTimeout(copyReset.current);
         copy.textContent = 'Copied';
         setAnnouncement('Copied');
-        window.setTimeout(() => {
+        copyReset.current = window.setTimeout(() => {
           copy.textContent = 'Copy';
           setAnnouncement('');
         }, UI_TIMEOUTS.COPY_CLIPBOARD);

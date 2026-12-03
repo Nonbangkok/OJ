@@ -17,7 +17,7 @@ describe('readLessonBundle', () => {
     expect(prefix).toMatchObject({ slug: 'prefix-sums', position: 2, minutes: 12, problemRefs: ['P0002', 'P0002'] });
     expect(prefix.html).toContain('data-lesson="problem" data-problem="P0002"');
     expect(prefix.assets).toEqual([{ name: 'figure-1.png', mimeType: 'image/png', data: PNG_1PX }]);
-    expect(prefix.toc).toEqual([{ id: 'ไอเดีย', text: 'ไอเดีย', level: 2 }]);
+    expect(prefix.toc).toEqual([{ id: 'sec-ไอเดีย', text: 'ไอเดีย', level: 2 }]);
   });
 
   it('gives the same lesson the same hash and changes it with content', async () => {

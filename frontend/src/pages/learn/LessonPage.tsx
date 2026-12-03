@@ -41,6 +41,14 @@ const sectionFromHash = (hash: string): string | null => {
  * True when the learner has solved every example and practice problem they can
  * open here (challenges are optional). Only a nudge: completion stays a choice.
  */
+/**
+ * The problems a lesson's counts include, by the track page's rule: staff count
+ * every problem, everyone else only the ones they can open.
+ */
+const countedProblems = (problems: LearnLessonProblem[], isStaff: boolean): LearnLessonProblem[] => (
+  isStaff ? problems : problems.filter((p) => p.available)
+);
+
 const solvedEveryProblem = (problems: LearnLessonProblem[]): boolean => {
   const required = problems.filter((p) => p.available && p.role !== 'challenge');
   return required.length > 0 && required.every((p) => p.status === 'solved');
@@ -124,13 +132,14 @@ function LessonToc({ toc }: { toc: LessonTocEntry[] }) {
 }
 
 function PracticeTable({ problems, isStaff }: { problems: LearnLessonProblem[]; isStaff: boolean }) {
-  const solved = problems.filter((p) => p.status === 'solved').length;
+  const counted = countedProblems(problems, isStaff);
+  const solved = counted.filter((p) => p.status === 'solved').length;
   const signedIn = problems.some((p) => p.status !== null);
   return (
     <section aria-labelledby="lesson_practice" className={styles.module}>
       <div className={styles.practiceHead}>
         <h2 id="lesson_practice" className={styles.practiceTitle}>Practice problems</h2>
-        {signedIn && <span className={styles.practiceCount}>{`Solved ${solved} / ${problems.length}`}</span>}
+        {signedIn && <span className={styles.practiceCount}>{`Solved ${solved} / ${counted.length}`}</span>}
       </div>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
@@ -218,6 +227,7 @@ export default function LessonPage() {
   const { lesson, module, track } = data;
   const signedIn = lesson.completed !== null;
   const nudgeToComplete = signedIn && !lesson.completed && solvedEveryProblem(data.problems);
+  const problemCount = countedProblems(data.problems, isStaff).length;
 
   const setCompleted = async (completed: boolean) => {
     const patch = (value: boolean) => (current: LearnLessonResponse): LearnLessonResponse => ({
@@ -244,7 +254,7 @@ export default function LessonPage() {
       <PageHeader
         breadcrumb={[{ label: 'Learn', to: LEARN_PATH }, { label: track.title, to: trackPath(track.slug) }, { label: module.title }]}
         title={lesson.title}
-        meta={[`${lesson.minutes} min read`, `${data.problems.length} ${data.problems.length === 1 ? 'problem' : 'problems'}`, `Updated ${UPDATED.format(new Date(lesson.updatedAt))}`].join(' · ')}
+        meta={[`${lesson.minutes} min read`, `${problemCount} ${problemCount === 1 ? 'problem' : 'problems'}`, `Updated ${UPDATED.format(new Date(lesson.updatedAt))}`].join(' · ')}
         actions={lesson.completed ? (
           <span className={styles.done}><CheckCircle size={16} weight="fill" aria-hidden="true" />Completed</span>
         ) : undefined}
