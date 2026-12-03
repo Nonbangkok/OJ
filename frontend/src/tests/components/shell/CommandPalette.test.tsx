@@ -260,6 +260,24 @@ describe('CommandPalette', () => {
     expect(headings()).toEqual(['Go to']);
   });
 
+  it('shows Searching… instead of No results while the first index loads', () => {
+    jest.mocked(useSearchIndex).mockReturnValue({ index: null, loading: true });
+    renderApp();
+    openPalette();
+    type('zzqqxx');
+    expect(screen.getByText('Searching…')).toBeInTheDocument();
+    expect(screen.queryByText('No results')).toBeNull();
+  });
+
+  it('shows No results once the index is held and nothing matches', () => {
+    jest.mocked(useSearchIndex).mockReturnValue({ index: fixtureIndex(), loading: true });
+    renderApp();
+    openPalette();
+    type('zzqqxx');
+    expect(screen.getByText('No results')).toBeInTheDocument();
+    expect(screen.queryByText('Searching…')).toBeNull();
+  });
+
   it('does not open over another open dialog', () => {
     render(<div role="dialog" aria-modal="true" aria-label="Edit contest"><input aria-label="Title" /></div>);
     renderApp();

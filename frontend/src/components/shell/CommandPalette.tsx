@@ -38,7 +38,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const { user } = useAuth();
   const { isPrivateMode } = useSettings();
   const { toggleTheme } = useTheme();
-  const { index } = useSearchIndex(true);
+  const { index, loading } = useSearchIndex(true);
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   // Read once per opening: the palette mounts each time it opens.
@@ -75,7 +75,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
           <Command.Input ref={inputRef} value={query} onValueChange={setQuery} placeholder="Search problems, lessons, contests, people…" className={styles.input} />
         </div>
         <Command.List className={styles.list}>
-          <Command.Empty className={styles.empty}>No results</Command.Empty>
+          {/* Before the first index arrives, an empty list means "not yet", not "nothing". */}
+          <Command.Empty className={styles.empty}>{loading && !index ? 'Searching…' : 'No results'}</Command.Empty>
           {groups.map((group) => (
             <Command.Group key={group.key} heading={group.heading} className={styles.group}>
               {group.items}
