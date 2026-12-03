@@ -1,18 +1,35 @@
 import { useId } from 'react';
+import { LAYOUT_HI, LAYOUT_LO } from './graphLayout';
 import styles from './GraphRenderer.module.css';
 
 export type GraphNodeState = 'idle' | 'frontier' | 'settled' | 'current';
 export type GraphEdgeState = 'idle' | 'active' | 'tree';
 
 export interface GraphView {
-  /** x, y in [0, 1] (see graphLayout). */
+  /** x, y in [0, 1], normally within graphLayout's [LAYOUT_LO, LAYOUT_HI] box, which fills the drawing. */
   nodes: { id: number; x: number; y: number; label: string; state: GraphNodeState }[];
   edges: { u: number; v: number; w: number; state: GraphEdgeState }[];
   directed: boolean;
 }
 
-const SIZE = 500;
-const R = 17;
+/**
+ * Drawing units. 400 wide renders at ~0.8 on a 320px phone (14px labels stay ~11px) and fills the
+ * desktop canvas; wider than tall to match it.
+ */
+const W = 400;
+const H = 380;
+const R = 18;
+const NODE_FONT = 15;
+const LABEL_FONT = 14;
+/** The dist label's baseline sits this far below the node centre. */
+const DIST_DY = R + 14;
+/**
+ * Margins around the node box: parallel lanes bulge up to LANE_BUDGET / 2 past a border node and their
+ * weights must stay half a label height inside; the bottom also holds the dist label under the node.
+ */
+const PAD_X = 34;
+const PAD_TOP = 34;
+const PAD_BOTTOM = DIST_DY + 6;
 const LOOP = 26;
 const LANE = 30;
 /** Parallel lanes (and self-loop growth) share a fixed budget so apexes and labels stay on the canvas. */
@@ -49,8 +66,8 @@ function edgeGeometry(
     const grow = Math.min(LOOP_STEP, LOOP_BUDGET / Math.max(1, selfCount - 1));
     const reach = LOOP + selfIndex * grow;
     const [x, y] = a;
-    let ux = SIZE / 2 - x;
-    let uy = SIZE / 2 - y;
+    let ux = W / 2 - x;
+    let uy = H / 2 - y;
     const ul = Math.hypot(ux, uy);
     if (ul < 1e-6) {
       ux = 0;
@@ -87,13 +104,18 @@ function edgeGeometry(
   };
 }
 
+/** Layout box [LAYOUT_LO, LAYOUT_HI] -> the drawing inside its margins. */
+const unit = (v: number): number => Math.min(1, Math.max(0, (v - LAYOUT_LO) / (LAYOUT_HI - LAYOUT_LO)));
+const toX = (x: number): number => PAD_X + unit(x) * (W - 2 * PAD_X);
+const toY = (y: number): number => PAD_TOP + unit(y) * (H - PAD_TOP - PAD_BOTTOM);
+
 export default function GraphRenderer({ view }: { view: GraphView }) {
   const { nodes, edges, directed } = view;
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const markerId = (state: GraphEdgeState) => `${uid}-arrow-${state}`;
   const point = (id: number): [number, number] => {
     const nd = nodes.find((x) => x.id === id);
-    return nd ? [nd.x * SIZE, nd.y * SIZE] : [SIZE / 2, SIZE / 2];
+    return nd ? [toX(nd.x), toY(nd.y)] : [W / 2, H / 2];
   };
 
   // Group edges by unordered endpoint pair (self-loops by node) so parallel edges get their own lane.
@@ -107,7 +129,7 @@ export default function GraphRenderer({ view }: { view: GraphView }) {
     <div className={styles.root}>
       <svg
         className={styles.svg}
-        viewBox={`0 0 ${SIZE} ${SIZE}`}
+        viewBox={`0 0 ${W} ${H}`}
         role="img"
         aria-label={`Graph of ${nodes.length} nodes and ${edges.length} edges`}
       >
@@ -140,7 +162,7 @@ export default function GraphRenderer({ view }: { view: GraphView }) {
           return (
             <g key={i} className={`${styles.edge} ${styles[`edge_${e.state}`]}`} data-testid="graph-edge" data-state={e.state} data-u={e.u} data-v={e.v}>
               <path d={geo.d} fill="none" markerEnd={directed ? `url(#${markerId(e.state)})` : undefined} />
-              <text x={geo.lx} y={geo.ly} className={styles.weight} textAnchor="middle" dominantBaseline="central" data-testid="graph-weight">
+              <text x={geo.lx} y={geo.ly} className={styles.weight} fontSize={LABEL_FONT} textAnchor="middle" dominantBaseline="central" data-testid="graph-weight">
                 {e.w}
               </text>
             </g>
@@ -155,11 +177,11 @@ export default function GraphRenderer({ view }: { view: GraphView }) {
             data-state={nd.state}
             data-id={nd.id}
           >
-            <circle cx={nd.x * SIZE} cy={nd.y * SIZE} r={R} />
-            <text x={nd.x * SIZE} y={nd.y * SIZE} className={styles.nodeId} textAnchor="middle" dominantBaseline="central">
+            <circle cx={toX(nd.x)} cy={toY(nd.y)} r={R} />
+            <text x={toX(nd.x)} y={toY(nd.y)} className={styles.nodeId} fontSize={NODE_FONT} textAnchor="middle" dominantBaseline="central">
               {nd.id}
             </text>
-            <text x={nd.x * SIZE} y={nd.y * SIZE + R + 13} className={styles.dist} textAnchor="middle">
+            <text x={toX(nd.x)} y={toY(nd.y) + DIST_DY} className={styles.dist} fontSize={LABEL_FONT} textAnchor="middle">
               {nd.label}
             </text>
           </g>

@@ -3,11 +3,11 @@
   overflow-x: auto;
 }
 
+/* Drawn near 1:1 from its own width; shrinks with the canvas down to an inline min-width, then scrolls. */
 .svg {
   display: block;
-  width: 100%;
-  max-width: 50rem;
-  max-height: 62vh;
+  max-width: 100%;
+  height: auto;
   margin: 0 auto;
   font-variant-numeric: tabular-nums;
 }
@@ -101,12 +101,5 @@
   .cell rect,
   .tmpBox rect {
     transition: stroke 0.2s ease, stroke-width 0.2s ease;
-  }
-}
-
-/* A phone cannot fit the 800-unit drawing legibly; let it scroll sideways inside the canvas. */
-@media (max-width: 767px) {
-  .svg {
-    min-width: 40rem;
   }
 }

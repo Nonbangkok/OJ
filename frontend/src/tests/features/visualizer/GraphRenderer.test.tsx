@@ -74,8 +74,8 @@ describe('GraphRenderer', () => {
 });
 
 describe('GraphRenderer bounds', () => {
-  const SIZE = 500;
-  const LABEL_MARGIN = 6;
+  /** Half the 14px label text height: a label centred closer to the border would be clipped. */
+  const LABEL_MARGIN = 7;
   type Pt = [number, number];
 
   /** Sample every point a path draws (M, L, Q and C with absolute coordinates). */
@@ -115,20 +115,34 @@ describe('GraphRenderer bounds', () => {
   }
 
   function expectOnCanvas(container: HTMLElement) {
+    const [, , W, H] = (container.querySelector('svg')?.getAttribute('viewBox') ?? '').split(' ').map(Number);
+    expect(W).toBeGreaterThan(0);
+    expect(H).toBeGreaterThan(0);
     for (const edge of container.querySelectorAll('[data-testid="graph-edge"]')) {
       for (const [x, y] of sample(edge.querySelector('path')?.getAttribute('d') ?? '')) {
         expect(x).toBeGreaterThanOrEqual(0);
-        expect(x).toBeLessThanOrEqual(SIZE);
+        expect(x).toBeLessThanOrEqual(W);
         expect(y).toBeGreaterThanOrEqual(0);
-        expect(y).toBeLessThanOrEqual(SIZE);
+        expect(y).toBeLessThanOrEqual(H);
       }
       const label = edge.querySelector('text');
       const lx = Number(label?.getAttribute('x'));
       const ly = Number(label?.getAttribute('y'));
       expect(lx).toBeGreaterThanOrEqual(LABEL_MARGIN);
-      expect(lx).toBeLessThanOrEqual(SIZE - LABEL_MARGIN);
+      expect(lx).toBeLessThanOrEqual(W - LABEL_MARGIN);
       expect(ly).toBeGreaterThanOrEqual(LABEL_MARGIN);
-      expect(ly).toBeLessThanOrEqual(SIZE - LABEL_MARGIN);
+      expect(ly).toBeLessThanOrEqual(H - LABEL_MARGIN);
+    }
+    for (const node of container.querySelectorAll('[data-testid="graph-node"]')) {
+      const c = node.querySelector('circle') as Element;
+      const [cx, cy, r] = ['cx', 'cy', 'r'].map((a) => Number(c.getAttribute(a)));
+      expect(cx - r).toBeGreaterThanOrEqual(0);
+      expect(cx + r).toBeLessThanOrEqual(W);
+      expect(cy - r).toBeGreaterThanOrEqual(0);
+      expect(cy + r).toBeLessThanOrEqual(H);
+      // The dist label hangs below the node: its baseline plus a descender stays on the canvas.
+      const dist = node.querySelectorAll('text')[1];
+      expect(Number(dist.getAttribute('y')) + 4).toBeLessThanOrEqual(H);
     }
   }
 
@@ -149,6 +163,25 @@ describe('GraphRenderer bounds', () => {
         unmount();
       }
     }
+  });
+
+  it('keeps nodes and their dist labels on the canvas at every border and corner', () => {
+    const v: GraphView = {
+      directed: false,
+      nodes: extremes.map(([x, y], i) => ({ id: i + 1, x, y, label: '∞', state: 'idle' as const })),
+      edges: [],
+    };
+    const { container } = render(<GraphRenderer view={v} />);
+    expectOnCanvas(container);
+  });
+
+  it('keeps text readable: at least ~11px on a 320px-wide phone canvas', () => {
+    const { container } = render(<GraphRenderer view={view(true)} />);
+    const svg = container.querySelector('svg') as SVGSVGElement;
+    const [, , W] = (svg.getAttribute('viewBox') as string).split(' ').map(Number);
+    const texts = Array.from(svg.querySelectorAll('text'));
+    expect(texts.length).toBeGreaterThan(0);
+    for (const t of texts) expect(Number(t.getAttribute('font-size')) * (320 / W)).toBeGreaterThanOrEqual(11);
   });
 
   it('keeps 30 parallel edges (either direction) and their weights on the canvas, even along a border', () => {

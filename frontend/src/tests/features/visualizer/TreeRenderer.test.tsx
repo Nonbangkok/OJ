@@ -92,6 +92,29 @@ describe('TreeRenderer', () => {
     expect(n(tmp, 'x') + n(tmp, 'width')).toBeLessThan(n(root, 'cx') - n(root, 'r'));
   });
 
+  it('sizes the drawing to the heap so its text stays readable on a desktop and a phone canvas', () => {
+    // Desktop canvas ~556px wide, phone ~320px; below the phone width the drawing scrolls instead of shrinking.
+    for (const canvas of [556, 320]) {
+      for (let n = 1; n <= 31; n++) {
+        const slots = Array.from({ length: n }, (_, i) => 10 + i);
+        const { container, unmount } = render(<TreeRenderer view={view({ slots, size: n, gap: null, tmp: null, compare: null })} />);
+        const svg = container.querySelector('svg') as SVGSVGElement;
+        const [, , W] = (svg.getAttribute('viewBox') as string).split(' ').map(Number);
+        const width = Number(svg.getAttribute('width'));
+        const floor = parseFloat(svg.style.minWidth);
+        expect(width).toBeGreaterThan(0);
+        const shown = Math.max(floor, Math.min(width, canvas));
+        const scale = shown / W;
+        for (const t of Array.from(svg.querySelectorAll('text'))) {
+          expect(Number(t.getAttribute('font-size')) * scale).toBeGreaterThanOrEqual(11);
+        }
+        // The floor only scrolls when it has to: up to 7 nodes fit a phone without scrolling.
+        if (n <= 7) expect(floor).toBeLessThanOrEqual(320);
+        unmount();
+      }
+    }
+  });
+
   it('fits 31 values of -999 inside their array cells and tree nodes', () => {
     const slots = Array<number>(31).fill(-999);
     const { container } = render(<TreeRenderer view={view({ slots, size: 31, gap: null, tmp: null, compare: null })} />);

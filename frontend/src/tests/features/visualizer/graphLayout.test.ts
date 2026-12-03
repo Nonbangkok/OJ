@@ -58,4 +58,13 @@ describe('layoutGraph', () => {
       if (n > 1) expect(minDist(pts)).toBeGreaterThanOrEqual(0.08);
     }
   });
+
+  it('stretches each axis to the box, so a chain-like graph is not a narrow strip', () => {
+    // The default Dijkstra example: 1-2, 1-3, 3-2, 2-4, 3-4, 4-5 (0-based here).
+    const pts = layoutGraph(5, [[0, 1], [0, 2], [2, 1], [1, 3], [2, 3], [3, 4]]);
+    const span = (k: 'x' | 'y') => Math.max(...pts.map((p) => p[k])) - Math.min(...pts.map((p) => p[k]));
+    expect(span('x')).toBeGreaterThan(0.8);
+    expect(span('y')).toBeGreaterThan(0.8);
+  });
 });
+

@@ -2,11 +2,11 @@
   padding: 0.75rem 0.5rem;
 }
 
+/* Fills the canvas cell; only a very tall window is capped, so the drawing never dwarfs the page. */
 .svg {
   display: block;
   width: 100%;
-  max-width: 34rem;
-  max-height: 60vh;
+  max-height: 80vh;
   margin: 0 auto;
   font-variant-numeric: tabular-nums;
 }
@@ -36,7 +36,6 @@
 }
 
 .weight {
-  font-size: 13px;
   font-weight: 600;
   fill: var(--text-muted);
   /* A halo in the page colour keeps the weight readable where it crosses a line. */
@@ -82,15 +81,18 @@
 }
 
 .nodeId {
-  font-size: 13px;
   font-weight: 700;
   fill: var(--text-primary);
 }
 
 .dist {
-  font-size: 12px;
   font-weight: 600;
   fill: var(--text-muted);
+  /* Same halo as the weights: an edge leaving the node downwards passes under this label. */
+  paint-order: stroke;
+  stroke: var(--background-primary);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 
 .node_current .dist {

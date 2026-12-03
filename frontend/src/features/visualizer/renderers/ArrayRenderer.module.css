@@ -71,6 +71,7 @@
   font-size: 0.75rem;
   font-weight: 700;
   font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
   color: var(--viz-read);
 }
 

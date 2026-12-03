@@ -1,15 +1,20 @@
 import { mulberry32 } from '../rng';
 
-const LO = 0.06;
-const HI = 0.94;
+/** Layout coordinates land in [LAYOUT_LO, LAYOUT_HI] on both axes. */
+export const LAYOUT_LO = 0.06;
+export const LAYOUT_HI = 0.94;
+const LO = LAYOUT_LO;
+const HI = LAYOUT_HI;
 const ITERATIONS = 300;
 /** Nodes closer than this after normalizing are pushed apart (the layout box is 0.88 wide, so 12 nodes fit easily). */
-const MIN_GAP = 0.1;
+const MIN_GAP = 0.13;
+/** An axis is stretched at most this much more than the other, so a nearly straight path stays nearly straight. */
+const MAX_STRETCH = 3;
 
 /**
  * Deterministic force-directed layout: nodes start on a jittered circle, all pairs repel,
  * edges act as springs, the step cools down over a fixed iteration count, and the result is
- * stretched to the [0.06, 0.94] box. Self-loops and parallel edges do not pull any harder than one edge.
+ * stretched to the [0.06, 0.94] box, each axis on its own. Self-loops and parallel edges do not pull any harder than one edge.
  */
 export function layoutGraph(n: number, edges: [number, number][], seed?: number): { x: number; y: number }[] {
   if (n <= 0) return [];
@@ -73,14 +78,18 @@ export function layoutGraph(n: number, edges: [number, number][], seed?: number)
     const xs = pos.map((p) => p.x);
     const ys = pos.map((p) => p.y);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    // Scale both axes by the same factor so the shape is kept; centre the shorter axis.
+    // An abstract graph has no aspect ratio to keep: stretch each axis to the box (never shrinking either,
+    // so nodes only move apart), but cap the stretch so the minor axis of a near-line is not blown up.
     const span = Math.max(x1 - x0, y1 - y0);
-    const scale = span > 1e-9 ? (HI - LO) / span : 0;
+    const uniform = span > 1e-9 ? (HI - LO) / span : 0;
+    const axisScale = (lo: number, hi: number) => (hi - lo > 1e-9 ? Math.min((HI - LO) / (hi - lo), uniform * MAX_STRETCH) : 0);
+    const sx = axisScale(x0, x1);
+    const sy = axisScale(y0, y1);
     const cx = (x0 + x1) / 2;
     const cy = (y0 + y1) / 2;
     for (const p of pos) {
-      p.x = 0.5 + (p.x - cx) * scale;
-      p.y = 0.5 + (p.y - cy) * scale;
+      p.x = 0.5 + (p.x - cx) * sx;
+      p.y = 0.5 + (p.y - cy) * sy;
     }
   };
   fit();
