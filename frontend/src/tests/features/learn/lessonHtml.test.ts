@@ -28,6 +28,16 @@ describe('prepareLessonHtml', () => {
     expect(root.querySelector('code.hljs .hljs-type, code.hljs .hljs-keyword')).not.toBeNull();
   });
 
+  it('labels and highlights a Java tab', () => {
+    const html = '<div data-lesson="code-tabs"><pre><code class="language-cpp">int x = 1;</code></pre>'
+      + '<pre><code class="language-java">public class Main { }</code></pre></div>';
+    const root = mount(prepareLessonHtml(html, []));
+    const tabs = [...root.querySelectorAll('[role="tab"]')];
+    expect(tabs.map((t) => t.textContent)).toEqual(['C++', 'Java']);
+    const java = root.querySelector('code.language-java');
+    expect(java?.querySelector('.hljs-keyword')?.textContent).toBe('public');
+  });
+
   it('switches tabs and copies the visible panel', () => {
     const root = mount(prepareLessonHtml(TABS, []));
     const [, python] = root.querySelectorAll<HTMLElement>('[role="tab"]');
