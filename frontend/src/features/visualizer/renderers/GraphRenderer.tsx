@@ -15,6 +15,10 @@ const SIZE = 500;
 const R = 17;
 const LOOP = 26;
 const LANE = 30;
+/** Parallel lanes (and self-loop growth) share a fixed budget so apexes and labels stay on the canvas. */
+const LANE_BUDGET = 48;
+const LOOP_STEP = 12;
+const LOOP_BUDGET = 24;
 const EDGE_STATES: GraphEdgeState[] = ['idle', 'active', 'tree'];
 
 interface Geometry {
@@ -37,18 +41,31 @@ function edgeGeometry(
   lane: number,
   canonical: 1 | -1,
   selfIndex: number,
+  selfCount: number,
 ): Geometry {
   if (a[0] === b[0] && a[1] === b[1] && selfIndex >= 0) {
-    // Self-loop: a small teardrop above the node; further loops on the same node grow outwards.
-    const reach = LOOP + selfIndex * 12;
+    // Self-loop: a teardrop pointing towards the middle of the canvas, away from the nearest border.
+    // Further loops on the same node grow outwards, within a fixed extra budget so they stay on the canvas.
+    const grow = Math.min(LOOP_STEP, LOOP_BUDGET / Math.max(1, selfCount - 1));
+    const reach = LOOP + selfIndex * grow;
     const [x, y] = a;
-    const sx = x - R * 0.5;
-    const ex = x + R * 0.5;
-    const sy = y - R * 0.85;
+    let ux = SIZE / 2 - x;
+    let uy = SIZE / 2 - y;
+    const ul = Math.hypot(ux, uy);
+    if (ul < 1e-6) {
+      ux = 0;
+      uy = -1;
+    } else {
+      ux /= ul;
+      uy /= ul;
+    }
+    const px = -uy;
+    const py = ux;
+    const at = (along: number, across: number): string => `${x + ux * along + px * across} ${y + uy * along + py * across}`;
     return {
-      d: `M ${sx} ${sy} C ${x - reach} ${y - R - reach * 1.5} ${x + reach} ${y - R - reach * 1.5} ${ex} ${sy}`,
-      lx: x,
-      ly: y - R - reach * 1.1 - 3,
+      d: `M ${at(R * 0.85, -R * 0.5)} C ${at(R + reach * 1.5, -reach)} ${at(R + reach * 1.5, reach)} ${at(R * 0.85, R * 0.5)}`,
+      lx: x + ux * (R + reach * 1.1 + 3),
+      ly: y + uy * (R + reach * 1.1 + 3),
     };
   }
   const mx = (a[0] + b[0]) / 2;
@@ -117,8 +134,9 @@ export default function GraphRenderer({ view }: { view: GraphView }) {
           const key = e.u === e.v ? `loop-${e.u}` : `${Math.min(e.u, e.v)}-${Math.max(e.u, e.v)}`;
           const group = groups.get(key) as number[];
           const k = group.indexOf(i);
-          const lane = e.u === e.v ? 0 : (k - (group.length - 1) / 2) * LANE;
-          const geo = edgeGeometry(point(e.u), point(e.v), lane, e.u <= e.v ? 1 : -1, e.u === e.v ? k : -1);
+          const spacing = Math.min(LANE, LANE_BUDGET / Math.max(1, group.length - 1));
+          const lane = e.u === e.v ? 0 : (k - (group.length - 1) / 2) * spacing;
+          const geo = edgeGeometry(point(e.u), point(e.v), lane, e.u <= e.v ? 1 : -1, e.u === e.v ? k : -1, group.length);
           return (
             <g key={i} className={`${styles.edge} ${styles[`edge_${e.state}`]}`} data-testid="graph-edge" data-state={e.state} data-u={e.u} data-v={e.v}>
               <path d={geo.d} fill="none" markerEnd={directed ? `url(#${markerId(e.state)})` : undefined} />

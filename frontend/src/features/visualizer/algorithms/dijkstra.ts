@@ -236,7 +236,7 @@ function trace(input: DijkstraInput): Step<GraphView>[] {
   pq = [[0, s]];
   push(
     [L.distDecl, L.parentDecl, L.pqDecl, L.distSource, L.pushSource],
-    `เริ่มต้น: dist ทุกจุดเป็น ∞ ยกเว้นจุดเริ่ม ${s} ที่ระยะ 0 แล้วใส่ (0, ${s}) ลงคิว pq`,
+    `เริ่มต้น: dist ทุกจุดเป็น ∞ ยกเว้นจุดเริ่ม ${s} ที่ระยะ 0 แล้วใส่ (0, ${s}) ลง heap pq`,
     { s },
     null,
   );
@@ -251,7 +251,7 @@ function trace(input: DijkstraInput): Step<GraphView>[] {
     if (d > dist[u]) {
       push(
         [L.loop, L.top, L.pop, L.stale],
-        `หยิบ (${d}, ${u}) ออกจากคิว แต่ d = ${d} มากกว่า dist[${u}] = ${dist[u]} เป็นของหมดอายุ (เคยหาทางที่สั้นกว่าเจอแล้ว) ข้ามไป`,
+        `หยิบ (${d}, ${u}) ออกจาก heap แต่ d = ${d} มากกว่า dist[${u}] = ${dist[u]} เป็นของหมดอายุ (เคยหาทางที่สั้นกว่าเจอแล้ว) ข้ามไป`,
         { d, u },
         u,
       );
@@ -259,8 +259,8 @@ function trace(input: DijkstraInput): Step<GraphView>[] {
     }
     previous = u;
     push(
-      [L.loop, L.top, L.pop],
-      `หยิบ (${d}, ${u}) ที่ระยะน้อยสุดออกจากคิว d = ${d} เท่ากับ dist[${u}] ไม่หมดอายุ ระยะของจุด ${u} ถือว่าสุดทางแล้ว ต่อไปดูทุกเส้นที่ออกจากจุด ${u}`,
+      [L.loop, L.top, L.pop, L.stale],
+      `หยิบ (${d}, ${u}) ที่ระยะน้อยสุดออกจาก heap d = ${d} เท่ากับ dist[${u}] ไม่หมดอายุ จึงล็อก dist[${u}] ได้เลย ต่อไป relax ทุกเส้นที่ออกจากจุด ${u}`,
       { d, u },
       u,
     );
@@ -275,7 +275,7 @@ function trace(input: DijkstraInput): Step<GraphView>[] {
         pq.push([via, v]);
         push(
           [L.edgeLoop, L.relaxIf, L.setDist, L.setParent, L.pushDist],
-          `ผ่อนคลายเส้น ${u} -> ${v} (น้ำหนัก ${w}): ${dist[u]} + ${w} = ${via} น้อยกว่า dist[${v}] เดิมที่เป็น ${old} จึงอัปเดต dist[${v}] = ${via}, parent[${v}] = ${u} แล้วใส่ (${via}, ${v}) ลงคิว`,
+          `relax เส้น ${u} -> ${v} (น้ำหนัก ${w}): ${dist[u]} + ${w} = ${via} น้อยกว่า dist[${v}] เดิมที่เป็น ${old} จึงอัปเดต dist[${v}] = ${via}, parent[${v}] = ${u} แล้ว push (${via}, ${v}) ลง heap`,
           vars,
           u,
           edge,
@@ -283,7 +283,7 @@ function trace(input: DijkstraInput): Step<GraphView>[] {
       } else {
         push(
           [L.edgeLoop, L.relaxIf],
-          `ลองผ่อนคลายเส้น ${u} -> ${v} (น้ำหนัก ${w}): ${dist[u]} + ${w} = ${via} ไม่น้อยกว่า dist[${v}] = ${label(v)} จึงไม่เปลี่ยนอะไร`,
+          `ลอง relax เส้น ${u} -> ${v} (น้ำหนัก ${w}): ${dist[u]} + ${w} = ${via} ไม่น้อยกว่า dist[${v}] = ${label(v)} จึงไม่เปลี่ยนอะไร`,
           vars,
           u,
           edge,
@@ -297,7 +297,7 @@ function trace(input: DijkstraInput): Step<GraphView>[] {
   if (dist[last] === Infinity) {
     push(
       [L.loop, L.tail, L.outNone],
-      `คิวว่างแล้ว จบการทำงาน จุดที่ไปไม่ถึงยังเป็น ∞ (ในโค้ดตัวอย่างพิมพ์ -1 เพราะไปจุด ${last} ไม่ถึง) เส้นสีเขียวคือเส้นทางสั้นที่สุดที่เก็บใน parent`,
+      `heap ว่างแล้ว จบการทำงาน จุดที่ไปไม่ถึงยังเป็น ∞ (ในโค้ดตัวอย่างพิมพ์ -1 เพราะไปจุด ${last} ไม่ถึง) เส้นสีเขียวคือเส้นทางสั้นที่สุดที่เก็บใน parent`,
       { answer: -1 },
       null,
       null,
@@ -309,7 +309,7 @@ function trace(input: DijkstraInput): Step<GraphView>[] {
     path.reverse();
     push(
       [L.loop, L.tail, L.outDist, L.outPath],
-      `คิวว่างแล้ว จบการทำงาน dist ทุกจุดคือระยะสั้นที่สุดจากจุด ${s} เส้นสีเขียวคือเส้นทางที่เก็บใน parent โค้ดตัวอย่างพิมพ์ dist[${last}] = ${dist[last]} และเส้นทาง ${path.join(' ')}`,
+      `heap ว่างแล้ว จบการทำงาน dist ทุกจุดคือระยะสั้นที่สุดจากจุด ${s} เส้นสีเขียวคือเส้นทางที่เก็บใน parent โค้ดตัวอย่างพิมพ์ dist[${last}] = ${dist[last]} และเส้นทาง ${path.join(' ')}`,
       { answer: dist[last], path },
       null,
       null,

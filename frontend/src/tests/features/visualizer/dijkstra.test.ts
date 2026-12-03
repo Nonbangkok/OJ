@@ -202,12 +202,12 @@ describe('dijkstra module', () => {
         } else if (text.includes('// relax')) {
           kinds.add('no-improve');
           expect(activeEdges).toHaveLength(1);
-        } else if (text.includes('if (d > dist[u]) continue;')) {
-          kinds.add('stale');
-          expect(text).toContain('pq.pop();');
-          expect(s.view.nodes.filter((nd) => nd.state === 'current')).toHaveLength(1);
         } else if (text.includes('pq.pop();')) {
-          kinds.add('pop');
+          // Every pop evaluates the stale check, so both kinds light it; vars tell them apart.
+          expect(text).toContain('if (d > dist[u]) continue;');
+          const { d, u } = s.vars as { d: number; u: number };
+          const dist = s.vars.dist as (number | string | null)[];
+          kinds.add(d > (dist[u] as number) ? 'stale' : 'pop');
           expect(s.view.nodes.filter((nd) => nd.state === 'current')).toHaveLength(1);
         } else if (text.includes('cout')) {
           kinds.add('final');
@@ -219,6 +219,14 @@ describe('dijkstra module', () => {
       }
     }
     expect([...kinds].sort()).toEqual(['final', 'improve', 'init', 'no-improve', 'pop', 'stale']);
+  });
+
+  it('uses the lesson terms in narration (relax, lock, heap) and not the old paraphrases', () => {
+    const steps = dijkstra.trace(valueOf('3 3 1\n1 2 5\n1 3 1\n3 2 1', dir));
+    const text = steps.map((st) => st.narration).join('\n');
+    expect(text).toContain('relax');
+    expect(text).toContain('ล็อก');
+    expect(text).not.toMatch(/ผ่อนคลาย|สุดทางแล้ว|ลงคิว/);
   });
 
   it('shows the pq sorted as "(d,u)" and a stale pop is skipped', () => {

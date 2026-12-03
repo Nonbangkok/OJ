@@ -72,3 +72,100 @@ describe('GraphRenderer', () => {
     expect(screen.getByRole('img', { name: /4 nodes/i })).toBeInTheDocument();
   });
 });
+
+describe('GraphRenderer bounds', () => {
+  const SIZE = 500;
+  const LABEL_MARGIN = 6;
+  type Pt = [number, number];
+
+  /** Sample every point a path draws (M, L, Q and C with absolute coordinates). */
+  function sample(d: string): Pt[] {
+    const t = d.trim().split(/\s+/);
+    const pts: Pt[] = [];
+    let i = 0;
+    let cur: Pt = [0, 0];
+    const num = (): number => Number(t[i++]);
+    while (i < t.length) {
+      const cmd = t[i++];
+      if (cmd === 'M' || cmd === 'L') {
+        cur = [num(), num()];
+        pts.push(cur);
+      } else if (cmd === 'Q') {
+        const c: Pt = [num(), num()];
+        const e: Pt = [num(), num()];
+        for (let k = 1; k <= 20; k++) {
+          const u = k / 20;
+          pts.push([(1 - u) ** 2 * cur[0] + 2 * (1 - u) * u * c[0] + u * u * e[0], (1 - u) ** 2 * cur[1] + 2 * (1 - u) * u * c[1] + u * u * e[1]]);
+        }
+        cur = e;
+      } else if (cmd === 'C') {
+        const c1: Pt = [num(), num()];
+        const c2: Pt = [num(), num()];
+        const e: Pt = [num(), num()];
+        for (let k = 1; k <= 20; k++) {
+          const u = k / 20;
+          const m = 1 - u;
+          const f = (a: number, b: number, c: number, e2: number) => m ** 3 * a + 3 * m * m * u * b + 3 * m * u * u * c + u ** 3 * e2;
+          pts.push([f(cur[0], c1[0], c2[0], e[0]), f(cur[1], c1[1], c2[1], e[1])]);
+        }
+        cur = e;
+      }
+    }
+    return pts;
+  }
+
+  function expectOnCanvas(container: HTMLElement) {
+    for (const edge of container.querySelectorAll('[data-testid="graph-edge"]')) {
+      for (const [x, y] of sample(edge.querySelector('path')?.getAttribute('d') ?? '')) {
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThanOrEqual(SIZE);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(y).toBeLessThanOrEqual(SIZE);
+      }
+      const label = edge.querySelector('text');
+      const lx = Number(label?.getAttribute('x'));
+      const ly = Number(label?.getAttribute('y'));
+      expect(lx).toBeGreaterThanOrEqual(LABEL_MARGIN);
+      expect(lx).toBeLessThanOrEqual(SIZE - LABEL_MARGIN);
+      expect(ly).toBeGreaterThanOrEqual(LABEL_MARGIN);
+      expect(ly).toBeLessThanOrEqual(SIZE - LABEL_MARGIN);
+    }
+  }
+
+  const extremes: [number, number][] = [
+    [0.06, 0.06], [0.94, 0.06], [0.06, 0.94], [0.94, 0.94], [0.5, 0.06], [0.06, 0.5], [0.94, 0.5], [0.5, 0.94], [0.5, 0.5],
+  ];
+
+  it('keeps self-loops and their weights on the canvas at every border, corner and the centre, even stacked', () => {
+    for (const [x, y] of extremes) {
+      for (const count of [1, 3, 30]) {
+        const v: GraphView = {
+          directed: false,
+          nodes: [{ id: 1, x, y, label: '0', state: 'idle' }],
+          edges: Array.from({ length: count }, (_, i) => ({ u: 1, v: 1, w: 90 + (i % 10), state: 'idle' as const })),
+        };
+        const { container, unmount } = render(<GraphRenderer view={v} />);
+        expectOnCanvas(container);
+        unmount();
+      }
+    }
+  });
+
+  it('keeps 30 parallel edges (either direction) and their weights on the canvas, even along a border', () => {
+    for (const [a, b] of [[[0.06, 0.06], [0.94, 0.06]], [[0.06, 0.06], [0.06, 0.94]], [[0.3, 0.5], [0.7, 0.5]], [[0.06, 0.94], [0.94, 0.06]]] as [Pt, Pt][]) {
+      for (const count of [2, 3, 30]) {
+        const v: GraphView = {
+          directed: true,
+          nodes: [
+            { id: 1, x: a[0], y: a[1], label: '0', state: 'idle' },
+            { id: 2, x: b[0], y: b[1], label: '1', state: 'idle' },
+          ],
+          edges: Array.from({ length: count }, (_, i) => (i % 2 ? { u: 2, v: 1, w: 7, state: 'idle' as const } : { u: 1, v: 2, w: 8, state: 'idle' as const })),
+        };
+        const { container, unmount } = render(<GraphRenderer view={v} />);
+        expectOnCanvas(container);
+        unmount();
+      }
+    }
+  });
+});
