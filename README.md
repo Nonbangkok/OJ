@@ -4,7 +4,7 @@
   <img src="assets/logo.png" alt="Grader Logo" />
 </p>
 
-The Grader System is a comprehensive online judge platform designed to facilitate competitive programming and programming education. It features a modern, responsive React frontend, a robust Node.js (Express) backend, and a PostgreSQL database, all orchestrated with Docker for seamless setup, deployment, and scalability. This system allows users to register, solve programming problems by submitting C++ or Python code, and receive real-time feedback on their submissions. Administrators have powerful tools to manage users, problems, contests, and the database, making it a versatile platform for various programming challenges.
+The Grader System is a comprehensive online judge platform designed to facilitate competitive programming and programming education. It features a modern, responsive React frontend, a robust Node.js (Express) backend, and a PostgreSQL database, all orchestrated with Docker for seamless setup, deployment, and scalability. This system allows users to register, solve programming problems by submitting C++, Python or Java code, learn from structured lessons, and receive real-time feedback on their submissions. Administrators have powerful tools to manage users, problems, contests, and the database, making it a versatile platform for various programming challenges.
 
 **Target Audience:** This system is ideal for students, educators, and anyone interested in developing their programming skills through competitive programming or structured practice.
 
@@ -33,7 +33,7 @@ The Grader System offers a rich set of features for both users and administrator
     *   **Collections:** Organizational groups (e.g. teaching chapters) that problems can belong to.
     *   **Author Filter (Staff/Admin):** Problem Management can be filtered by author.
 *   **Code Submission & Judging:**
-    *   **C++ and Python Submission:** Users can submit C++ or Python (standard library only) solutions of up to 65,536 characters; Python gets time ×4 / memory ×2 limits to compensate for interpreter overhead. See [Judging](#judging) for the exact compiler flags.
+    *   **C++, Python and Java Submission:** Users can submit C++, Python (standard library only) or Java (OpenJDK 25, class `Main`) solutions of up to 65,536 characters. Python gets time ×4 / memory ×2 limits to compensate for interpreter overhead, and Java gets time ×2 + 500 ms with a heap sized to the memory limit. Header problems stay C++ only. See [Judging](#judging) for the exact compiler flags.
     *   **Isolated Judging Environment:** Code is compiled and executed as an unprivileged per-submission sandbox identity, with a separate uid/gid and resource limits. While a program runs, a seccomp filter also denies networking, process creation (threads only) and SysV IPC. See [SANDBOX.md](SANDBOX.md).
     *   **Real-time Judging:** Submissions are judged promptly, with live status updates delivered over Server-Sent Events (polling fallback).
     *   **Detailed Results:** For each submission, users receive detailed results per test case, including status (Accepted, Wrong Answer, Time Limit Exceeded, Memory Limit Exceeded, Runtime Error, Compilation Error, System Error).
@@ -45,6 +45,7 @@ The Grader System offers a rich set of features for both users and administrator
     *   **Contest-Specific Submissions:** Submissions made within a contest are tracked separately from general problem submissions, ensuring contest integrity. When the contest ends they move into the practice pool and earn XP.
     *   **Contest Scoreboard:** Live scoreboard displaying participants' scores and rankings within a contest (updates pushed over SSE), frozen at contest end.
     *   **Cheat Detection (Staff/Admin):** Similarity detection flags pairs of contestants whose submissions for the same problem are at least 60% similar after normalization. For header problems the starter code is left out of the comparison.
+*   **Learn (Lessons):** Tracks → modules → lessons at `/learn`, written in Thai and linked to practice problems in the grader with each reader's live solved / attempted status. Readers mark lessons complete and see per-track progress; reading earns no XP. Guests can read lessons in PUBLIC mode. Staff import the content as one ZIP from **Manage › Lessons**. See [Lessons](#lessons-learn).
 *   **Scoreboard:**
     *   **Global Scoreboard:** A public scoreboard displaying user rankings based on their performance across all general problems, with tie-aware ranking.
 *   **Authoring Workspace (Admin/Staff):** A full problem-authoring pipeline with these parts:
@@ -97,6 +98,7 @@ The Grader System is built with a modern, type-safe tech stack (TypeScript-first
 *   **Judging System:**
     *   **C++:** Compiled with GCC (C++20) and executed in a per-submission sandbox identity.
     *   **Python:** Standard-library-only interpreter execution with adjusted time/memory limits.
+    *   **Java:** OpenJDK 25; `javac` compiles `Main.java` and a small trusted launcher starts the program with fixed JVM flags and adjusted limits.
     *   **`time_wrapper`:** A small C helper. It applies the resource limits, drops to the sandbox uid, installs the seccomp filter and reports the CPU time and peak memory it measured.
 *   **Containerization & Deployment:**
     *   **Docker & Docker Compose:** Containerized microservices for consistent environments.
@@ -781,6 +783,7 @@ already has this layout. See [The bundled 50-problem set](#the-bundled-50-proble
 | Testcase ZIP (problem editor) | chunked above 50 MiB; at most 256 MiB of testcase files once inflated, 64 MiB per file |
 | Grader / starter ZIP | 25 MiB; at most 20 files of 1 MiB each per role |
 | Database import | 2 GiB |
+| Lessons bundle ZIP | 25 MiB |
 | User avatars, author profile images, statement assets | 10 MiB |
 | Submission source | 65,536 characters |
 
@@ -802,6 +805,13 @@ the full threat model.
 *   **Python** runs on `python3` with the standard library only. A syntax error
     is a Compilation Error. Python runs get 4× the time limit and 2× the memory
     limit.
+*   **Java** (OpenJDK 25, standard problems only) is always saved as
+    `Main.java` and compiled with `javac -proc:none`. The program must
+    declare a class `Main` and have no `package` line; otherwise it is a
+    Compilation Error with a hint. Java runs get 2× the time limit plus 500 ms. The heap
+    (`-Xmx`) is the memory limit, clamped to 16–512 MB, and running out of heap
+    is a **Memory Limit Exceeded**. The details are in
+    [SANDBOX.md](SANDBOX.md) § Java submissions.
 *   **Output comparison:**
     *   CRLF line endings count as LF, and the whole output is trimmed.
     *   Trailing spaces at the end of each line are ignored.
@@ -913,6 +923,31 @@ that has to score 100 and, where the problem promises a complexity, a correct
 but naive `slow.h` that has to exceed the time limit on the large subtask. Import
 `dist/header-problems.zip` through **Manage → Problems → Import ZIP**. See that
 folder's README for the per-problem file contract and how to add one.
+
+## Lessons (Learn)
+
+Lessons are organised as **tracks → modules → lessons** and are read at
+`/learn`. Each lesson is a Markdown page with hints, solutions, notes, code tabs
+(C++, Python and Java) and cards that link to problems in the grader. A problem
+card shows the reader's live status (solved, attempted or not tried). Only
+lesson completion is stored; problem status is always derived from
+submissions. Reading a lesson earns no XP.
+
+*   **Visibility:** In PUBLIC mode guests can read lessons, as they can read
+    problem statements. Hidden tracks are visible to staff only. A linked
+    problem that is hidden, or attached to a contest, shows as
+    "Problem unavailable" to non-staff, without its id or title.
+*   **Content** lives in the public
+    [CP-Author](https://github.com/Nonbangkok/CP-Author) repository under
+    `lessons/`, reviewed by pull request like the header problems. Its
+    `./run.sh build` writes `dist/lessons-bundle.zip`. The practice problems
+    the lessons link to are built in CP-Author's `standard-problems/` and
+    imported with [Batch Problem Upload](#batch-problem-upload) first.
+*   **Import:** Staff upload the bundle in **Manage › Lessons**. The page runs a
+    dry run first and shows what will be added, changed and removed. The import
+    is applied in one transaction and matches lessons by slug, so readers keep
+    their progress when a bundle is imported again. Removing a lesson that
+    readers have completed needs an extra confirmation.
 
 ## Contests Management
 
