@@ -45,6 +45,7 @@ The Grader System offers a rich set of features for both users and administrator
 *   **Scoreboard:**
     *   **Global Scoreboard:** A public scoreboard displaying user rankings based on their performance across all general problems, with tie-aware ranking.
 *   **Authoring Workspace (Admin/Staff):** A full problem-authoring pipeline — drafts with author profiles, a Markdown/LaTeX statement editor with live preview, private reference solutions and generators, sandboxed testcase generation, PDF builds, mechanical verification, and transactional publication into the problem pool. Includes an in-app AI Docs API reference with a copy-for-AI-agent button.
+*   **Spotlight Search:** Press ⌘K (Ctrl+K) anywhere to find problems, lessons, contests and people with typo-tolerant matching; it opens on Continue, your recent submissions and recently opened pages.
 *   **Site Access Modes (Admin):** PUBLIC mode allows guests to browse problems, submissions, and scoreboards read-only; PRIVATE mode requires login for all content.
 *   **Analytics (Admin/Staff):** Submission analytics with overview KPIs, daily/hourly activity (site timezone), user/problem drill-downs, retention, and CSV export.
 *   **Database Management (Admin Only):**

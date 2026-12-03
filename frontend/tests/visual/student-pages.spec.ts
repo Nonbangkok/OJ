@@ -107,6 +107,37 @@ test.describe('signed-in student', () => {
     await shot(page, 'profile-dark');
   });
 
+  // Opening view of the Spotlight palette (user 7), with two recents the index knows plus a person.
+  const openSpotlight = async (page: Page) => {
+    await page.addInitScript(() => {
+      const at = new Date('2026-09-16T08:00:00+07:00').getTime();
+      window.localStorage.setItem('oj.spotlight.recent.7', JSON.stringify([
+        { kind: 'lesson', id: 'vectors-intro', title: 'Intro to vectors', at },
+        { kind: 'user', id: 'ploy.s', title: 'ploy.s', at: at - 60_000 },
+      ]));
+    });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Welcome back, nattapat' })).toBeVisible();
+    await page.keyboard.press('Control+K');
+    // Scoped to the palette: the home page itself also says "Continue".
+    const palette = page.getByRole('dialog');
+    await expect(palette.getByText('Continue', { exact: true })).toBeVisible();
+    await expect(palette.getByText('Recent submissions', { exact: true })).toBeVisible();
+    await expect(palette.getByText('Recently opened', { exact: true })).toBeVisible();
+    await settle(page);
+  };
+
+  test('spotlight, opening view', async ({ page }) => {
+    await openSpotlight(page);
+    await shot(page, 'spotlight-opening');
+  });
+
+  test('spotlight, opening view, dark', async ({ page }) => {
+    await dark(page);
+    await openSpotlight(page);
+    await shot(page, 'spotlight-opening-dark');
+  });
+
   test('not found', async ({ page }) => {
     await page.goto('/problemz/vector_eraze');
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();

@@ -370,6 +370,29 @@ export async function mockGuestApi(page: Page): Promise<void> {
 }
 
 /** A signed-in student ("nattapat") with the phase 3 endpoints mocked. */
+const searchIndex = {
+  problems: [
+    { id: 'hp_vec04_erase', title: 'vector::erase', difficulty: 1200, type: 'header', status: 'attempted' },
+    { id: 'pair_ord', title: 'pair ordering', difficulty: 900, type: 'header', status: 'solved' },
+    { id: 'interval', title: 'Interval merge', difficulty: 1400, type: 'standard', status: null },
+  ],
+  lessons: [
+    { slug: 'vectors-intro', title: 'Intro to vectors', trackSlug: 'cpp-basics', trackTitle: 'C++ basics', completed: true },
+    { slug: 'sorting-basics', title: 'Sorting basics', trackSlug: 'cpp-basics', trackTitle: 'C++ basics', completed: false },
+  ],
+  contests: [
+    { id: 1, title: 'Mid-term practice', status: 'running', startTime: '2026-09-16T01:00:00.000Z', endTime: '2026-09-16T03:12:00.000Z' },
+  ],
+  recent: {
+    continue: { ...homeSummary.continue },
+    submissions: [
+      { id: 48213, problemId: 'hp_vec04_erase', problemTitle: 'vector::erase', status: 'Wrong Answer', score: 60, submittedAt: '2026-09-16T00:00:00.000Z' },
+      { id: 48190, problemId: 'pair_ord', problemTitle: 'pair ordering', status: 'Accepted', score: 100, submittedAt: '2026-09-15T14:20:00.000Z' },
+      { id: 48102, problemId: 'interval', problemTitle: 'Interval merge', status: 'Time Limit Exceeded', score: 40, submittedAt: '2026-09-14T09:05:00.000Z' },
+    ],
+  },
+};
+
 export async function mockStudentApi(page: Page): Promise<void> {
   await page.clock.setFixedTime(fixedTime);
   await page.route('**/api/**', (route) =>
@@ -378,6 +401,7 @@ export async function mockStudentApi(page: Page): Promise<void> {
     route.fulfill(json({ isAuthenticated: true, user: { id: 7, username: 'nattapat', role: 'user', tier: 'Apprentice', level: 5 } })));
   await page.route('**/api/site-config', (route) =>
     route.fulfill(json({ accessMode: 'public', allowRegistration: true, passwordChangeEnabled: true })));
+  await page.route('**/api/search/index', (route) => route.fulfill(json(searchIndex)));
   await page.route('**/api/me/home', (route) => route.fulfill(json(homeSummary)));
   await page.route('**/api/contests', (route) => route.fulfill(json([])));
   await page.route(/\/api\/problems-with-stats/, (route) =>
