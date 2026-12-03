@@ -722,6 +722,9 @@ export const learnLessonAssetParamsSchema = z.object({
   name: z.string().regex(LESSON_ASSET_NAME_PATTERN),
 });
 
+/** Problems use VARCHAR(50) string ids, like problemIdParamSchema. */
+export const learnProblemParamsSchema = z.object({ problemId: nonEmptyString.max(50) });
+
 export const lessonProgressBodySchema = z.object({ completed: z.boolean() }).strict();
 
 /** `?dryRun=1` previews; `?confirmRemovals=1` allows deleting completed lessons. */

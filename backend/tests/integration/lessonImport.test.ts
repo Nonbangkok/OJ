@@ -9,6 +9,7 @@ import {
   getLearnTrack,
   getLearnTracks,
   getLessonAsset,
+  getProblemLessons,
   setLessonCompleted,
 } from '../../services/lessonQueryService';
 import { buildLessonBundle, lessonBundleEntries, PNG_1PX, sampleTracks, zipOf } from '../fixtures/lessonBundle';
@@ -210,6 +211,27 @@ const databaseUrl = process.env.INTEGRATION_DATABASE_URL;
       track!.modules[0].lessons.find((l) => l.slug === 'prefix-sums')!;
     expect(prefix(await getLearnTrack('foundations', learner))).toMatchObject({ problemCount: 1, solvedCount: 1 });
     expect(prefix(await getLearnTrack('foundations', staff))).toMatchObject({ problemCount: 2 });
+  });
+
+  it('lists the lessons that use a problem, within what the viewer may see', async () => {
+    await importSample();
+    expect(await getProblemLessons('P0002', guest)).toEqual([
+      { trackSlug: 'foundations', trackTitle: 'Foundations', lessonSlug: 'prefix-sums', lessonTitle: 'Prefix Sums', role: 'example' },
+    ]);
+    expect(await getProblemLessons('P0001', learner)).toEqual([
+      expect.objectContaining({ trackSlug: 'foundations', lessonSlug: 'time-complexity', role: 'example' }),
+    ]);
+    expect(await getProblemLessons('P9999', learner)).toEqual([]);
+
+    const foundationsId = (await pool.query<{ id: number }>(`SELECT id FROM lesson_tracks WHERE slug = 'foundations'`)).rows[0].id;
+    await setLessonTrackVisibility(foundationsId, false);
+    expect(await getProblemLessons('P0001', learner)).toEqual([]);
+    expect(await getProblemLessons('P0001', staff)).toHaveLength(1);
+    await setLessonTrackVisibility(foundationsId, true);
+
+    await pool.query(`UPDATE problems SET is_visible = false WHERE id = 'P0002'`);
+    expect(await getProblemLessons('P0002', learner)).toEqual([]);
+    expect(await getProblemLessons('P0002', staff)).toHaveLength(1);
   });
 
   it('derives problem status and hides contest problems from learners', async () => {

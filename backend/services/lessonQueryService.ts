@@ -385,6 +385,44 @@ export async function getLearnLesson(lessonSlug: string, viewer: LearnViewer): P
   };
 }
 
+export interface LearnProblemLesson {
+  trackSlug: string;
+  trackTitle: string;
+  lessonSlug: string;
+  lessonTitle: string;
+  role: LessonProblemRole;
+}
+
+/**
+ * The lessons that use a problem, in curriculum order (the problem page links
+ * back to them). Non-staff get only lessons of visible tracks, and nothing at
+ * all for a problem they may not open (hidden or attached to a contest), so
+ * the answer says no more than the problem page itself would.
+ */
+export async function getProblemLessons(problemId: string, viewer: LearnViewer): Promise<LearnProblemLesson[]> {
+  const result = await db.query<{
+    track_slug: string; track_title: string; lesson_slug: string; lesson_title: string; role: LessonProblemRole;
+  }>(
+    `SELECT t.slug AS track_slug, t.title AS track_title, l.slug AS lesson_slug, l.title AS lesson_title, lp.role
+     FROM lesson_problems lp
+     JOIN problems p ON p.id = lp.problem_id
+     JOIN lessons l ON l.id = lp.lesson_id
+     JOIN lesson_modules m ON m.id = l.module_id
+     JOIN lesson_tracks t ON t.id = m.track_id
+     WHERE lp.problem_id = $1
+       AND ($2 OR (t.is_visible AND p.is_visible AND p.contest_id IS NULL))
+     ORDER BY t.position, m.position, l.position`,
+    [problemId, viewer.isStaff],
+  );
+  return result.rows.map((row) => ({
+    trackSlug: row.track_slug,
+    trackTitle: row.track_title,
+    lessonSlug: row.lesson_slug,
+    lessonTitle: row.lesson_title,
+    role: row.role,
+  }));
+}
+
 export async function getLessonAsset(lessonSlug: string, name: string, viewer: LearnViewer): Promise<{ mimeType: string; data: Buffer } | null> {
   const result = await db.query<{ mime_type: string; data: Buffer }>(
     `SELECT a.mime_type, a.data

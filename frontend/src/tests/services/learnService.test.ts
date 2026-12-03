@@ -31,6 +31,13 @@ describe('learnService', () => {
     expect(api.get).toHaveBeenNthCalledWith(3, '/learn/lessons/prefix-sums');
   });
 
+  it('lists the lessons that use a problem', async () => {
+    const lessons = [{ trackSlug: 'foundations', trackTitle: 'Foundations', lessonSlug: 'prefix-sums', lessonTitle: 'Prefix Sums', role: 'example' }];
+    jest.mocked(api.get).mockResolvedValueOnce({ data: { lessons } });
+    await expect(learnService.getProblemLessons('lp cx/02')).resolves.toEqual(lessons);
+    expect(api.get).toHaveBeenCalledWith('/learn/problems/lp%20cx%2F02/lessons');
+  });
+
   it('marks a lesson complete', async () => {
     jest.mocked(api.put).mockResolvedValueOnce({ data: { completed: true, completedAt: '2026-11-20T00:00:00Z' } });
     await expect(learnService.setCompleted('prefix-sums', true)).resolves.toEqual({ completed: true, completedAt: '2026-11-20T00:00:00Z' });

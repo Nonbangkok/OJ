@@ -91,6 +91,32 @@ describe('Learn read routes', () => {
   });
 });
 
+describe('GET /learn/problems/:problemId/lessons', () => {
+  const lessons = [{ trackSlug: 'foundations', trackTitle: 'Foundations', lessonSlug: 'prefix-sums', lessonTitle: 'Prefix Sums', role: 'example' }];
+
+  it('lists the lessons that use a problem, for guests in public mode', async () => {
+    (query.getProblemLessons as jest.Mock).mockResolvedValue(lessons);
+    const res = await request(buildApp()).get('/learn/problems/lp_cx02/lessons');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ lessons });
+    expect(query.getProblemLessons).toHaveBeenCalledWith('lp_cx02', { userId: null, isStaff: false });
+  });
+
+  it('passes staff through and answers an empty list rather than 404', async () => {
+    (query.getProblemLessons as jest.Mock).mockResolvedValue([]);
+    const res = await request(buildApp('admin')).get('/learn/problems/P0003/lessons');
+    expect(res.body).toEqual({ lessons: [] });
+    expect(query.getProblemLessons).toHaveBeenCalledWith('P0003', { userId: 7, isStaff: true });
+  });
+
+  it('401s guests in private mode and rejects over-long ids', async () => {
+    (getSiteAccessMode as jest.Mock).mockResolvedValue('private');
+    expect((await request(buildApp()).get('/learn/problems/P0001/lessons')).status).toBe(401);
+    expect((await request(buildApp('user')).get(`/learn/problems/${'x'.repeat(51)}/lessons`)).status).toBe(400);
+    expect(query.getProblemLessons).not.toHaveBeenCalled();
+  });
+});
+
 describe('PUT /learn/lessons/:slug/progress', () => {
   it('requires a session', async () => {
     const res = await request(buildApp()).put('/learn/lessons/prefix-sums/progress').send({ completed: true });
