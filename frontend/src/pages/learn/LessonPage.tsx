@@ -8,6 +8,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import learnService from '../../services/learnService';
 import { useRecordRecent } from '../../features/spotlight/useRecordRecent';
+import { markSearchIndexStale } from '../../features/spotlight/useSearchIndex';
 import LessonContent from '../../features/learn/LessonContent';
 import { problemPath } from '../../features/learn/lessonHtml';
 import { useLearnData } from '../../features/learn/useLearnData';
@@ -171,6 +172,8 @@ export default function LessonPage() {
     update(patch(completed));
     try {
       await learnService.setCompleted(lesson.slug, completed);
+      // The Spotlight index carries each lesson's completion.
+      markSearchIndexStale();
     } catch {
       update(patch(!completed));
       toast.show("Couldn't save your progress. Try again.", { tone: 'danger' });
