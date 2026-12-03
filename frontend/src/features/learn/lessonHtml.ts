@@ -1,5 +1,6 @@
 import hljs from 'highlight.js/lib/core';
 import cpp from 'highlight.js/lib/languages/cpp';
+import java from 'highlight.js/lib/languages/java';
 import python from 'highlight.js/lib/languages/python';
 import type { LearnLessonProblem } from '../../types';
 
@@ -19,8 +20,9 @@ import type { LearnLessonProblem } from '../../types';
 
 hljs.registerLanguage('cpp', cpp);
 hljs.registerLanguage('python', python);
+hljs.registerLanguage('java', java);
 
-const LANGUAGE_LABELS: Record<string, string> = { cpp: 'C++', 'c++': 'C++', python: 'Python', py: 'Python' };
+const LANGUAGE_LABELS: Record<string, string> = { cpp: 'C++', 'c++': 'C++', python: 'Python', py: 'Python', java: 'Java' };
 const ROLE_LABELS: Record<LearnLessonProblem['role'], string> = { example: 'Example', practice: 'Practice', challenge: 'Challenge' };
 const STATUS_LABELS: Record<NonNullable<LearnLessonProblem['status']>, string> = {
   solved: 'Solved', attempted: 'Attempted', not_tried: 'Not tried',
