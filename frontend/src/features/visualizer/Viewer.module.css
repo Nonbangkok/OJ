@@ -78,6 +78,11 @@
   background: var(--background-primary);
 }
 
+.canvas > * {
+  width: 100%;
+  min-width: 0;
+}
+
 .panel {
   min-width: 0;
 }
@@ -168,5 +173,14 @@
 
   .canvas {
     min-height: 12rem;
+  }
+
+  /* Title and track wrap onto their own lines; the separators would dangle. */
+  .dot {
+    display: none;
+  }
+
+  .titleRow {
+    gap: 4px 12px;
   }
 }

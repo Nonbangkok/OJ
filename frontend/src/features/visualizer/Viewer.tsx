@@ -18,6 +18,9 @@ interface InputState {
   options: Options;
 }
 
+/** Phones start with Code and Variables folded so the canvas, narration and player come first. */
+const startsFolded = () => typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px)').matches;
+
 const withDefaults = (module: AnyAlgorithmModule, options?: Options): Options => ({
   ...Object.fromEntries(module.options.map((o) => [o.key, o.defaultValue])),
   ...options,
@@ -66,6 +69,7 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
   const [editing, setEditing] = useState(false);
   const codeTitleId = useId();
   const varsTitleId = useId();
+  const [panelsOpen] = useState(() => !startsFolded());
 
   const steps = useMemo(() => {
     const result = module.parse(input.text, input.options);
@@ -90,11 +94,11 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
         <div className={styles.canvas} aria-label="Visualization" role="region">
           {step ? <Renderer view={step.view} /> : <InlineError message="This input could not be traced." />}
         </div>
-        <details className={`${styles.panel} ${styles.code}`} open>
+        <details className={`${styles.panel} ${styles.code}`} open={panelsOpen}>
           <summary id={codeTitleId} className={styles.panelTitle}>Code</summary>
           <CodePanel code={code} lines={step?.line ?? []} labelledBy={codeTitleId} />
         </details>
-        <details className={`${styles.panel} ${styles.vars}`} open>
+        <details className={`${styles.panel} ${styles.vars}`} open={panelsOpen}>
           <summary id={varsTitleId} className={styles.panelTitle}>Variables</summary>
           <VariablesPanel vars={step?.vars ?? {}} labelledBy={varsTitleId} />
         </details>

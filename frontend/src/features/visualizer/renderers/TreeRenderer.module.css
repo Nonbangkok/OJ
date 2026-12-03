@@ -1,5 +1,6 @@
 .root {
   padding: 0.75rem 0.5rem;
+  overflow-x: auto;
 }
 
 .svg {
@@ -100,5 +101,12 @@
   .cell rect,
   .tmpBox rect {
     transition: stroke 0.2s ease, stroke-width 0.2s ease;
+  }
+}
+
+/* A phone cannot fit the 800-unit drawing legibly; let it scroll sideways inside the canvas. */
+@media (max-width: 767px) {
+  .svg {
+    min-width: 40rem;
   }
 }
