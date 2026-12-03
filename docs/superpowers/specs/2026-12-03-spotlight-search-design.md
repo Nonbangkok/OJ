@@ -162,7 +162,7 @@ Limits go in a new `SEARCH_INDEX` block in `backend/constants/index.ts`:
 - `MAX_CONTESTS`: 500;
 - `RECENT_SUBMISSIONS`: 5.
 
-Past a cap, the newest rows are kept. The caps are a safety net, not a feature.
+Past a cap, rows are cut in a stable order: problems by id (they have no creation time), lessons by track/module/lesson position, contests newest first. The caps are a safety net, not a feature.
 
 Respond with `Cache-Control: private, no-store`. The data is per user and changes
 with every verdict. Build the response with a handful of queries in parallel
