@@ -1,0 +1,168 @@
+.code {
+  font-family: var(--font-family-mono);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  background: var(--background-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 8px 0;
+  overflow: auto;
+  max-height: 100%;
+}
+
+.codeLine {
+  display: flex;
+  gap: 12px;
+  padding: 0 12px 0 0;
+  border-left: 3px solid transparent;
+}
+
+.codeLineActive {
+  background: var(--tint-neutral-bg);
+  border-left-color: var(--viz-current);
+}
+
+.codeNo {
+  flex: none;
+  width: 2.5em;
+  text-align: right;
+  color: var(--text-faint);
+  user-select: none;
+}
+
+.codeText {
+  white-space: pre;
+  background: transparent;
+  padding: 0;
+}
+
+.vars {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  font-family: var(--font-family-mono);
+  font-size: 0.8125rem;
+}
+
+.varRow {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.varName {
+  color: var(--text-muted);
+  min-width: 5em;
+}
+
+.varValue {
+  margin: 0;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.narration {
+  border: 1px solid var(--border-color);
+  background: var(--background-secondary);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.narrationStep {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.narrationText {
+  margin: 4px 0 0;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.transport {
+  display: flex;
+  gap: 4px;
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--background-primary);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+.iconBtn:hover {
+  background: var(--background-tertiary);
+}
+
+.iconBtn:focus-visible,
+.scrubber:focus-visible {
+  outline: 2px solid var(--action-focus-ring);
+  outline-offset: 2px;
+}
+
+.playBtn {
+  background: var(--action-primary-background);
+  color: var(--action-primary-foreground);
+  border-color: var(--action-primary-background);
+}
+
+.playBtn:hover {
+  background: var(--action-primary-hover-background);
+}
+
+.scrubber {
+  flex: 1 1 160px;
+  min-width: 120px;
+  accent-color: var(--accent-primary);
+}
+
+.dialogBody {
+  display: grid;
+  gap: 12px;
+}
+
+.format {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  white-space: pre-line;
+}
+
+.optionRow {
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.inputArea {
+  font-family: var(--font-family-mono);
+  min-height: 12rem;
+  resize: vertical;
+}
+
+.errors {
+  margin: 0;
+  padding: 8px 12px 8px 28px;
+  border: 1px solid var(--tint-danger-border);
+  background: var(--tint-danger-bg);
+  color: var(--tint-danger-fg);
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
