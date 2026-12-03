@@ -4,6 +4,7 @@ import AppShell from '../../components/shell/AppShell';
 import ContestShell from '../../components/shell/ContestShell';
 import { InlineError } from '../../components/ui';
 import LoadingPage from '../../components/shared/LoadingPage';
+import { useRecordRecent } from '../spotlight/useRecordRecent';
 import contestService from '../../services/contestService';
 import type { Contest } from '../../types';
 import { ContestContext, inContestShell } from './ContestContext';
@@ -76,6 +77,8 @@ export default function ContestLayout() {
     const timer = window.setInterval(reload, SERVER_CHECK_MS);
     return () => window.clearInterval(timer);
   }, [steady, reload]);
+
+  useRecordRecent(contest ? { kind: 'contest', id: String(contest.id), title: contest.title } : null);
 
   const value = useMemo(() => ({ contest, error, reload }), [contest, error, reload]);
 

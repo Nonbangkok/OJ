@@ -5,6 +5,7 @@ import problemService from '../../services/problemService';
 import submissionService from '../../services/submissionService';
 import { subscribeSubmissions } from '../../services/realtimeService';
 
+jest.mock('../../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, username: 'n', role: 'user', hasAvatar: false } }) }));
 jest.mock('../../services/problemService');
 jest.mock('../../services/submissionService');
 jest.mock('../../services/realtimeService', () => ({
