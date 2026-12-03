@@ -60,6 +60,15 @@ describe('PlayerBar', () => {
     expect(player.toggle).toHaveBeenCalled();
   });
 
+  it('marks only the transport controls and the scrubber for the Space shortcut', () => {
+    render(<PlayerBar player={makePlayer()} total={10} />);
+    for (const name of ['First', 'Previous', 'Play', 'Next', 'Last']) {
+      expect(screen.getByRole('button', { name }).closest('[data-viz-transport]')).not.toBeNull();
+    }
+    expect(screen.getByLabelText('Step').closest('[data-viz-transport]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: '2×' }).closest('[data-viz-transport]')).toBeNull();
+  });
+
   it('flips Play to Pause while playing, scrubs and sets speed', () => {
     const player = makePlayer({ playing: true });
     render(<PlayerBar player={player} total={10} />);

@@ -25,15 +25,22 @@ const withDefaults = (module: AnyAlgorithmModule, options?: Options): Options =>
 
 /**
  * Shortcuts never fire while the user types, works a dialog or menu, or presses a modifier.
- * Space toggles play even on a focused button; the handler's preventDefault stops that button's own activation.
+ * Space toggles play only from the page itself or a PlayerBar transport control (marked
+ * `data-viz-transport`; preventDefault then stops that control's own activation). On any other
+ * control Space keeps its native meaning.
  */
 function shouldIgnoreKey(event: KeyboardEvent): boolean {
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return true;
   const target = event.target;
   if (!(target instanceof Element)) return false;
-  if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return true;
   if ((target as HTMLElement).isContentEditable || target.closest('[contenteditable]:not([contenteditable="false"])')) return true;
-  return target.closest('[role="dialog"], [role="menu"]') !== null;
+  if (target.closest('[role="dialog"], [role="menu"]')) return true;
+  if (event.key === ' ') {
+    const onPage = target === document.body || target === document.documentElement;
+    return !onPage && target.closest('[data-viz-transport]') === null;
+  }
+  // Arrows/Home/End in a field (the scrubber included) keep their native behaviour.
+  return /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
 }
 
 function usePlayerKeys(player: Player) {

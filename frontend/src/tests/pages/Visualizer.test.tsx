@@ -193,6 +193,26 @@ describe('VisualizerPage', () => {
     expect(screen.getByText('Step 1/8')).toBeInTheDocument();
   });
 
+  it('toggles play with Space on the scrubber', async () => {
+    await openViewer();
+    jest.useFakeTimers();
+    expect(fireEvent.keyDown(screen.getByRole('slider', { name: 'Step' }), { key: ' ' })).toBe(false);
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+  });
+
+  it('leaves Space to other controls: Edit input opens the dialog and play does not toggle', async () => {
+    await openViewer();
+    const edit = screen.getByRole('button', { name: 'Edit input' });
+    edit.focus();
+    expect(fireEvent.keyDown(edit, { key: ' ' })).toBe(true);
+    // jsdom does not synthesize the native Space activation; the browser would click on keyup.
+    fireEvent.keyUp(edit, { key: ' ' });
+    fireEvent.click(edit);
+    expect(await screen.findByRole('textbox', { name: 'Input' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Play', hidden: true })).toBeInTheDocument();
+    expect(screen.getByText('Step 1/8')).toBeInTheDocument();
+  });
+
   it('names the code and variables panels once, by their section titles', async () => {
     await openViewer();
     const code = screen.getByRole('region', { name: 'Code' });

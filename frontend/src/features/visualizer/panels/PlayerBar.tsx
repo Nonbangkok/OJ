@@ -10,7 +10,8 @@ export function PlayerBar({ player, total }: { player: Player; total: number }) 
   const lastIndex = Math.max(total - 1, 0);
   return (
     <div className={styles.player}>
-      <div className={styles.transport}>
+      {/* data-viz-transport: Space on these controls toggles play (Viewer's shortcut handler). */}
+      <div className={styles.transport} data-viz-transport="">
         <button type="button" className={styles.iconBtn} aria-label="First" onClick={player.first}><SkipBack aria-hidden="true" /></button>
         <button type="button" className={styles.iconBtn} aria-label="Previous" onClick={player.prev}><CaretLeft aria-hidden="true" /></button>
         <button
@@ -27,6 +28,7 @@ export function PlayerBar({ player, total }: { player: Player; total: number }) 
       <input
         type="range"
         className={styles.scrubber}
+        data-viz-transport=""
         aria-label="Step"
         min={0}
         max={lastIndex}
