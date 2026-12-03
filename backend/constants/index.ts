@@ -947,3 +947,11 @@ export const HEADER_PROBLEM_LIMITS = {
     MAX_FILE_BYTES: 1024 * 1024, // 1 MiB per file
     MAX_FILES_PER_ROLE: 20,
 } as const;
+
+/** Caps for the Spotlight palette's one-shot index (`GET /search/index`). */
+export const SEARCH_INDEX = {
+    MAX_PROBLEMS: 5000,
+    MAX_LESSONS: 1000,
+    MAX_CONTESTS: 500,
+    RECENT_SUBMISSIONS: 5,
+} as const;

@@ -19,6 +19,8 @@ import {
   SubmitRequestBody,
   SubmitSuccessResponse,
 } from '../types/api';
+import { getSearchIndex } from '../services/searchIndexService';
+import type { SearchIndex } from '../types/service';
 import { asyncHandler, AppError } from '../middleware/errorHandler';
 import { validateRequest } from '../middleware/validation';
 import { getGlobalRanking, type RankingWindow } from '../services/rankingService';
@@ -26,6 +28,7 @@ import { submitLimiter } from '../middleware/rateLimit';
 import { enqueueTrackedJudgeTask } from '../services/judgeQueue';
 import {
   idParamSchema,
+  searchIndexQuerySchema,
   searchQuerySchema,
   submissionDetailQuerySchema,
   submissionsQuerySchema,
@@ -102,6 +105,20 @@ router.get(
       isStaffOrAdmin,
     );
     res.json(submissions);
+  }),
+);
+
+router.get(
+  '/search/index',
+  requirePublicAccess,
+  validateRequest({ query: searchIndexQuerySchema }),
+  asyncHandler(async (req: Request, res: Response<SearchIndex>) => {
+    const role = req.user?.role;
+    res.set('Cache-Control', 'private, no-store');
+    res.json(await getSearchIndex({
+      userId: req.user?.id ?? null,
+      isStaff: role === USER_ROLES.ADMIN || role === USER_ROLES.STAFF,
+    }));
   }),
 );
 

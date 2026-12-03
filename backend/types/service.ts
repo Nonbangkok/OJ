@@ -225,6 +225,18 @@ export interface HomeContinue extends HomeProblemRef {
   caseStatuses: string[];
 }
 
+export interface SearchIndexProblem { id: string; title: string; difficulty: number | null; type: 'standard' | 'header'; status: 'solved' | 'attempted' | null; hidden?: true }
+export interface SearchIndexLesson { slug: string; title: string; trackSlug: string; trackTitle: string; completed: boolean; hidden?: true }
+export interface SearchIndexContest { id: number; title: string; status: string; startTime: string; endTime: string; hidden?: true }
+export interface SearchIndexSubmission { id: number; problemId: string; problemTitle: string; status: string; score: number | null; submittedAt: string }
+/** The Spotlight palette's whole searchable corpus, fetched once per session. */
+export interface SearchIndex {
+  problems: SearchIndexProblem[];
+  lessons: SearchIndexLesson[];
+  contests: SearchIndexContest[];
+  recent: { continue: HomeContinue | null; submissions: SearchIndexSubmission[] } | null;
+}
+
 /** B1: the viewer's progress through one collection (visible standalone problems only). */
 export interface CollectionProgress {
   id: number;
