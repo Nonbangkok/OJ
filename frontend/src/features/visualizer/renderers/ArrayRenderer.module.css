@@ -85,3 +85,10 @@
 .p_lo {
   color: var(--viz-visited);
 }
+
+.notFound {
+  margin-top: 0.5rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--viz-result);
+}

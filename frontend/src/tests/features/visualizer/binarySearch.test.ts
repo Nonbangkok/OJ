@@ -4,7 +4,8 @@ import { mulberry32 } from '../../../features/visualizer/rng';
 import { VISUALIZER } from '../../../config/constants';
 
 const opts = (mode: string): Options => ({ mode });
-const codeLines = binarySearch.code.split('\n').length;
+const codeLines_ = binarySearch.code.split('\n');
+const codeLines = codeLines_.length;
 
 const lowerBound = (a: number[], x: number) => a.findIndex((v) => v >= x) === -1 ? a.length : a.findIndex((v) => v >= x);
 const upperBound = (a: number[], x: number) => a.findIndex((v) => v > x) === -1 ? a.length : a.findIndex((v) => v > x);
@@ -61,6 +62,9 @@ describe('binary search module', () => {
         expect(steps.length).toBeLessThan(VISUALIZER.MAX_STEPS);
         for (const s of steps) {
           expect(s.line.length).toBeGreaterThan(0);
+          const text = s.line.map((l) => codeLines_[l - 1]).join('\n');
+          if (s.narration.endsWith('lo = mid + 1')) expect(text).toContain('lo = mid + 1');
+          if (s.narration.endsWith('hi = mid')) expect(text).toContain('hi = mid');
           for (const l of s.line) {
             expect(l).toBeGreaterThanOrEqual(1);
             expect(l).toBeLessThanOrEqual(codeLines);

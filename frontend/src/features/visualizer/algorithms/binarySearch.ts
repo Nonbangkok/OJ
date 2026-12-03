@@ -149,6 +149,7 @@ function trace(input: BinarySearchInput): Step<ArrayView>[] {
   const upper = mode === 'upper_bound';
   const f = upper ? L.ub : L.lb;
   const cmp = upper ? '<=' : '<';
+  const opp = upper ? '>' : '>=';
   const steps: Step<ArrayView>[] = [];
   let lo = 0;
   let hi = n;
@@ -182,7 +183,7 @@ function trace(input: BinarySearchInput): Step<ArrayView>[] {
       push([f.lo], `mid = ${mid}, a[${mid}] = ${a[mid]} ${cmp} x = ${x} จึงขยับ lo = mid + 1`, view(null, [mid]));
     } else {
       hi = mid;
-      push([f.hi], `mid = ${mid}, a[${mid}] = ${a[mid]} ไม่ ${cmp} x = ${x} จึงขยับ hi = mid`, view(null, [mid]));
+      push([f.lo, f.hi], `mid = ${mid}, a[${mid}] = ${a[mid]} ${opp} x = ${x} จึงขยับ hi = mid`, view(null, [mid]));
     }
   }
   mid = null;

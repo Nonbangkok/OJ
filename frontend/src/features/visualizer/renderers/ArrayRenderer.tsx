@@ -12,7 +12,7 @@ export interface ArrayView {
 export default function ArrayRenderer({ view }: { view: ArrayView }) {
   const { values, pointers, range, highlight, result } = view;
   const n = values.length;
-  const hasGhost = pointers.some((p) => p.index >= n);
+  const hasGhost = pointers.some((p) => p.index >= n) || result === n;
   const slots = hasGhost ? n + 1 : n;
 
   return (
@@ -27,7 +27,7 @@ export default function ArrayRenderer({ view }: { view: ArrayView }) {
             ghost ? styles.ghost : '',
             !ghost && range !== null && !inRange ? styles.out : '',
             !ghost && highlight.includes(i) ? styles.highlight : '',
-            !ghost && result === i ? styles.result : '',
+            result === i ? styles.result : '',
           ]
             .filter(Boolean)
             .join(' ');
@@ -48,6 +48,11 @@ export default function ArrayRenderer({ view }: { view: ArrayView }) {
           );
         })}
       </div>
+      {result === -1 && (
+        <div className={styles.notFound} data-testid="not-found">
+          not found
+        </div>
+      )}
     </div>
   );
 }
