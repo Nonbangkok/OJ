@@ -84,3 +84,10 @@ export const ADMIN_PROBLEMS_PAGE = {
 export const ADMIN_USERS = {
   BATCH_MAX_COUNT: 100,
 } as const;
+
+/** Spotlight (⌘K) palette: index freshness, recent-list cap, people-search debounce. */
+export const SPOTLIGHT = {
+  INDEX_STALE_MS: 60_000,
+  RECENT_MAX: 8,
+  PEOPLE_DEBOUNCE_MS: 200,
+} as const;
