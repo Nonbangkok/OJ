@@ -91,4 +91,25 @@ describe('TreeRenderer', () => {
     const root = screen.getAllByTestId('heap-node')[0].querySelector('circle') as Element;
     expect(n(tmp, 'x') + n(tmp, 'width')).toBeLessThan(n(root, 'cx') - n(root, 'r'));
   });
+
+  it('fits 31 values of -999 inside their array cells and tree nodes', () => {
+    const slots = Array<number>(31).fill(-999);
+    const { container } = render(<TreeRenderer view={view({ slots, size: 31, gap: null, tmp: null, compare: null })} />);
+    const num = (el: Element, a: string) => Number(el.getAttribute(a));
+    const width = (t: Element) => {
+      const len = t.getAttribute('textLength');
+      return len ? Number(len) : 0.6 * num(t, 'font-size') * (t.textContent ?? '').length;
+    };
+    for (const cell of screen.getAllByTestId('heap-cell')) {
+      const rect = cell.querySelector('rect') as Element;
+      const text = cell.querySelector('text') as Element;
+      expect(text.textContent).toBe('-999');
+      expect(width(text)).toBeLessThanOrEqual(num(rect, 'width'));
+    }
+    for (const node of screen.getAllByTestId('heap-node')) {
+      const circle = node.querySelector('circle') as Element;
+      expect(width(node.querySelector('text') as Element)).toBeLessThanOrEqual(2 * num(circle, 'r'));
+    }
+    expect(container.querySelectorAll('svg').length).toBe(1);
+  });
 });

@@ -28,9 +28,14 @@
   stroke-width: 2;
 }
 
-.nodeValue,
-.cellValue {
+.nodeValue {
   font-weight: 700;
+  fill: var(--text-primary);
+}
+
+/* Array cells are narrow at 31 slots, so their values are regular weight. */
+.cellValue {
+  font-weight: 500;
   fill: var(--text-primary);
 }
 

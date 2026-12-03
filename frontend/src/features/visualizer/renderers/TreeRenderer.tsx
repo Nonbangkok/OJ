@@ -20,7 +20,9 @@ const R = 18;
 const LEVEL_GAP = 58;
 const TOP = 40;
 const NODE_FONT = 12;
-const CELL_FONT = 11;
+const CELL_FONT = 10;
+/** Average glyph width as a fraction of the font size, for fitting values into cells. */
+const GLYPH = 0.6;
 const INDEX_FONT = 10;
 const MAX_CELL = 48;
 const CELL_H = 26;
@@ -112,6 +114,9 @@ export default function TreeRenderer({ view }: { view: HeapView }) {
         {slots.map((v, i) => {
           const state = stateOf(i);
           const x = rowX + i * cellW;
+          const text = i < size ? String(v ?? '') : '';
+          // Squeeze only when the value would not fit; the squeeze is bounded by the cell, never a smaller font.
+          const squeeze = text.length * CELL_FONT * GLYPH > cellW - 2 - 2;
           return (
             <g
               key={`c${i}`}
@@ -121,8 +126,8 @@ export default function TreeRenderer({ view }: { view: HeapView }) {
               data-index={i}
             >
               <rect x={x + 1} y={arrayTop} width={cellW - 2} height={CELL_H} rx={3} />
-              <text x={x + cellW / 2} y={arrayTop + CELL_H / 2} className={styles.cellValue} fontSize={CELL_FONT} textAnchor="middle" dominantBaseline="central">
-                {i < size ? (v ?? '') : ''}
+              <text x={x + cellW / 2} y={arrayTop + CELL_H / 2} className={styles.cellValue} fontSize={CELL_FONT} textAnchor="middle" dominantBaseline="central" textLength={squeeze ? cellW - 6 : undefined} lengthAdjust={squeeze ? 'spacingAndGlyphs' : undefined}>
+                {text}
               </text>
               <text x={x + cellW / 2} y={arrayTop + CELL_H + INDEX_FONT + 3} className={styles.cellIndex} fontSize={INDEX_FONT} textAnchor="middle">
                 {i}

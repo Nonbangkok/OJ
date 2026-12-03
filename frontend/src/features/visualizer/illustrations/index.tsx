@@ -261,7 +261,7 @@ export function BinaryHeapIllustration() {
       ))}
       <rect x="4" y="6" width="34" height="26" rx="4" fill="var(--background-primary)" stroke="var(--viz-current)" strokeWidth="2.5" />
       <text x="21" y="14" textAnchor="middle" dominantBaseline="central" fontSize="8" fontWeight="600" style={{ fill: 'var(--text-muted)' }}>tmp</text>
-      <text x="21" y="25" textAnchor="middle" dominantBaseline="central" fontSize="10" fontWeight="700" style={{ fill: 'var(--viz-current)' }}>8</text>
+      <text x="21" y="25" textAnchor="middle" dominantBaseline="central" fontSize="10" fontWeight="700" style={{ fill: 'var(--viz-current)' }}>4</text>
       {values.map((v, i) => (
         <g key={`c${i}`}>
           <rect
