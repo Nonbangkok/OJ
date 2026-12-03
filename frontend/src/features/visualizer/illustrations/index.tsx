@@ -139,3 +139,78 @@ export function KnapsackIllustration() {
     </svg>
   );
 }
+
+/** A weighted graph mid-Dijkstra: a settled node, the current one, the queue frontier and an untouched node. Same tokens as GraphRenderer.module.css. */
+export function DijkstraIllustration() {
+  const R = 11;
+  type Kind = 'settled' | 'current' | 'frontier' | 'idle';
+  const nodes: { id: number; x: number; y: number; dist: string; kind: Kind }[] = [
+    { id: 1, x: 30, y: 48, dist: '0', kind: 'settled' },
+    { id: 2, x: 85, y: 20, dist: '3', kind: 'current' },
+    { id: 3, x: 85, y: 76, dist: '5', kind: 'frontier' },
+    { id: 4, x: 145, y: 48, dist: '6', kind: 'frontier' },
+    { id: 5, x: 180, y: 84, dist: '\u221e', kind: 'idle' },
+  ];
+  const edges: [number, number, number, 'tree' | 'active' | 'idle'][] = [
+    [1, 2, 3, 'tree'],
+    [1, 3, 5, 'idle'],
+    [2, 4, 3, 'active'],
+    [2, 3, 4, 'idle'],
+    [3, 4, 2, 'idle'],
+    [4, 5, 6, 'idle'],
+  ];
+  const at = (id: number) => nodes.find((nd) => nd.id === id) as (typeof nodes)[number];
+  const edgeColor = { tree: 'var(--viz-visited)', active: 'var(--viz-read)', idle: 'var(--viz-muted)' };
+  const nodeColor: Record<Kind, string> = {
+    settled: 'var(--viz-visited)',
+    current: 'var(--viz-current)',
+    frontier: 'var(--viz-frontier)',
+    idle: 'var(--viz-muted)',
+  };
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {edges.map(([a, b, w, kind]) => {
+        const p = at(a);
+        const q = at(b);
+        return (
+          <g key={`${a}-${b}`} style={{ color: edgeColor[kind] }}>
+            <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="currentColor" strokeWidth={kind === 'idle' ? 1.5 : 3} />
+            <text
+              x={(p.x + q.x) / 2}
+              y={(p.y + q.y) / 2}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize="9"
+              fontWeight="600"
+              stroke="var(--background-primary)"
+              strokeWidth="3"
+              paintOrder="stroke"
+              fill="currentColor"
+            >
+              {w}
+            </text>
+          </g>
+        );
+      })}
+      {nodes.map((nd) => (
+        <g key={nd.id} style={{ color: nodeColor[nd.kind] }}>
+          <circle
+            cx={nd.x}
+            cy={nd.y}
+            r={R}
+            fill="var(--background-primary)"
+            stroke="currentColor"
+            strokeWidth={nd.kind === 'current' ? 3.5 : nd.kind === 'idle' ? 1.5 : 2.5}
+            strokeDasharray={nd.kind === 'frontier' ? '3 2' : undefined}
+          />
+          <text x={nd.x} y={nd.y} textAnchor="middle" dominantBaseline="central" fontSize="10" fontWeight="700" style={{ fill: 'var(--text-primary)' }}>
+            {nd.id}
+          </text>
+          <text x={nd.x} y={nd.y + R + 9} textAnchor="middle" fontSize="9" fontWeight="600" fill="currentColor">
+            {nd.dist}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}

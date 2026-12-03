@@ -1,4 +1,4 @@
-import { BfsGridIllustration, BinarySearchIllustration, KnapsackIllustration } from './illustrations';
+import { BfsGridIllustration, BinarySearchIllustration, DijkstraIllustration, KnapsackIllustration } from './illustrations';
 import type { VisualizerEntry } from './types';
 
 export const VISUALIZER_PATH = '/visualizer';
@@ -59,6 +59,24 @@ export const VISUALIZERS: VisualizerEntry[] = [
     complexity: 'O(n·W)',
     Illustration: KnapsackIllustration,
     load: () => import('./algorithms/knapsack'),
+  },
+  {
+    slug: 'dijkstra',
+    name: "Dijkstra's shortest path",
+    nameTh: 'ไดค์สตรา',
+    tags: ['shortest path', 'dijkstra', 'กราฟ', 'ระยะทาง'],
+    track: 'intermediate',
+    lessonSlug: 'shortest-paths',
+    summaryTh: 'หาระยะสั้นที่สุดจากจุดเริ่มไปทุกจุดในกราฟที่เส้นมีน้ำหนัก โดยหยิบจุดที่ระยะน้อยสุดจากคิวมาผ่อนคลายเส้นออกไปทีละจุด',
+    howItWorksTh:
+      'เก็บ dist ของทุกจุดเป็น ∞ ยกเว้นจุดเริ่มที่เป็น 0 แล้วใส่ (ระยะ, จุด) ลงคิว pq ที่ตัวน้อยสุดอยู่บนสุด '
+      + 'วนหยิบตัวบนสุด (d, u) ออกมา ถ้า d มากกว่า dist[u] แปลว่าเป็นของหมดอายุ (เคยเจอทางที่สั้นกว่าแล้ว) ให้ข้ามไป '
+      + 'ถ้าไม่ใช่ ระยะของ u ก็สุดทางแล้ว ไล่ดูทุกเส้น u -> v น้ำหนัก w ถ้า dist[u] + w < dist[v] ให้ผ่อนคลาย (relax) '
+      + 'คือตั้ง dist[v] ใหม่ จดว่ามาจาก u ใน parent[v] แล้วใส่ (dist[v], v) ลงคิว ทำจนคิวว่าง '
+      + 'ทุกจุดที่ไปถึงได้จะมี dist เป็นระยะสั้นที่สุด ส่วนจุดที่ไปไม่ถึงยังเป็น ∞ วิธีนี้ใช้ไม่ได้ถ้ามีเส้นน้ำหนักติดลบ',
+    complexity: 'O((n + m) log m)',
+    Illustration: DijkstraIllustration,
+    load: () => import('./algorithms/dijkstra'),
   },
 ];
 
