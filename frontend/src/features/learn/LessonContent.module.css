@@ -129,13 +129,21 @@
 .content :global(pre),
 .content :global(code) { font-variant-ligatures: none; }
 
-.content :global([data-lesson='tab-list']) {
+.content :global([data-lesson='tab-toolbar']) {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 8px;
   padding: 0 8px;
   border-bottom: 1px solid var(--editor-border);
   background: var(--editor-surface);
+}
+
+.content :global([data-lesson='tab-list']) {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
 }
 
 .content :global([role='tab']) {
@@ -241,19 +249,39 @@
 }
 
 .content :global([data-lesson='problem'] [data-part='mark']) {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
   width: 14px;
   height: 14px;
   border: 1.5px solid var(--border-strong);
   border-radius: 50%;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
 }
 
+/* Solved = filled circle with a check, attempted = ring with a cross: shape as well as colour. */
 .content :global([data-lesson='problem'][data-state='solved'] [data-part='mark']) {
   border-color: var(--status-success);
   background: var(--status-success);
+  color: var(--background-primary);
 }
 
-.content :global([data-lesson='problem'][data-state='attempted'] [data-part='mark']) { border-color: var(--status-danger); }
+.content :global([data-lesson='problem'][data-state='attempted'] [data-part='mark']) {
+  border-color: var(--status-danger);
+  color: var(--status-danger);
+}
+
+.content :global([data-lesson='problem'] [data-part='status']) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 .content :global([data-part='text']) { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .content :global([data-part='eyebrow']) { font-size: 12px; color: var(--text-muted); }
@@ -287,4 +315,13 @@
   .content :global([data-part='difficulty']),
   .content :global([data-part='score']) { display: none; }
   .content :global([data-part='note']) { flex-basis: 100%; padding-left: 26px; }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

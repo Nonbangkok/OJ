@@ -9,7 +9,8 @@ import type { LearnLessonProblem } from '../../types';
  * page renders. Pure: it parses, rewrites and serializes, so the page can render
  * it with one innerHTML and handle the interactive bits by event delegation.
  *
- * - `[data-lesson="code-tabs"]` → a tab list (one tab per fenced block) + panels.
+ * - `[data-lesson="code-tabs"]` → a toolbar (tab list with one tab per fenced block,
+ *   then the Copy button) + panels.
  * - every `pre > code.language-*` → highlight.js markup (escaped by highlight.js).
  * - `[data-lesson="problem"]` → a problem card built from the lesson's problem list,
  *   or "Problem unavailable" when the viewer may not see it.
@@ -26,6 +27,10 @@ const LANGUAGE_LABELS: Record<string, string> = { cpp: 'C++', 'c++': 'C++', pyth
 const ROLE_LABELS: Record<LearnLessonProblem['role'], string> = { example: 'Example', practice: 'Practice', challenge: 'Challenge' };
 const STATUS_LABELS: Record<NonNullable<LearnLessonProblem['status']>, string> = {
   solved: 'Solved', attempted: 'Attempted', not_tried: 'Not tried',
+};
+/** Shape inside the card's status mark, so status never rests on colour alone (WCAG 1.4.1). */
+const STATUS_GLYPHS: Record<NonNullable<LearnLessonProblem['status']>, string> = {
+  solved: '✓', attempted: '✕', not_tried: '',
 };
 
 export const problemPath = (id: string): string => `/problems/${encodeURIComponent(id)}`;
@@ -56,10 +61,12 @@ function buildTabs(doc: Document, container: Element): void {
   const blocks = [...container.children].filter((child) => child.tagName === 'PRE' && child.querySelector('code'));
   if (blocks.length === 0) return;
   tabsCounter += 1;
-  const base = `lesson-tabs-${tabsCounter}`;
+  // '_' keeps these apart from section ids, which the backend derives from heading text without it.
+  const base = `lesson_tabs_${tabsCounter}`;
 
   const bar = doc.createElement('div');
   bar.setAttribute('role', 'tablist');
+  bar.setAttribute('aria-label', 'Code language');
   bar.setAttribute('data-lesson', 'tab-list');
   const panels = blocks.map((pre, index) => {
     const code = pre.querySelector('code');
@@ -67,8 +74,8 @@ function buildTabs(doc: Document, container: Element): void {
     const tab = doc.createElement('button');
     tab.setAttribute('type', 'button');
     tab.setAttribute('role', 'tab');
-    tab.setAttribute('id', `${base}-tab-${index}`);
-    tab.setAttribute('aria-controls', `${base}-panel-${index}`);
+    tab.setAttribute('id', `${base}_tab_${index}`);
+    tab.setAttribute('aria-controls', `${base}_panel_${index}`);
     tab.setAttribute('aria-selected', index === 0 ? 'true' : 'false');
     tab.setAttribute('tabindex', index === 0 ? '0' : '-1');
     tab.setAttribute('data-tab-index', String(index));
@@ -77,33 +84,36 @@ function buildTabs(doc: Document, container: Element): void {
 
     const panel = doc.createElement('div');
     panel.setAttribute('role', 'tabpanel');
-    panel.setAttribute('id', `${base}-panel-${index}`);
-    panel.setAttribute('aria-labelledby', `${base}-tab-${index}`);
+    panel.setAttribute('id', `${base}_panel_${index}`);
+    panel.setAttribute('aria-labelledby', `${base}_tab_${index}`);
     panel.setAttribute('data-tab-panel', String(index));
     if (index !== 0) panel.setAttribute('hidden', '');
     panel.append(pre);
     return panel;
   });
 
+  // A tablist may only own tabs, so Copy sits next to it in a toolbar, not inside it.
+  const toolbar = doc.createElement('div');
+  toolbar.setAttribute('data-lesson', 'tab-toolbar');
+  toolbar.append(bar, copyButton(doc));
+
+  container.replaceChildren(toolbar, ...panels);
+}
+
+function copyButton(doc: Document): HTMLButtonElement {
   const copy = doc.createElement('button');
   copy.setAttribute('type', 'button');
   copy.setAttribute('data-lesson', 'copy');
   copy.textContent = 'Copy';
-  bar.append(copy);
-
-  container.replaceChildren(bar, ...panels);
+  return copy;
 }
 
 function wrapStandaloneCode(doc: Document, pre: Element): void {
   if (pre.closest('[data-lesson="code-tabs"]')) return;
   const frame = doc.createElement('div');
   frame.setAttribute('data-lesson', 'code');
-  const copy = doc.createElement('button');
-  copy.setAttribute('type', 'button');
-  copy.setAttribute('data-lesson', 'copy');
-  copy.textContent = 'Copy';
   pre.replaceWith(frame);
-  frame.append(copy, pre);
+  frame.append(copyButton(doc), pre);
 }
 
 function span(doc: Document, attribute: string, text: string): HTMLSpanElement {
@@ -124,9 +134,9 @@ function buildProblemCard(doc: Document, slot: Element, problem: LearnLessonProb
   }
   const status = problem.status ?? 'none';
   slot.setAttribute('data-state', status);
-  const mark = span(doc, 'mark', '');
-  mark.setAttribute('aria-label', problem.status ? STATUS_LABELS[problem.status] : '');
-  if (!problem.status) mark.setAttribute('aria-hidden', 'true');
+  // The mark is decoration (colour + shape); its meaning is the visually hidden status text below.
+  const mark = span(doc, 'mark', problem.status ? STATUS_GLYPHS[problem.status] : '');
+  mark.setAttribute('aria-hidden', 'true');
   slot.append(mark);
 
   const text = doc.createElement('span');
@@ -135,6 +145,7 @@ function buildProblemCard(doc: Document, slot: Element, problem: LearnLessonProb
   const line = doc.createElement('span');
   line.setAttribute('data-part', 'line');
   line.append(span(doc, 'id', problem.id), span(doc, 'title', problem.title ?? problem.id));
+  if (problem.status) line.append(span(doc, 'status', `(${STATUS_LABELS[problem.status]})`));
   text.append(line);
   if (!problem.available) {
     slot.setAttribute('data-staff-only', '');

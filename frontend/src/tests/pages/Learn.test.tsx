@@ -78,8 +78,10 @@ const track: LearnTrackResponse = {
 const lesson = (overrides: Partial<LearnLessonResponse['lesson']> = {}): LearnLessonResponse => ({
   lesson: {
     slug: 'prefix-sums', title: 'Prefix Sums', summary: null, minutes: 12,
-    html: '<h2 id="section-1">ไอเดีย</h2><p>เตรียมไว้ก่อนเลย</p><div data-lesson="problem" data-problem="P0002"></div>',
-    toc: [{ id: 'section-1', text: 'ไอเดีย', level: 2 }], updatedAt: '2026-11-18T10:00:00Z', completed: false, ...overrides,
+    html: '<h2 id="ไอเดีย">ไอเดีย</h2><p>เตรียมไว้ก่อนเลย</p><div data-lesson="problem" data-problem="P0002"></div>'
+      + '<h3 id="o-n-log-n">O(N log N)</h3>',
+    toc: [{ id: 'ไอเดีย', text: 'ไอเดีย', level: 2 }, { id: 'o-n-log-n', text: 'O(N log N)', level: 3 }],
+    updatedAt: '2026-11-18T10:00:00Z', completed: false, ...overrides,
   },
   track: { slug: 'foundations', title: 'Foundations' },
   module: { slug: 'complexity', title: 'Complexity', lessonCount: 2, completedCount: 1 },
@@ -113,7 +115,7 @@ describe('LearnHome', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/learn/foundations/prefix-sums');
   });
 
-  it('shows guests the tracks with a log-in hint and no progress', async () => {
+  it('shows guests the tracks with a log-in hint, no progress, and where to start', async () => {
     mockUser = null;
     service.getTracks.mockResolvedValue({
       tracks: tracks.tracks.map((t) => ({ ...t, completedCount: null })),
@@ -123,6 +125,16 @@ describe('LearnHome', () => {
     expect(await screen.findByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login?returnTo=%2Flearn');
     expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Start here' })).toHaveTextContent('Foundations');
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/learn/foundations');
+  });
+
+  it('offers nothing to start once a learner has finished every lesson', async () => {
+    service.getTracks.mockResolvedValue({ tracks: tracks.tracks.map((t) => ({ ...t, completedCount: t.lessonCount })), continueLesson: null });
+    renderAt('/learn');
+    expect(await screen.findByText('6 / 6 lessons completed')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
   });
 
   it('offers a first track to a learner who has not started', async () => {
@@ -156,7 +168,10 @@ describe('TrackPage', () => {
     const row = screen.getByRole('link', { name: /Time Complexity/ });
     expect(row).toHaveAttribute('href', '/learn/foundations/time-complexity');
     expect(row).toHaveTextContent('(completed)');
-    expect(screen.getByRole('link', { name: /Prefix Sums/ })).toHaveTextContent('Solved 1 / 3');
+    const prefix = screen.getByRole('link', { name: /Prefix Sums/ });
+    expect(prefix).toHaveTextContent('Solved 1 / 3');
+    // Phones show the short form; the full sentence stays for screen readers.
+    expect(within(prefix).getByText('1/3 solved')).toHaveAttribute('aria-hidden', 'true');
     expect(service.getTrack).toHaveBeenCalledWith('foundations');
   });
 
@@ -245,5 +260,108 @@ describe('LessonPage', () => {
     service.getLesson.mockRejectedValue(notFound());
     renderAt('/learn/foundations/nope');
     expect(await screen.findByText('Lesson not found')).toBeInTheDocument();
+  });
+
+  it('shows the role of each problem as a chip for phones', async () => {
+    service.getLesson.mockResolvedValue(lesson());
+    renderAt('/learn/foundations/prefix-sums');
+    const row = (await screen.findByRole('link', { name: 'Range Sum' })).closest('td')!;
+    expect(row).toHaveTextContent('Example');
+  });
+
+  describe('sections', () => {
+    const scrollIntoView = jest.fn();
+    beforeAll(() => { Element.prototype.scrollIntoView = scrollIntoView; });
+    afterAll(() => { delete (Element.prototype as Partial<Element>).scrollIntoView; });
+    beforeEach(() => {
+      scrollIntoView.mockClear();
+      window.history.replaceState(null, '', '/');
+    });
+
+    it('writes the chosen section to the URL hash', async () => {
+      service.getLesson.mockResolvedValue(lesson());
+      renderAt('/learn/foundations/prefix-sums');
+      const toc = await screen.findByRole('navigation', { name: 'On this page' });
+      fireEvent.click(within(toc).getByRole('link', { name: 'O(N log N)' }));
+      expect(window.location.hash).toBe('#o-n-log-n');
+      fireEvent.click(within(toc).getByRole('link', { name: 'ไอเดีย' }));
+      expect(decodeURIComponent(window.location.hash)).toBe('#ไอเดีย');
+      expect(within(toc).getByRole('link', { name: 'ไอเดีย' })).toHaveAttribute('aria-current', 'location');
+    });
+
+    it('opens a shared link at its section once the lesson has rendered', async () => {
+      service.getLesson.mockResolvedValue(lesson());
+      renderAt(`/learn/foundations/prefix-sums#${encodeURIComponent('o-n-log-n')}`);
+      await screen.findByRole('heading', { name: 'O(N log N)' });
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+      expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('o-n-log-n'));
+    });
+
+    it('ignores a hash that names no section', async () => {
+      service.getLesson.mockResolvedValue(lesson());
+      renderAt('/learn/foundations/prefix-sums#nope');
+      await screen.findByRole('heading', { name: 'O(N log N)' });
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('on narrow screens', () => {
+    const original = window.matchMedia;
+    beforeEach(() => {
+      window.matchMedia = jest.fn().mockImplementation((query: string) => ({
+        matches: query === '(max-width: 1100px)', media: query, addEventListener: jest.fn(), removeEventListener: jest.fn(),
+      }));
+    });
+    afterEach(() => { window.matchMedia = original; });
+
+    it('collapses "On this page" into a disclosure and keeps module progress', async () => {
+      service.getLesson.mockResolvedValue(lesson());
+      renderAt('/learn/foundations/prefix-sums');
+      const summary = await screen.findByText('On this page · 2');
+      const disclosure = summary.closest('details')!;
+      expect(disclosure.open).toBe(false);
+      fireEvent.click(summary);
+      disclosure.open = true;
+      fireEvent.click(within(disclosure).getByRole('link', { name: 'O(N log N)' }));
+      expect(disclosure.open).toBe(false);
+      expect(screen.getByRole('progressbar', { name: 'Complexity progress' })).toBeInTheDocument();
+      expect(screen.getByText('1 / 2 completed')).toBeInTheDocument();
+    });
+  });
+
+  describe('nudge to complete', () => {
+    it('offers to mark the lesson complete once every example and practice problem is solved', async () => {
+      service.getLesson.mockResolvedValue(lesson());
+      service.setCompleted.mockResolvedValue({ completed: true, completedAt: '2026-11-20T00:00:00Z' });
+      renderAt('/learn/foundations/prefix-sums');
+      expect(await screen.findByText('You solved every problem here — mark this lesson complete?')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Mark complete' }));
+      expect(await screen.findByRole('button', { name: 'Mark as not completed' })).toBeInTheDocument();
+      expect(service.setCompleted).toHaveBeenCalledWith('prefix-sums', true);
+      expect(screen.queryByText(/You solved every problem here/)).toBeNull();
+    });
+
+    it('stays quiet while a practice problem is unsolved, for guests, and once completed', async () => {
+      const unsolved = lesson();
+      unsolved.problems = [unsolved.problems[0], { ...unsolved.problems[0], id: 'P0003', title: 'Subarray Sum K', role: 'practice', status: 'attempted' }];
+      service.getLesson.mockResolvedValueOnce(unsolved);
+      const { unmount } = renderAt('/learn/foundations/prefix-sums');
+      await screen.findByRole('heading', { name: 'Prefix Sums', level: 1 });
+      expect(screen.queryByText(/You solved every problem here/)).toBeNull();
+      unmount();
+
+      service.getLesson.mockResolvedValueOnce(lesson({ completed: true }));
+      renderAt('/learn/foundations/prefix-sums');
+      await screen.findByRole('button', { name: 'Mark as not completed' });
+      expect(screen.queryByText(/You solved every problem here/)).toBeNull();
+    });
+
+    it('does not count an unsolved challenge against the nudge', async () => {
+      const withChallenge = lesson();
+      withChallenge.problems = [withChallenge.problems[0], { ...withChallenge.problems[0], id: 'P0009', title: 'Hard', role: 'challenge', status: 'not_tried' }];
+      service.getLesson.mockResolvedValue(withChallenge);
+      renderAt('/learn/foundations/prefix-sums');
+      expect(await screen.findByText(/You solved every problem here/)).toBeInTheDocument();
+    });
   });
 });

@@ -1,11 +1,13 @@
-import { useEffect, useState, type MouseEvent } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { CaretLeft, CaretRight, CheckCircle } from '@phosphor-icons/react';
 import {
   Button, DifficultyBadge, EmptyState, InlineError, PageHeader, ProgressBar, StatusBadge, StatusMark, TestcaseStrip,
   useToast, type VerdictTone,
 } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
+import { LEARN } from '../../config/constants';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import learnService from '../../services/learnService';
 import { useRecordRecent } from '../../features/spotlight/useRecordRecent';
 import { markSearchIndexStale } from '../../features/spotlight/useSearchIndex';
@@ -19,13 +21,42 @@ import styles from '../../features/learn/Learn.module.css';
 const loadLesson = (slug: string): Promise<LearnLessonResponse> => learnService.getLesson(slug);
 
 const ROLE_LABELS: Record<LearnLessonProblem['role'], string> = { example: 'Example', practice: 'Practice', challenge: 'Challenge' };
+const STATUS_LABELS: Record<NonNullable<LearnLessonProblem['status']>, string> = { solved: 'Solved', attempted: 'Attempted', not_tried: 'Not tried' };
 const UPDATED = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 const markTone = (problem: LearnLessonProblem): VerdictTone =>
   problem.status === 'solved' ? 'pass' : problem.status === 'attempted' ? 'fail' : 'none';
 
+/** The section a `#id` hash names, or null. Ids may be Thai, so the hash is percent-encoded. */
+const sectionFromHash = (hash: string): string | null => {
+  if (hash.length < 2) return null;
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * True when the learner has solved every example and practice problem they can
+ * open here (challenges are optional). Only a nudge: completion stays a choice.
+ */
+const solvedEveryProblem = (problems: LearnLessonProblem[]): boolean => {
+  const required = problems.filter((p) => p.available && p.role !== 'challenge');
+  return required.length > 0 && required.every((p) => p.status === 'solved');
+};
+
+/**
+ * "On this page": a list in the sticky rail on wide screens; above the text on
+ * narrow ones (<= 1100px) it is a collapsed disclosure, so a long TOC does not
+ * push the lesson down. Choosing a section writes its id to the URL hash, and a
+ * link that carries one opens at that section once the lesson has rendered.
+ */
 function LessonToc({ toc }: { toc: LessonTocEntry[] }) {
   const [active, setActive] = useState<string | null>(null);
+  const compact = useMediaQuery(LEARN.COMPACT_QUERY);
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  const { hash } = useLocation();
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return undefined;
@@ -41,32 +72,53 @@ function LessonToc({ toc }: { toc: LessonTocEntry[] }) {
     return () => observer.disconnect();
   }, [toc]);
 
+  // The lesson body renders in the same commit as this list, so the heading exists by now.
+  useEffect(() => {
+    const id = sectionFromHash(hash);
+    if (id && toc.some((entry) => entry.id === id)) document.getElementById(id)?.scrollIntoView?.({ block: 'start' });
+  }, [toc, hash]);
+
   const current = toc.some((entry) => entry.id === active) ? active : toc[0]?.id;
   const jump = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     const target = document.getElementById(id);
     if (!target) return;
     event.preventDefault();
     target.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    // Shareable without a navigation: the router's own history state is kept as it is.
+    window.history.replaceState(window.history.state, '', `#${encodeURIComponent(id)}`);
+    if (disclosure.current) disclosure.current.open = false;
     setActive(id);
   };
 
+  const list = (
+    <ul className={styles.toc}>
+      {toc.map((entry) => (
+        <li key={entry.id}>
+          <a
+            href={`#${encodeURIComponent(entry.id)}`}
+            onClick={(event) => jump(event, entry.id)}
+            aria-current={entry.id === current ? 'location' : undefined}
+            className={[styles.tocLink, entry.level === 3 ? styles.tocNested : '', entry.id === current ? styles.tocActive : ''].filter(Boolean).join(' ')}
+          >
+            {entry.text}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+
+  if (compact) {
+    return (
+      <details ref={disclosure} className={styles.tocDisclosure}>
+        <summary className={styles.tocSummary}>{`On this page · ${toc.length}`}</summary>
+        <nav aria-label="On this page">{list}</nav>
+      </details>
+    );
+  }
   return (
     <nav aria-label="On this page">
       <h2 className={styles.sectionLabel}>On this page</h2>
-      <ul className={styles.toc}>
-        {toc.map((entry) => (
-          <li key={entry.id}>
-            <a
-              href={`#${entry.id}`}
-              onClick={(event) => jump(event, entry.id)}
-              aria-current={entry.id === current ? 'location' : undefined}
-              className={[styles.tocLink, entry.level === 3 ? styles.tocNested : '', entry.id === current ? styles.tocActive : ''].filter(Boolean).join(' ')}
-            >
-              {entry.text}
-            </a>
-          </li>
-        ))}
-      </ul>
+      {list}
     </nav>
   );
 }
@@ -75,9 +127,9 @@ function PracticeTable({ problems, isStaff }: { problems: LearnLessonProblem[]; 
   const solved = problems.filter((p) => p.status === 'solved').length;
   const signedIn = problems.some((p) => p.status !== null);
   return (
-    <section aria-labelledby="practice-problems" className={styles.module}>
+    <section aria-labelledby="lesson_practice" className={styles.module}>
       <div className={styles.practiceHead}>
-        <h2 id="practice-problems" className={styles.practiceTitle}>Practice problems</h2>
+        <h2 id="lesson_practice" className={styles.practiceTitle}>Practice problems</h2>
         {signedIn && <span className={styles.practiceCount}>{`Solved ${solved} / ${problems.length}`}</span>}
       </div>
       <div className={styles.tableWrap}>
@@ -109,7 +161,7 @@ function PracticeTable({ problems, isStaff }: { problems: LearnLessonProblem[]; 
                 <tr key={problem.id} className={problem.available ? undefined : styles.unavailableRow}>
                   <td className={styles.markCell}>
                     <StatusMark tone={markTone(problem)} />
-                    {problem.status && <span className={styles.srOnly}>{problem.status === 'not_tried' ? 'Not tried' : problem.status === 'solved' ? 'Solved' : 'Attempted'}</span>}
+                    {problem.status && <span className={styles.srOnly}>{STATUS_LABELS[problem.status]}</span>}
                   </td>
                   <td className={styles.idCell}>{problem.id}</td>
                   <td>
@@ -117,6 +169,10 @@ function PracticeTable({ problems, isStaff }: { problems: LearnLessonProblem[]; 
                     {!problem.available && (
                       <> <StatusBadge tone="warning" soft>{problem.unavailableReason === 'in_contest' ? 'In a contest' : 'Hidden'}</StatusBadge></>
                     )}
+                    {/* Phones drop the Type column; the role stays visible as a chip under the title. */}
+                    <span className={styles.roleChip} aria-hidden="true">
+                      <StatusBadge tone={problem.role === 'challenge' ? 'warning' : 'neutral'} soft>{ROLE_LABELS[problem.role]}</StatusBadge>
+                    </span>
                   </td>
                   <td className={styles.hideOnPhone}>
                     <StatusBadge tone={problem.role === 'challenge' ? 'warning' : 'neutral'} soft>{ROLE_LABELS[problem.role]}</StatusBadge>
@@ -161,6 +217,7 @@ export default function LessonPage() {
 
   const { lesson, module, track } = data;
   const signedIn = lesson.completed !== null;
+  const nudgeToComplete = signedIn && !lesson.completed && solvedEveryProblem(data.problems);
 
   const setCompleted = async (completed: boolean) => {
     const patch = (value: boolean) => (current: LearnLessonResponse): LearnLessonResponse => ({
@@ -195,6 +252,15 @@ export default function LessonPage() {
 
       <div className={styles.lessonLayout}>
         <article className={styles.lessonMain} aria-label={lesson.title}>
+          {nudgeToComplete && (
+            <div className={styles.nudge}>
+              <CheckCircle size={18} weight="fill" aria-hidden="true" className={styles.nudgeIcon} />
+              <p className={styles.nudgeText}>You solved every problem here — mark this lesson complete?</p>
+              <Button size="compact" loading={saving} loadingLabel="Saving…" onClick={() => { void setCompleted(true); }}>
+                Mark complete
+              </Button>
+            </div>
+          )}
           <LessonContent lessonSlug={lesson.slug} html={lesson.html} problems={data.problems} />
           {data.problems.length > 0 && <PracticeTable problems={data.problems} isStaff={isStaff} />}
 
@@ -233,12 +299,12 @@ export default function LessonPage() {
           <div className={styles.railModule}>
             <hr className={styles.divider} />
             <h2 className={styles.sectionLabel}>This module</h2>
-            <p><Link to={trackPath(track.slug)} className={styles.railLesson}>{module.title}</Link></p>
+            <p className={styles.railModuleTitle}><Link to={trackPath(track.slug)} className={styles.railLesson}>{module.title}</Link></p>
             {module.completedCount !== null && (
-              <>
+              <div className={styles.railModuleProgress}>
                 <ProgressBar value={module.completedCount} max={module.lessonCount} label={`${module.title} progress`} />
                 <p className={styles.muted}>{`${module.completedCount} / ${module.lessonCount} completed`}</p>
-              </>
+              </div>
             )}
           </div>
         </aside>

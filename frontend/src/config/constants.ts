@@ -91,3 +91,12 @@ export const SPOTLIGHT = {
   RECENT_MAX: 8,
   PEOPLE_DEBOUNCE_MS: 200,
 } as const;
+
+/**
+ * Learn pages. COMPACT_QUERY must match the `max-width: 1100px` block in
+ * features/learn/Learn.module.css: below it the lesson's rail moves above the
+ * text and "On this page" becomes a collapsed disclosure.
+ */
+export const LEARN = {
+  COMPACT_QUERY: '(max-width: 1100px)',
+} as const;

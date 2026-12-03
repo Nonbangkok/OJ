@@ -114,6 +114,7 @@
 .lessonTitle { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; color: var(--text-primary); }
 .lessonSummary { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--text-muted); }
 .lessonFact { flex: none; width: 92px; text-align: right; font-size: 12.5px; color: var(--text-muted); }
+.factShort { display: none; }
 
 /* ---------- Lesson page ---------- */
 
@@ -158,6 +159,30 @@
 
 .tocNested.tocActive { padding-left: 21px; }
 
+/* Narrow screens: "On this page · N", collapsed above the lesson text. */
+.tocDisclosure {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--background-primary);
+}
+
+.tocSummary {
+  padding: 10px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.tocSummary:focus-visible {
+  outline: 2px solid var(--action-focus-ring);
+  outline-offset: -2px;
+  border-radius: var(--radius-md);
+}
+
+.tocDisclosure[open] > .tocSummary { border-bottom: 1px solid var(--border-color); }
+.tocDisclosure > nav { padding: 8px 6px 10px; }
+
 .divider { height: 1px; border: 0; margin: 2px 0; background: var(--border-color); }
 
 .railLessons { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -166,6 +191,24 @@
 .railCurrent { font-weight: 500; color: var(--text-primary); }
 
 .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-muted); }
+
+.railModuleTitle { margin: 0; }
+.railModuleProgress { display: flex; flex-direction: column; gap: 6px; }
+.railModuleProgress > p { margin: 0; }
+
+/* "You solved every problem here" — a nudge, never an automatic completion. */
+.nudge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--tint-success-border);
+  border-radius: var(--radius-md);
+  background: var(--tint-success-bg);
+}
+
+.nudgeIcon { flex: none; color: var(--tint-success-fg); }
+.nudgeText { flex: 1; margin: 0; font-size: 14px; color: var(--text-primary); }
 
 /* Practice problems */
 .practiceHead { display: flex; align-items: baseline; gap: 12px; }
@@ -184,6 +227,7 @@
 .bestCell { white-space: nowrap; }
 .best { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-family-mono); font-size: 12.5px; color: var(--text-secondary); }
 .unavailableRow td { background: var(--background-secondary); color: var(--text-muted); }
+.roleChip { display: none; }
 
 .footer {
   display: flex;
@@ -215,17 +259,31 @@
 
 .done { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--tint-success-fg); }
 
+/* Keep in step with LEARN.COMPACT_QUERY (config/constants.ts). */
 @media (max-width: 1100px) {
-  .lessonLayout { grid-template-columns: minmax(0, 1fr); }
-  .rail { position: static; order: -1; }
-  .railModule { display: none; }
+  .lessonLayout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .rail { position: static; order: -1; gap: 10px; }
+  /* Module progress stays: one line under the header instead of a rail block. */
+  .railModule { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .railModule > .divider { display: none; }
+  .railModuleProgress { flex-direction: row-reverse; align-items: center; gap: 10px; margin-left: auto; }
+  .railModuleProgress > :global([role="progressbar"]) { width: 120px; }
 }
 
 @media (max-width: 768px) {
   .trackRow { flex-wrap: wrap; gap: 12px; padding: 14px 16px; }
   .trackProgress { width: 100%; align-items: stretch; }
   .caret, .index { display: none; }
-  .lessonFact:last-of-type { display: none; }
+  .lessonFact { width: auto; }
+  .solvedFact .factFull {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .solvedFact .factShort { display: inline; }
   .progressBlock { width: 100%; align-items: stretch; }
   .continue { flex-direction: column; align-items: stretch; }
   .footer { flex-wrap: wrap; }
@@ -233,6 +291,8 @@
   .footerSpacer { display: none; }
   .navLink { max-width: none; flex: 1; }
   .hideOnPhone { display: none; }
+  .roleChip { display: block; margin-top: 4px; }
+  .nudge { flex-wrap: wrap; }
 }
 
 .srOnly {

@@ -177,6 +177,41 @@ const databaseUrl = process.env.INTEGRATION_DATABASE_URL;
     });
   });
 
+  it('continues in the next track once the last-touched track is done', async () => {
+    await importSample();
+    for (const slug of ['time-complexity', 'prefix-sums']) {
+      await setLessonCompleted(learner.userId, (await findVisibleLessonId(slug, learner))!, true);
+    }
+    expect((await getLearnTracks(learner)).continueLesson).toMatchObject({ trackSlug: 'graphs', lessonSlug: 'bfs' });
+
+    // Done with the last track too: fall back to an earlier track that still has work.
+    await setLessonCompleted(learner.userId, (await findVisibleLessonId('prefix-sums', learner))!, false);
+    await setLessonCompleted(learner.userId, (await findVisibleLessonId('bfs', learner))!, true);
+    expect((await getLearnTracks(learner)).continueLesson).toMatchObject({ trackSlug: 'foundations', lessonSlug: 'prefix-sums' });
+
+    // A hidden track is never the place to continue for a learner.
+    await setLessonCompleted(learner.userId, (await findVisibleLessonId('bfs', learner))!, false);
+    await setLessonCompleted(learner.userId, (await findVisibleLessonId('prefix-sums', learner))!, true);
+    const graphsId = (await pool.query<{ id: number }>(`SELECT id FROM lesson_tracks WHERE slug = 'graphs'`)).rows[0].id;
+    await setLessonTrackVisibility(graphsId, false);
+    expect((await getLearnTracks(learner)).continueLesson).toBeNull();
+
+    // Everything done: nothing to continue.
+    await setLessonTrackVisibility(graphsId, true);
+    await setLessonCompleted(learner.userId, (await findVisibleLessonId('bfs', learner))!, true);
+    expect((await getLearnTracks(learner)).continueLesson).toBeNull();
+  });
+
+  it('counts only the problems a learner can open on the track page', async () => {
+    await importSample();
+    await pool.query(`INSERT INTO user_problem_rewards (user_id, problem_id, xp_awarded) VALUES ($1, 'P0002', 10), ($1, 'P0003', 10)`, [learner.userId]);
+    await pool.query(`UPDATE problems SET is_visible = false WHERE id = 'P0003'`);
+    const prefix = (track: Awaited<ReturnType<typeof getLearnTrack>>) =>
+      track!.modules[0].lessons.find((l) => l.slug === 'prefix-sums')!;
+    expect(prefix(await getLearnTrack('foundations', learner))).toMatchObject({ problemCount: 1, solvedCount: 1 });
+    expect(prefix(await getLearnTrack('foundations', staff))).toMatchObject({ problemCount: 2 });
+  });
+
   it('derives problem status and hides contest problems from learners', async () => {
     await importSample();
     await pool.query(

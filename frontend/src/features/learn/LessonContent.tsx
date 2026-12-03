@@ -1,4 +1,4 @@
-import { useMemo, type KeyboardEvent, type MouseEvent } from 'react';
+import { useMemo, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import 'katex/dist/katex.min.css';
 import { resolveLessonAssets } from '../../services/learnService';
@@ -19,8 +19,12 @@ export interface LessonContentProps {
  * problem cards) and rendered as one island; tab switching, copy buttons and
  * problem links are handled here by delegation.
  */
+const TAB_KEYS = new Set(['ArrowRight', 'ArrowLeft', 'Home', 'End']);
+
 export default function LessonContent({ lessonSlug, html, problems }: LessonContentProps) {
   const navigate = useNavigate();
+  // What the polite live region says ("Copied"): the copy button's own text change is not announced.
+  const [announcement, setAnnouncement] = useState('');
   const prepared = useMemo(
     () => prepareLessonHtml(resolveLessonAssets(html, lessonSlug), problems),
     [html, lessonSlug, problems],
@@ -38,7 +42,11 @@ export default function LessonContent({ lessonSlug, html, problems }: LessonCont
       const code = codeForCopyButton(copy);
       void navigator.clipboard?.writeText(code).then(() => {
         copy.textContent = 'Copied';
-        window.setTimeout(() => { copy.textContent = 'Copy'; }, UI_TIMEOUTS.COPY_CLIPBOARD);
+        setAnnouncement('Copied');
+        window.setTimeout(() => {
+          copy.textContent = 'Copy';
+          setAnnouncement('');
+        }, UI_TIMEOUTS.COPY_CLIPBOARD);
       }, () => { /* clipboard refused: nothing to show */ });
       return;
     }
@@ -49,27 +57,34 @@ export default function LessonContent({ lessonSlug, html, problems }: LessonCont
     }
   };
 
-  // Arrow keys move between the tabs of one code-tabs group (WAI-ARIA tabs pattern).
+  // Arrow keys move between the tabs of one code-tabs group, Home / End go to its ends (WAI-ARIA tabs pattern).
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    if (!TAB_KEYS.has(event.key)) return;
     const tab = (event.target as HTMLElement).closest<HTMLElement>('[role="tab"][data-tab-index]');
-    const list = tab?.parentElement;
+    const list = tab?.closest('[role="tablist"]');
     if (!tab || !list) return;
     const tabs = [...list.querySelectorAll<HTMLElement>('[role="tab"]')];
-    const next = tabs[(tabs.indexOf(tab) + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    const at = tabs.indexOf(tab);
+    const index = event.key === 'Home' ? 0
+      : event.key === 'End' ? tabs.length - 1
+        : (at + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+    const next = tabs[index];
     event.preventDefault();
     selectTab(next);
     next.focus();
   };
 
   return (
-    <div
-      role="presentation"
-      className={styles.content}
-      onClick={onClick}
-      onKeyDown={onKeyDown}
-      // Sanitized by the backend at import; prepareLessonHtml only adds nodes built with DOM APIs.
-      dangerouslySetInnerHTML={{ __html: prepared }}
-    />
+    <>
+      <div
+        role="presentation"
+        className={styles.content}
+        onClick={onClick}
+        onKeyDown={onKeyDown}
+        // Sanitized by the backend at import; prepareLessonHtml only adds nodes built with DOM APIs.
+        dangerouslySetInnerHTML={{ __html: prepared }}
+      />
+      <span role="status" aria-live="polite" className={styles.srOnly}>{announcement}</span>
+    </>
   );
 }
