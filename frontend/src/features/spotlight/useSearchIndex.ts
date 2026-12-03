@@ -4,6 +4,7 @@ import { useSettings } from '../../context/SettingsContext';
 import type { SearchIndex } from '../../types';
 import {
   claimWarmup,
+  dropIndexUnlessUser,
   fetchSearchIndex,
   getSearchIndexState,
   needsFetch,
@@ -20,6 +21,7 @@ export function useSearchIndexWarmup(): void {
   const userId = user?.id;
 
   useEffect(() => {
+    dropIndexUnlessUser(userId ?? 'guest');
     if (userId === undefined) return undefined;
     const run = () => {
       if (claimWarmup(userId) && needsFetch(userId)) void fetchSearchIndex(userId);

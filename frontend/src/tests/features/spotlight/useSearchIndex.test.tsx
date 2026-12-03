@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import searchService from '../../../services/searchService';
 import { useAuth } from '../../../context/AuthContext';
 import { useSettings } from '../../../context/SettingsContext';
+import { getSearchIndexState } from '../../../features/spotlight/searchIndexStore';
 import {
   markSearchIndexStale,
   resetSearchIndex,
@@ -113,5 +114,38 @@ describe('useSearchIndex', () => {
     renderHook(() => useSearchIndex(true));
     await flush();
     expect(getIndex).toHaveBeenCalledTimes(1);
+  });
+
+  it('a stale mark during an in-flight fetch survives the response', async () => {
+    let resolve!: (v: SearchIndex) => void;
+    getIndex.mockReturnValueOnce(new Promise<SearchIndex>((r) => { resolve = r; }));
+    const hook = renderHook(({ open }) => useSearchIndex(open), { initialProps: { open: true } });
+    act(() => { markSearchIndexStale(); });
+    resolve(idx('a'));
+    await flush();
+    hook.rerender({ open: false });
+    hook.rerender({ open: true });
+    await flush();
+    expect(getIndex).toHaveBeenCalledTimes(2);
+  });
+
+  it('switching users or logging out empties the store and ignores a late response', async () => {
+    let resolveA!: (v: SearchIndex) => void;
+    getIndex.mockReturnValueOnce(new Promise<SearchIndex>((r) => { resolveA = r; }));
+    const hook = renderHook(() => { useSearchIndexWarmup(); return useSearchIndex(true); });
+    mockAuth.mockReturnValue({ user: { id: 2 } });
+    getIndex.mockResolvedValueOnce(idx('b'));
+    hook.rerender();
+    await flush();
+    resolveA(idx('a'));
+    await flush();
+    expect(getSearchIndexState().userKey).toBe(2);
+    expect(getSearchIndexState().index).toEqual(idx('b'));
+    mockAuth.mockReturnValue({ user: null });
+    mockSettings.mockReturnValue({ isPrivateMode: true });
+    hook.rerender();
+    await flush();
+    expect(getSearchIndexState().index).toBeNull();
+    expect(getSearchIndexState().userKey).toBeNull();
   });
 });

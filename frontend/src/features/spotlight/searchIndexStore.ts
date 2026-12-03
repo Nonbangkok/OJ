@@ -15,6 +15,7 @@ export interface SearchIndexState {
 const EMPTY: SearchIndexState = { userKey: null, index: null, fetchedAt: 0, stale: false, inFlight: null };
 
 let state: SearchIndexState = EMPTY;
+let staleGeneration = 0;
 const listeners = new Set<() => void>();
 
 function setState(next: SearchIndexState): void {
@@ -33,6 +34,7 @@ export function getSearchIndexState(): SearchIndexState {
 
 /** The next open refetches; nothing is fetched by this call. */
 export function markSearchIndexStale(): void {
+  staleGeneration += 1;
   if (state.stale) return;
   setState({ ...state, stale: true });
 }
@@ -40,6 +42,11 @@ export function markSearchIndexStale(): void {
 export function resetSearchIndex(): void {
   warmedFor = null;
   setState(EMPTY);
+}
+
+/** Drops a held or in-flight index that belongs to someone other than `userKey` (logout, user switch). */
+export function dropIndexUnlessUser(userKey: SearchUserKey): void {
+  if (state.userKey !== null && state.userKey !== userKey) resetSearchIndex();
 }
 
 export function needsFetch(userKey: SearchUserKey): boolean {
@@ -55,10 +62,11 @@ export function needsFetch(userKey: SearchUserKey): boolean {
 export function fetchSearchIndex(userKey: SearchUserKey): Promise<void> {
   if (state.inFlight && state.userKey === userKey) return state.inFlight;
   const keep = state.userKey === userKey;
+  const startGeneration = staleGeneration;
   const promise: Promise<void> = searchService.getIndex().then(
     (index) => {
       if (state.inFlight !== promise) return;
-      setState({ userKey, index, fetchedAt: Date.now(), stale: false, inFlight: null });
+      setState({ userKey, index, fetchedAt: Date.now(), stale: staleGeneration !== startGeneration, inFlight: null });
     },
     () => {
       if (state.inFlight !== promise) return;
