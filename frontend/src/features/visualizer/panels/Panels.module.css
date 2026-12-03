@@ -106,8 +106,13 @@
   font-size: 1rem;
 }
 
-.iconBtn:hover {
+.iconBtn:hover:not(:disabled) {
   background: var(--background-tertiary);
+}
+
+.iconBtn:disabled {
+  color: var(--text-faint);
+  cursor: default;
 }
 
 .iconBtn:focus-visible,

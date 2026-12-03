@@ -37,10 +37,17 @@ describe('VariablesPanel', () => {
 
 describe('Narration', () => {
   it('shows the step counter and text in a live region', () => {
-    render(<Narration index={0} total={7} text="เริ่มต้น" />);
+    render(<Narration index={0} total={7} text="เริ่มต้น" playing={false} />);
     expect(screen.getByText('Step 1/7')).toBeTruthy();
     expect(screen.getByText('เริ่มต้น')).toBeTruthy();
     expect(document.querySelector('[aria-live="polite"]')).toBeTruthy();
+  });
+
+  it('stops announcing while playing, so autoplay does not flood a screen reader', () => {
+    const { container, rerender } = render(<Narration index={0} total={7} text="a" playing />);
+    expect(container.firstElementChild).toHaveAttribute('aria-live', 'off');
+    rerender(<Narration index={0} total={7} text="a" playing={false} />);
+    expect(container.firstElementChild).toHaveAttribute('aria-live', 'polite');
   });
 });
 
@@ -67,6 +74,24 @@ describe('PlayerBar', () => {
     }
     expect(screen.getByLabelText('Step').closest('[data-viz-transport]')).not.toBeNull();
     expect(screen.getByRole('button', { name: '2×' }).closest('[data-viz-transport]')).toBeNull();
+  });
+
+  it('tells assistive tech the 1-based step on the scrubber', () => {
+    render(<PlayerBar player={makePlayer({ index: 2 })} total={10} />);
+    const scrubber = screen.getByRole('slider', { name: 'Step' });
+    expect(scrubber).toHaveAttribute('aria-valuetext', 'Step 3 of 10');
+  });
+
+  it('disables First/Previous on the first step and Next/Last on the last', () => {
+    const state = () => ['First', 'Previous', 'Next', 'Last'].map((name) => (screen.getByRole('button', { name }) as HTMLButtonElement).disabled);
+    const { rerender } = render(<PlayerBar player={makePlayer({ index: 0 })} total={10} />);
+    expect(state()).toEqual([true, true, false, false]);
+    rerender(<PlayerBar player={makePlayer({ index: 4 })} total={10} />);
+    expect(state()).toEqual([false, false, false, false]);
+    rerender(<PlayerBar player={makePlayer({ index: 9 })} total={10} />);
+    expect(state()).toEqual([false, false, true, true]);
+    rerender(<PlayerBar player={makePlayer({ index: 0 })} total={1} />);
+    expect(state()).toEqual([true, true, true, true]);
   });
 
   it('flips Play to Pause while playing, scrubs and sets speed', () => {

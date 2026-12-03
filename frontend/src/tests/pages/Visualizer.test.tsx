@@ -193,6 +193,47 @@ describe('VisualizerPage', () => {
     expect(screen.getByText('Step 1/8')).toBeInTheDocument();
   });
 
+  it('ignores auto-repeated Space, so holding it does not flicker play and pause', async () => {
+    await openViewer();
+    jest.useFakeTimers();
+    fireEvent.keyDown(document.body, { key: ' ' });
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    // Still prevented, so the page does not scroll while Space is held.
+    for (let i = 0; i < 3; i += 1) {
+      expect(fireEvent.keyDown(document.body, { key: ' ', repeat: true })).toBe(false);
+      expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    }
+  });
+
+  it('prevents the keyup Space on a player button, so Firefox does not click it a second time', async () => {
+    await openViewer();
+    jest.useFakeTimers();
+    const last = screen.getByRole('button', { name: 'Last' });
+    last.focus();
+    expect(fireEvent.keyDown(last, { key: ' ' })).toBe(false);
+    expect(fireEvent.keyUp(last, { key: ' ' })).toBe(false);
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    expect(screen.getByText('Step 1/8')).toBeInTheDocument();
+    // Other controls keep their native keyup activation.
+    const edit = screen.getByRole('button', { name: 'Edit input' });
+    expect(fireEvent.keyUp(edit, { key: ' ' })).toBe(true);
+  });
+
+  it('pauses autoplay when Edit input opens', async () => {
+    await openViewer();
+    jest.useFakeTimers();
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    act(() => { jest.advanceTimersByTime(900); });
+    expect(screen.getByText('Step 2/8')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit input' }));
+    act(() => { jest.advanceTimersByTime(5000); });
+    expect(screen.getByText('Step 2/8')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    act(() => { jest.advanceTimersByTime(5000); });
+    expect(screen.getByText('Step 2/8')).toBeInTheDocument();
+  });
+
   it('toggles play with Space on the scrubber', async () => {
     await openViewer();
     jest.useFakeTimers();

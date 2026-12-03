@@ -54,10 +54,21 @@ function usePlayerKeys(player: Player) {
       const action = actions[event.key];
       if (!action || shouldIgnoreKey(event)) return;
       event.preventDefault();
+      // Holding Space would flicker play and pause; arrows may repeat to step quickly.
+      if (event.key === ' ' && event.repeat) return;
       action();
     };
+    // Firefox can activate a focused button on Space keyup even when the keydown was prevented,
+    // which would toggle twice; stop the keyup wherever the keydown toggled play.
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key === ' ' && !shouldIgnoreKey(event)) event.preventDefault();
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
   }, [toggle, prev, next, first, last]);
 }
 
@@ -103,7 +114,7 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
           <VariablesPanel vars={step?.vars ?? {}} labelledBy={varsTitleId} />
         </details>
         <div className={styles.narration}>
-          <Narration index={player.index} total={steps.length} text={step?.narration ?? ''} />
+          <Narration index={player.index} total={steps.length} text={step?.narration ?? ''} playing={player.playing} />
         </div>
         <div className={styles.controls}>
           <PlayerBar player={player} total={steps.length} />
@@ -118,7 +129,16 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
                 onClick: () => apply(example.input, withDefaults(module, example.options)),
               }))}
             />
-            <Button variant="secondary" size="compact" onClick={() => setEditing(true)}>Edit input</Button>
+            <Button
+              variant="secondary"
+              size="compact"
+              onClick={() => {
+                player.pause();
+                setEditing(true);
+              }}
+            >
+              Edit input
+            </Button>
           </div>
         </div>
       </div>

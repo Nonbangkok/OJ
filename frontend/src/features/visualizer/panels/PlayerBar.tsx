@@ -8,12 +8,15 @@ const SPEED_OPTIONS = VISUALIZER.SPEEDS.map((s) => ({ value: String(s), label: `
 
 export function PlayerBar({ player, total }: { player: Player; total: number }) {
   const lastIndex = Math.max(total - 1, 0);
+  const index = Math.min(player.index, lastIndex);
+  const atStart = index === 0;
+  const atEnd = index === lastIndex;
   return (
     <div className={styles.player}>
       {/* data-viz-transport: Space on these controls toggles play (Viewer's shortcut handler). */}
       <div className={styles.transport} data-viz-transport="">
-        <button type="button" className={styles.iconBtn} aria-label="First" onClick={player.first}><SkipBack aria-hidden="true" /></button>
-        <button type="button" className={styles.iconBtn} aria-label="Previous" onClick={player.prev}><CaretLeft aria-hidden="true" /></button>
+        <button type="button" className={styles.iconBtn} aria-label="First" disabled={atStart} onClick={player.first}><SkipBack aria-hidden="true" /></button>
+        <button type="button" className={styles.iconBtn} aria-label="Previous" disabled={atStart} onClick={player.prev}><CaretLeft aria-hidden="true" /></button>
         <button
           type="button"
           className={`${styles.iconBtn} ${styles.playBtn}`}
@@ -22,8 +25,8 @@ export function PlayerBar({ player, total }: { player: Player; total: number }) 
         >
           {player.playing ? <Pause weight="fill" aria-hidden="true" /> : <Play weight="fill" aria-hidden="true" />}
         </button>
-        <button type="button" className={styles.iconBtn} aria-label="Next" onClick={player.next}><CaretRight aria-hidden="true" /></button>
-        <button type="button" className={styles.iconBtn} aria-label="Last" onClick={player.last}><SkipForward aria-hidden="true" /></button>
+        <button type="button" className={styles.iconBtn} aria-label="Next" disabled={atEnd} onClick={player.next}><CaretRight aria-hidden="true" /></button>
+        <button type="button" className={styles.iconBtn} aria-label="Last" disabled={atEnd} onClick={player.last}><SkipForward aria-hidden="true" /></button>
       </div>
       <input
         type="range"
@@ -32,7 +35,8 @@ export function PlayerBar({ player, total }: { player: Player; total: number }) 
         aria-label="Step"
         min={0}
         max={lastIndex}
-        value={Math.min(player.index, lastIndex)}
+        value={index}
+        aria-valuetext={`Step ${index + 1} of ${Math.max(total, 1)}`}
         onChange={(e) => player.setIndex(Number(e.target.value))}
       />
       <SegmentedControl
