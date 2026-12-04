@@ -35,6 +35,19 @@ export default function DistinctRenderer({ view }: { view: DistinctView }) {
   return (
     <div className={styles.root} style={{ '--distinct-text': Math.max(1, fit) } as CSSProperties}>
       <PointerRowRenderer view={view} scale={fit} />
+      {counts.length === 0 && (
+        // The strip's room before cnt exists (three rows tall, invisible), so the row above never re-centres when it comes.
+        <table className={styles.strip} aria-hidden="true" style={{ visibility: 'hidden' }}>
+          <tbody>
+            {['rank', 'value', 'cnt'].map((name) => (
+              <tr key={name}>
+                <th scope="row">{name}</th>
+                <td>0</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       {counts.length > 0 && (
         <table className={styles.strip} aria-label="cnt by value rank">
           <tbody>

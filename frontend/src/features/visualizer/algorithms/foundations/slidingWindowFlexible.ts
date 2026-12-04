@@ -2,7 +2,7 @@ import type { AlgorithmModule, Options, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { arrayVar } from '../../varShapes';
 import { splitLines } from '../../parseUtil';
-import PointerRowRenderer, { type PointerRowView } from '../../renderers/foundations/PointerRowRenderer';
+import PointerRowRenderer, { withPointerRowReserve, type PointerRowView } from '../../renderers/foundations/PointerRowRenderer';
 import { parseArrayProblem } from './shared';
 
 export interface FlexWindowInput {
@@ -173,7 +173,7 @@ const slidingWindowFlexible: AlgorithmModule<FlexWindowInput, FlexWindowView> = 
     { name: 'One value is bigger than S', input: '6 4\n2 9 1 1 2 1' },
   ],
   parse,
-  trace,
+  trace: (input) => withPointerRowReserve(trace(input)),
   Renderer: PointerRowRenderer,
 };
 

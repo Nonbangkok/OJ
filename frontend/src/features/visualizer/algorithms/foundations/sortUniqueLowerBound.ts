@@ -2,7 +2,7 @@ import type { AlgorithmModule, Options, ParseError, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { arrayVar } from '../../varShapes';
 import { byLine, parseIntStrict, splitLines, tokens } from '../../parseUtil';
-import PointerRowRenderer, { type PointerRowView } from '../../renderers/foundations/PointerRowRenderer';
+import PointerRowRenderer, { withPointerRowReserve, type PointerRowView } from '../../renderers/foundations/PointerRowRenderer';
 import { parseRow } from './shared';
 
 export interface LowerBoundInput {
@@ -164,7 +164,7 @@ const sortUniqueLowerBound: AlgorithmModule<LowerBoundInput, PointerRowView> = {
     { name: 'One value', input: '1 2\n4\n4 3' },
   ],
   parse,
-  trace,
+  trace: (input) => withPointerRowReserve(trace(input)),
   Renderer: PointerRowRenderer,
 };
 

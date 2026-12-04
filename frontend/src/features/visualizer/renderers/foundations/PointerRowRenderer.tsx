@@ -18,6 +18,26 @@ export interface PointerRowView {
   badges: { index: number; text: string }[];
   /** One line under the row: the arithmetic of this step. */
   readout: string;
+  /**
+   * View only (withPointerRowReserve): the most slots (cells, plus the ghost cell) and the most values any step of the
+   * trace shows. Every step keeps that room, the slots it does not use invisible, so the row neither re-centres nor
+   * re-scales when it shrinks, grows or gains its ghost cell.
+   */
+  reserve?: { slots: number; values: number };
+}
+
+const slotsOf = (view: PointerRowView) => (view.pointers.some((p) => p.index >= view.values.length) ? view.values.length + 1 : view.values.length);
+
+/** The room every step of a trace of these rows needs (view only). */
+export function pointerRowReserve(views: PointerRowView[]): { slots: number; values: number } {
+  return { slots: Math.max(0, ...views.map(slotsOf)), values: Math.max(0, ...views.map((v) => v.values.length)) };
+}
+
+/** Gives every step of a one-row trace the room of its widest step (view only). */
+export function withPointerRowReserve<V extends PointerRowView, S extends { view: V }>(steps: S[]): S[] {
+  const reserve = pointerRowReserve(steps.map((s) => s.view));
+  for (const step of steps) step.view.reserve = reserve;
+  return steps;
 }
 
 export type CellState = 'result' | 'current' | 'window' | 'out' | 'idle';
@@ -67,14 +87,17 @@ export default function PointerRowRenderer({
   compact?: boolean | 'no-pointers';
   scale?: number;
 }) {
-  const { values, pointers, badges, readout } = view;
+  const { values, pointers, badges, readout, reserve } = view;
   const n = values.length;
-  const slots = pointers.some((p) => p.index >= n) ? n + 1 : n;
+  const used = slotsOf(view);
+  const slots = Math.max(used, reserve?.slots ?? 0);
+  // The scale follows the widest step's row (the ghost's room is always counted).
+  const naturalN = Math.max(n, reserve?.values ?? 0);
   const scope = useId();
   const bounds = { min: POINTER_ROW.MIN_SLOT_PX / POINTER_ROW.SLOT_PX, insetX: POINTER_ROW.PAD_X_PX };
-  const filled = useFitScale(pointerRowNaturalWidth(n), POINTER_ROW.HEIGHT_PX, { ...bounds, max: POINTER_ROW.MAX_SCALE });
+  const filled = useFitScale(pointerRowNaturalWidth(naturalN), POINTER_ROW.HEIGHT_PX, { ...bounds, max: POINTER_ROW.MAX_SCALE });
   // A row with a given scale keeps it, its slots narrowing only when the canvas is too narrow for it.
-  const narrowed = useFitScale(pointerRowNaturalWidth(n), POINTER_ROW.HEIGHT_PX, { ...bounds, max: scale ?? 1, axis: 'width' });
+  const narrowed = useFitScale(pointerRowNaturalWidth(naturalN), POINTER_ROW.HEIGHT_PX, { ...bounds, max: scale ?? 1, axis: 'width' });
   const fit = compact ? (scale ?? 1) : scale === undefined ? filled : narrowed;
   const w = view.window;
   const bar = w && w[1] >= w[0] && w[0] < n ? { from: w[0], to: Math.min(w[1], n - 1) } : null;
@@ -89,6 +112,18 @@ export default function PointerRowRenderer({
     >
       <div className={styles.row}>
         {Array.from({ length: slots }, (_, i) => {
+          // A slot this step does not use (a reserved one): its room only, invisible and unkeyed.
+          if (i >= used) {
+            return (
+              <div key={i} className={styles.slot} aria-hidden="true" style={{ visibility: 'hidden' }}>
+                <div className={styles.badge} />
+                <div className={styles.cell} />
+                <div className={styles.index}>{i}</div>
+                <div className={styles.windowLane} />
+                <div className={styles.pointers} />
+              </div>
+            );
+          }
           const ghost = i === n;
           const state = ghost ? 'idle' : cellState(view, i);
           return (

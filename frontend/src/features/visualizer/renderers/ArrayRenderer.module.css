@@ -70,7 +70,9 @@
   margin-top: calc(0.125rem * var(--viz-fit, 1));
 }
 
+/* Three stacked labels fit the 3rem the pointer column keeps, so the row is as tall with one pointer or three. */
 .pointer {
+  line-height: 1.2;
   font-size: calc(0.75rem * var(--viz-fit, 1));
   font-weight: 700;
   font-family: var(--font-family-mono);

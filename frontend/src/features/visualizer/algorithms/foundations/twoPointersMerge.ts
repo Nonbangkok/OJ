@@ -3,7 +3,7 @@ import { lineFinder } from '../../codeLines';
 import { arrayVar } from '../../varShapes';
 import { byLine, parseIntStrict, splitLines, tokens } from '../../parseUtil';
 import MergeRenderer, { type MergeView } from '../../renderers/foundations/MergeRenderer';
-import type { PointerRowView } from '../../renderers/foundations/PointerRowRenderer';
+import { pointerRowReserve, type PointerRowView } from '../../renderers/foundations/PointerRowRenderer';
 import { isSorted, parseRow } from './shared';
 
 export interface MergeInput {
@@ -207,7 +207,19 @@ const twoPointersMerge: AlgorithmModule<MergeInput, MergeStepView> = {
     { name: 'B runs out first', input: '4 2\n10 20 30 40\n5 15' },
   ],
   parse,
-  trace,
+  trace: (input) => {
+    const steps = trace(input);
+    // View only: each row keeps the room of its widest step (the output's final length, a ghost cell).
+    const a = pointerRowReserve(steps.map((s) => s.view.a));
+    const b = pointerRowReserve(steps.map((s) => s.view.b));
+    const out = pointerRowReserve(steps.map((s) => s.view.out));
+    for (const step of steps) {
+      step.view.a.reserve = a;
+      step.view.b.reserve = b;
+      step.view.out.reserve = out;
+    }
+    return steps;
+  },
   Renderer: MergeRenderer,
 };
 

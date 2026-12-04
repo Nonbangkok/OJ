@@ -1,7 +1,7 @@
 import type { AlgorithmModule, Options, ParseError, Step } from '../types';
 import { lineFinder } from '../codeLines';
 import { parseIntStrict, splitLines, tokens } from '../parseUtil';
-import ArrayRenderer, { type ArrayView } from '../renderers/ArrayRenderer';
+import ArrayRenderer, { withArrayReserve, type ArrayView } from '../renderers/ArrayRenderer';
 
 export type BinarySearchMode = 'lower_bound' | 'upper_bound' | 'last_at_most';
 export interface BinarySearchInput {
@@ -216,7 +216,7 @@ const binarySearch: AlgorithmModule<BinarySearchInput, ArrayView> = {
     { name: 'x is past the end', input: '1 3 5 7\n100' },
   ],
   parse,
-  trace,
+  trace: (input) => withArrayReserve(trace(input)),
   Renderer: ArrayRenderer,
 };
 

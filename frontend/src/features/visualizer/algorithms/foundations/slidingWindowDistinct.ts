@@ -3,6 +3,7 @@ import { lineFinder } from '../../codeLines';
 import { arrayVar } from '../../varShapes';
 import { splitLines } from '../../parseUtil';
 import DistinctRenderer, { type DistinctView } from '../../renderers/foundations/DistinctRenderer';
+import { withPointerRowReserve } from '../../renderers/foundations/PointerRowRenderer';
 import { parseArrayProblem } from './shared';
 
 export interface DistinctInput {
@@ -188,7 +189,7 @@ const slidingWindowDistinct: AlgorithmModule<DistinctInput, DistinctView> = {
     { name: 'K = 1', input: '5 1\n4 4 4 2 2' },
   ],
   parse,
-  trace,
+  trace: (input) => withPointerRowReserve(trace(input)),
   Renderer: DistinctRenderer,
 };
 
