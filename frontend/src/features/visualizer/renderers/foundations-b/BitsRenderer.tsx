@@ -1,3 +1,4 @@
+import { FitSvg, textScaleBounds } from '../../motion';
 import styles from './BitsRenderer.module.css';
 
 export interface BitRow {
@@ -70,19 +71,26 @@ export function bitsGeometry(view: Pick<BitsView, 'width' | 'rows' | 'captions' 
   return { W, H, x0, bitsW, rowsTop, indexY, captionY, boxesTop, noteY, cellX, boxX, col };
 }
 
+/**
+ * The size is the drawing with room for the note line, whether or not this step has one, so the scale
+ * (and with it the layout) stays the same from step to step. Text is 11 units (index, captions) to 14
+ * (box values); the root's padding does not scale.
+ */
+const FIT = { ...textScaleBounds(BITS.SMALL, BITS.FONT + 1), insetX: 16, insetY: 24 };
+
 export default function BitsRenderer({ view }: { view: BitsView }) {
-  const g = bitsGeometry(view);
-  const { width, rows, captions, focus, boxes, note } = view;
+  const { note } = view;
+  const g = bitsGeometry({ ...view, note: note || ' ' });
+  const { width, rows, captions, focus, boxes } = view;
   const positions = Array.from({ length: width }, (_, k) => width - 1 - k);
 
   return (
     <div className={styles.root}>
-      <svg
+      <FitSvg
         className={styles.svg}
-        viewBox={`0 0 ${g.W} ${g.H}`}
-        width={g.W}
-        height={g.H}
-        style={{ minWidth: `${Math.round(g.W * 0.85)}px` }}
+        viewWidth={g.W}
+        viewHeight={g.H}
+        fit={FIT}
         role="img"
         aria-label={`${rows.map((r) => `${r.label} = ${r.value}`).join(', ')}${note ? `. ${note}` : ''}`}
       >
@@ -99,7 +107,7 @@ export default function BitsRenderer({ view }: { view: BitsView }) {
                 const dim = row.dim?.includes(p) ?? false;
                 return (
                   <g key={p} className={`${styles.bit} ${styles[`bit_${state}`]} ${dim ? styles.dim : ''}`} data-testid="bit" data-state={state} data-bit={bit} data-pos={p}>
-                    <rect x={g.cellX(p)} y={y} width={BITS.CELL} height={BITS.CELL} rx={4} />
+                    <rect x={g.cellX(p)} y={y} width={BITS.CELL} height={BITS.CELL} rx={4} data-motion-key={`bit-${row.label}-${p}`} data-motion-value={`${bit}${state}`} />
                     <text x={g.cellX(p) + BITS.CELL / 2} y={y + BITS.CELL / 2 + 1} fontSize={BITS.FONT} textAnchor="middle" dominantBaseline="central">
                       {bit}
                     </text>
@@ -122,7 +130,7 @@ export default function BitsRenderer({ view }: { view: BitsView }) {
           bit
         </text>
         {focus !== null && (
-          <path className={styles.focusMark} d={`M${g.cellX(focus) + BITS.CELL / 2} ${g.indexY - 8} l-4 -5 h8 z`} data-testid="bits-focus" data-pos={focus} />
+          <path className={styles.focusMark} data-motion-key="focus" d={`M${g.cellX(focus) + BITS.CELL / 2} ${g.indexY - 8} l-4 -5 h8 z`} data-testid="bits-focus" data-pos={focus} />
         )}
         {captions && (
           <g>
@@ -143,7 +151,7 @@ export default function BitsRenderer({ view }: { view: BitsView }) {
             <text className={styles.boxLabel} x={g.boxX(k) + BITS.BOX_W / 2} y={g.boxesTop + 14} fontSize={BITS.SMALL + 1} textAnchor="middle" dominantBaseline="central">
               {b.label}
             </text>
-            <text className={styles.boxValue} x={g.boxX(k) + BITS.BOX_W / 2} y={g.boxesTop + 32} fontSize={BITS.FONT + 1} textAnchor="middle" dominantBaseline="central">
+            <text className={styles.boxValue} x={g.boxX(k) + BITS.BOX_W / 2} y={g.boxesTop + 32} fontSize={BITS.FONT + 1} textAnchor="middle" dominantBaseline="central" data-motion-key={`box-${b.label}`} data-motion-value={b.value}>
               {b.value}
             </text>
           </g>
@@ -153,7 +161,7 @@ export default function BitsRenderer({ view }: { view: BitsView }) {
             {note}
           </text>
         )}
-      </svg>
+      </FitSvg>
     </div>
   );
 }

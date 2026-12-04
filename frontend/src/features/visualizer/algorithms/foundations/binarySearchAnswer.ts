@@ -107,6 +107,7 @@ function trace({ t, m }: AnswerSearchInput): Step<AnswerSearchView>[] {
     history: history.map((p) => ({ ...p })),
     check: check ? { ...check, rows: check.rows.map((row) => ({ ...row })) } : null,
     answer,
+    machines: n,
   });
   const push = (line: number[], narration: string) =>
     steps.push({

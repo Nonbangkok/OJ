@@ -3,19 +3,14 @@
 }
 
 .caption {
-  margin: 0 0 0.25rem;
+  margin: 0 0 calc(0.25rem * var(--viz-fit, 1));
   text-align: center;
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--viz-fit, 1));
   color: var(--text-muted);
 }
 
-/* Fills the canvas width; in the wide viewer the canvas is a size container, so the drawing also fits its height. */
+/* FitSvg sizes it (inline) to the largest box that fits; 15 units of text in a 440-unit box. */
 .svg {
-  display: block;
-  width: 100%;
-  max-height: min(80vh, calc(100cqh - 5rem));
-  margin: 0 auto;
-  /* 15 units in a 440-unit box is about 11.6px on the narrowest canvas (340px wide at a 390px viewport). */
   font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
@@ -72,12 +67,12 @@
 }
 
 .readout {
-  margin-top: 0.5rem;
-  min-height: 1.5rem;
+  margin-top: calc(0.5rem * var(--viz-fit, 1));
+  min-height: calc(1.5rem * var(--viz-fit, 1));
   text-align: center;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--viz-fit, 1));
   color: var(--text-primary);
 }
 

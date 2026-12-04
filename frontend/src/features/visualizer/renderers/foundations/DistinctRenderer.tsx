@@ -1,4 +1,6 @@
-import PointerRowRenderer, { type PointerRowView } from './PointerRowRenderer';
+import type { CSSProperties } from 'react';
+import { useFitScale } from '../../motion';
+import PointerRowRenderer, { POINTER_ROW, pointerRowNaturalWidth, type PointerRowView } from './PointerRowRenderer';
 import styles from './DistinctRenderer.module.css';
 
 export interface DistinctView extends PointerRowView {
@@ -13,13 +15,26 @@ export interface DistinctView extends PointerRowView {
   printed: number[];
 }
 
+/**
+ * Size at scale 1 (CSS px), matching DistinctRenderer.module.css: the cnt strip (three lines and its
+ * margin) and the summary line under the row. The strip's name column and cells are px at scale 1.
+ */
+export const DISTINCT_LAYOUT = { STRIP_PX: 86, SUMMARY_PX: 30, LABEL_PX: 56, CELL_PX: 36, PAD_X_PX: 16 } as const;
+
 /** The window row (PointerRowRenderer), then the cnt strip with `distinct` and the output so far. */
 export default function DistinctRenderer({ view }: { view: DistinctView }) {
   const { vals, counts, touched, distinct, printed } = view;
+  const n = view.values.length;
+  // The row, the strip (one column per distinct value, reserved from the start) and the summary share one scale.
+  const stripW = DISTINCT_LAYOUT.LABEL_PX + vals.length * DISTINCT_LAYOUT.CELL_PX;
+  const fit = useFitScale(Math.max(pointerRowNaturalWidth(n), stripW), POINTER_ROW.HEIGHT_PX + DISTINCT_LAYOUT.STRIP_PX + DISTINCT_LAYOUT.SUMMARY_PX, {
+    min: POINTER_ROW.MIN_SLOT_PX / POINTER_ROW.SLOT_PX,
+    max: POINTER_ROW.MAX_SCALE,
+    insetX: POINTER_ROW.PAD_X_PX,
+  });
   return (
-    <div className={styles.root}>
-      {/* scale 1: the row shares the canvas with the cnt strip below (the W1 wave sizes this drawing). */}
-      <PointerRowRenderer view={view} scale={1} />
+    <div className={styles.root} style={{ '--distinct-text': Math.max(1, fit) } as CSSProperties}>
+      <PointerRowRenderer view={view} scale={fit} />
       {counts.length > 0 && (
         <table className={styles.strip} aria-label="cnt by value rank">
           <tbody>
@@ -34,7 +49,7 @@ export default function DistinctRenderer({ view }: { view: DistinctView }) {
             <tr>
               <th scope="row">cnt</th>
               {counts.map((c, r) => (
-                <td key={r} data-testid="count-cell" data-state={r === touched ? 'touched' : c > 0 ? 'live' : 'empty'}>{c}</td>
+                <td key={r} data-testid="count-cell" data-motion-key={`cnt-${r}`} data-motion-value={String(c)} data-state={r === touched ? 'touched' : c > 0 ? 'live' : 'empty'}>{c}</td>
               ))}
             </tr>
           </tbody>

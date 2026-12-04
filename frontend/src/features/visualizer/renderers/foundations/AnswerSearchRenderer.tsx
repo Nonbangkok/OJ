@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import { FitSvg, textScaleBounds, useFitScale } from '../../motion';
 import styles from './AnswerSearchRenderer.module.css';
 
 export interface CheckRow {
@@ -21,9 +23,27 @@ export interface AnswerSearchView {
   check: { T: number; rows: CheckRow[]; total: number; goal: number; verdict: boolean | null } | null;
   /** Set on the last steps, once hi - lo = 1. */
   answer: number | null;
+  /** How many machines the check walks over (a view-only size: the drawing reserves room for the table before it appears). */
+  machines?: number;
 }
 
 export const VIEW_BOX = { width: 440, height: 124 } as const;
+
+/**
+ * Size at scale 1 (CSS px) of what sits around and under the line: two legend lines and the check table
+ * (caption, head, one row per machine, foot), matching AnswerSearchRenderer.module.css.
+ */
+export const ANSWER_LAYOUT = {
+  LEGENDS_PX: 52,
+  TABLE_FIXED_PX: 84,
+  TABLE_ROW_PX: 23,
+  /** The root's own padding: it does not scale. */
+  PAD_X_PX: 16,
+  PAD_Y_PX: 24,
+  /** Smallest and largest text at scale 1: the legends (12px) and the line's labels (15 units). */
+  SMALLEST_PX: 12,
+  LARGEST_PX: 15,
+} as const;
 const X0 = 44;
 const X1 = 396;
 const LINE_Y = 62;
@@ -73,6 +93,14 @@ export function layoutAnswerLine(view: AnswerSearchView): Box[] {
 
 export default function AnswerSearchRenderer({ view }: { view: AnswerSearchView }) {
   const { max, lo, hi, mid, history, check, answer } = view;
+  const machines = view.machines ?? check?.rows.length ?? 0;
+  const naturalH =
+    ANSWER_LAYOUT.LEGENDS_PX + VIEW_BOX.height + (machines > 0 ? ANSWER_LAYOUT.TABLE_FIXED_PX + machines * ANSWER_LAYOUT.TABLE_ROW_PX : 0);
+  const fit = useFitScale(VIEW_BOX.width, naturalH, {
+    ...textScaleBounds(ANSWER_LAYOUT.SMALLEST_PX, ANSWER_LAYOUT.LARGEST_PX),
+    insetX: ANSWER_LAYOUT.PAD_X_PX,
+    insetY: ANSWER_LAYOUT.PAD_Y_PX,
+  });
   const xl = scale(lo, max);
   const xh = scale(hi, max);
   const top = answer ?? mid;
@@ -80,32 +108,36 @@ export default function AnswerSearchRenderer({ view }: { view: AnswerSearchView 
   const topPos = top === null ? null : centred(scale(top, max), topText.length);
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} style={{ '--viz-fit': fit } as CSSProperties}>
       <p className={styles.legend}>
         left of lo: ok = false (dashed) · between: not known yet (thick) · right of hi: ok = true (solid)
       </p>
-      <svg
+      <FitSvg
         className={styles.svg}
-        viewBox={`0 0 ${VIEW_BOX.width} ${VIEW_BOX.height}`}
+        viewWidth={VIEW_BOX.width}
+        viewHeight={VIEW_BOX.height}
+        fit={{ min: fit, max: fit }}
         role="img"
         aria-label={`Answer range from 0 to ${max}: lo = ${lo}, hi = ${hi}${mid === null ? '' : `, mid = ${mid}`}`}
       >
-        {lo > 0 && <line className={styles.zoneFalse} data-testid="zone-false" x1={X0} x2={xl} y1={LINE_Y} y2={LINE_Y} />}
-        {hi < max && <line className={styles.zoneTrue} data-testid="zone-true" x1={xh} x2={X1} y1={LINE_Y} y2={LINE_Y} />}
-        <line className={styles.zoneUnknown} data-testid="zone-unknown" x1={xl} x2={Math.max(xh, xl + 3)} y1={LINE_Y} y2={LINE_Y} />
-        <line className={styles.tick} x1={xl} x2={xl} y1={LINE_Y - 8} y2={LINE_Y + 8} />
-        <line className={styles.tick} x1={xh} x2={xh} y1={LINE_Y - 8} y2={LINE_Y + 8} />
+        {lo > 0 && <line className={styles.zoneFalse} data-testid="zone-false" data-motion-key="zone-false" x1={X0} x2={xl} y1={LINE_Y} y2={LINE_Y} />}
+        {hi < max && <line className={styles.zoneTrue} data-testid="zone-true" data-motion-key="zone-true" x1={xh} x2={X1} y1={LINE_Y} y2={LINE_Y} />}
+        <line className={styles.zoneUnknown} data-testid="zone-unknown" data-motion-key="zone-unknown" x1={xl} x2={Math.max(xh, xl + 3)} y1={LINE_Y} y2={LINE_Y} />
+        <line className={styles.tick} data-motion-key="tick-lo" x1={xl} x2={xl} y1={LINE_Y - 8} y2={LINE_Y + 8} />
+        <line className={styles.tick} data-motion-key="tick-hi" x1={xh} x2={xh} y1={LINE_Y - 8} y2={LINE_Y + 8} />
 
         {top !== null && topPos && (
-          <g data-testid={answer !== null ? 'answer-marker' : 'mid-marker'} className={answer !== null ? styles.answer : styles.mid}>
+          <g data-testid={answer !== null ? 'answer-marker' : 'mid-marker'} data-motion-key="mid-marker" className={answer !== null ? styles.answer : styles.mid}>
             <text x={topPos.cx} y={36} textAnchor="middle" className={styles.topLabel}>{topText}</text>
             <path d={`M${scale(top, max)} 54 l-5 -10 h10 z`} />
           </g>
         )}
 
-        <g className={styles.endLabel}>
+        <g className={styles.endLabel} data-motion-key="label-lo">
           <text x={xl} y={84} textAnchor="end" className={styles.name}>lo</text>
           <text x={xl} y={101} textAnchor="end">{lo}</text>
+        </g>
+        <g className={styles.endLabel} data-motion-key="label-hi">
           <text x={xh} y={84} textAnchor="start" className={styles.name}>hi</text>
           <text x={xh} y={101} textAnchor="start">{hi}</text>
         </g>
@@ -116,12 +148,13 @@ export default function AnswerSearchRenderer({ view }: { view: AnswerSearchView 
             className={p.ok ? styles.probeTrue : styles.probeFalse}
             data-testid="probe"
             data-ok={String(p.ok)}
+            data-motion-key={`probe-${k}`}
             cx={scale(p.value, max)}
             cy={113}
             r={4.5}
           />
         ))}
-      </svg>
+      </FitSvg>
       <p className={styles.legend}>circles under the line: a tested mid, hollow = false, filled = true</p>
 
       {check && (
@@ -139,14 +172,14 @@ export default function AnswerSearchRenderer({ view }: { view: AnswerSearchView 
               <tr key={i} data-testid="check-row" data-state={row.state}>
                 <th scope="row">{i + 1}</th>
                 <td>{row.t}</td>
-                <td>{row.made === null ? '' : row.made}</td>
+                <td data-motion-key={`made-${i}`} data-motion-value={String(row.made)}>{row.made === null ? '' : row.made}</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr data-testid="check-total" data-verdict={check.verdict === null ? 'pending' : String(check.verdict)}>
               <th scope="row" colSpan={2}>{`made = ${check.total}, M = ${check.goal}`}</th>
-              <td>{check.verdict === null ? '' : check.verdict ? 'true' : 'false'}</td>
+              <td data-motion-key="verdict" data-motion-value={String(check.verdict)}>{check.verdict === null ? '' : check.verdict ? 'true' : 'false'}</td>
             </tr>
           </tfoot>
         </table>

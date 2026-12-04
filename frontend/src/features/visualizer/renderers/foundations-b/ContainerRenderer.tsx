@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import { textScaleBounds, useFitScale } from '../../motion';
 import styles from './ContainerRenderer.module.css';
 
 export type CellState = 'idle' | 'new' | 'changed' | 'removed';
@@ -24,7 +26,20 @@ export interface ContainerView {
   stream: { label: string; items: string[]; current: number | null; done: number } | null;
   /** What the program has printed so far, one entry per line. */
   output: string[];
+  /**
+   * View-only size: the most cells (end() included) the container holds at any step of the trace. The
+   * drawing reserves room for them from the first step, so its scale does not change as it fills.
+   */
+  capacity?: number;
 }
+
+/**
+ * Size at scale 1 (CSS px), matching ContainerRenderer.module.css: a 3.25rem slot with a 0.375rem gap, and
+ * the title, stream, cells and output rows (a priority_queue adds the caveat line).
+ */
+export const CONTAINER_LAYOUT = { SLOT_PX: 52, GAP_PX: 6, HEIGHT_PX: 214, CAVEAT_PX: 22, PAD_X_PX: 24, PAD_Y_PX: 32, MIN_SLOTS: 4 } as const;
+
+const FIT = { ...textScaleBounds(12, 15), insetX: CONTAINER_LAYOUT.PAD_X_PX, insetY: CONTAINER_LAYOUT.PAD_Y_PX };
 
 export default function ContainerRenderer({ view }: { view: ContainerView }) {
   const { cells, pointer, stream, output } = view;
@@ -32,9 +47,22 @@ export default function ContainerRenderer({ view }: { view: ContainerView }) {
   const slots = ghost ? cells.length + 1 : cells.length;
   // The tag belongs to the first element still in the container, never to a removed ghost.
   const firstLive = cells.findIndex((c) => c.state !== 'removed');
+  const reserved = Math.max(view.capacity ?? 0, slots, CONTAINER_LAYOUT.MIN_SLOTS);
+  const fit = useFitScale(
+    reserved * (CONTAINER_LAYOUT.SLOT_PX + CONTAINER_LAYOUT.GAP_PX) - CONTAINER_LAYOUT.GAP_PX,
+    CONTAINER_LAYOUT.HEIGHT_PX + (view.kind === 'priority_queue' ? CONTAINER_LAYOUT.CAVEAT_PX : 0),
+    FIT,
+  );
+  // A cell keeps its key while it is in the container (a priority_queue may repeat a value: the n-th copy keeps its own).
+  const seen = new Map<string, number>();
+  const cellKey = (label: string): string => {
+    const k = seen.get(label) ?? 0;
+    seen.set(label, k + 1);
+    return `cell-${label}#${k}`;
+  };
 
   return (
-    <div className={styles.root} role="img" aria-label={`${view.title} holding ${cells.length} ${cells.length === 1 ? 'element' : 'elements'}`}>
+    <div className={styles.root} style={{ '--viz-fit': fit } as CSSProperties} role="img" aria-label={`${view.title} holding ${cells.length} ${cells.length === 1 ? 'element' : 'elements'}`}>
       <div className={styles.title}>{view.title}</div>
       {view.kind === 'priority_queue' && (
         <div className={styles.caveat} data-testid="container-caveat">
@@ -65,20 +93,26 @@ export default function ContainerRenderer({ view }: { view: ContainerView }) {
           const cell = isGhost ? null : cells[i];
           return (
             <div key={i} className={styles.slot}>
-              <div className={styles.tag}>{i === firstLive && !isGhost ? view.firstTag : ''}</div>
+              <div className={styles.tag} data-motion-key={i === firstLive && !isGhost ? 'first-tag' : undefined}>{i === firstLive && !isGhost ? view.firstTag : ''}</div>
               {cell ? (
-                <div className={`${styles.cell} ${styles[`cell_${cell.state}`]}`} data-testid="container-cell" data-state={cell.state}>
+                <div
+                  className={`${styles.cell} ${styles[`cell_${cell.state}`]}`}
+                  data-testid="container-cell"
+                  data-state={cell.state}
+                  data-motion-key={cellKey(cell.label)}
+                  data-motion-value={cell.sub ?? undefined}
+                >
                   <span className={styles.cellLabel}>{cell.label}</span>
                   {cell.sub !== null && <span className={styles.cellSub}>{cell.sub}</span>}
                 </div>
               ) : (
-                <div className={`${styles.cell} ${styles.cell_end}`} data-testid="container-end" data-state="end">
+                <div className={`${styles.cell} ${styles.cell_end}`} data-testid="container-end" data-state="end" data-motion-key="end">
                   <span className={styles.cellLabel}>end()</span>
                 </div>
               )}
               <div className={styles.pointers}>
                 {pointer !== null && pointer.index === i && (
-                  <span className={styles.pointer} data-testid="container-pointer">
+                  <span className={styles.pointer} data-testid="container-pointer" data-motion-key="ptr">
                     {pointer.name}
                   </span>
                 )}

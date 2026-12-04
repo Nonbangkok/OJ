@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { FitSvg, textScaleBounds } from '../../motion';
 import styles from './RecursionTreeRenderer.module.css';
 
 export type RecState = 'active' | 'waiting' | 'returned';
@@ -38,13 +39,17 @@ export const REC = {
   MIN_W: 280,
   LABEL_FONT: 13,
   VALUE_FONT: 12,
-  /** Smallest font in the drawing; MIN_SCALE keeps it at 11px or more as rendered. */
+  /** Smallest font in the drawing; FIT (textScaleBounds) keeps it at 11px or more as rendered. */
   EDGE_FONT: 12,
-  /** The drawing never renders narrower than this share of its own width (12px text at 11/12 is 11px). */
-  MIN_SCALE: 11 / 12,
   /** Average glyph width as a fraction of the font size. */
   GLYPH: 0.6,
 } as const;
+
+/**
+ * CSS px per drawing unit: text stays between 11px (the 12-unit edge and value fonts; a wider tree scrolls
+ * instead of shrinking further) and 28px. The root's padding is kept free.
+ */
+const FIT = { ...textScaleBounds(REC.EDGE_FONT, REC.LABEL_FONT), insetX: 16, insetY: 24 };
 
 /** Drawing size of a finished tree with `cols` leaf slots and `levels` levels; `cx(x)` / `cy(depth)` are box centres. */
 export function recursionGeometry(cols: number, levels: number) {
@@ -88,13 +93,12 @@ export default function RecursionTreeRenderer({ view }: { view: RecursionView })
 
   return (
     <div className={styles.root} ref={rootRef}>
-      <svg
+      <FitSvg
         ref={svgRef}
         className={styles.svg}
-        viewBox={`0 0 ${W} ${H}`}
-        width={W}
-        height={H}
-        style={{ minWidth: `${Math.ceil(W * REC.MIN_SCALE)}px` }}
+        viewWidth={W}
+        viewHeight={H}
+        fit={FIT}
         role="img"
         aria-label={`Recursion tree with ${nodes.length} ${nodes.length === 1 ? 'call' : 'calls'}`}
       >
@@ -109,10 +113,11 @@ export default function RecursionTreeRenderer({ view }: { view: RecursionView })
           const side = x2 < x1 - 1 ? -1 : x2 > x1 + 1 ? 1 : 0;
           return (
             <g key={`e${n.id}`} data-testid="rec-edge">
-              <line className={styles.edge} x1={x1} y1={y1} x2={x2} y2={y2} />
+              <line className={styles.edge} data-motion-key={`edge-${n.id}`} x1={x1} y1={y1} x2={x2} y2={y2} />
               {n.edge && (
                 <text
                   className={styles.edgeLabel}
+                  data-motion-key={`edge-label-${n.id}`}
                   x={x1 + (x2 - x1) * 0.55 + side * 5}
                   y={y1 + (y2 - y1) * 0.55}
                   fontSize={REC.EDGE_FONT}
@@ -131,17 +136,17 @@ export default function RecursionTreeRenderer({ view }: { view: RecursionView })
           return (
             <g key={`n${n.id}`} className={`${styles.node} ${styles[`node_${n.state}`] ?? ''}`} data-testid="rec-node" data-state={n.state} data-id={n.id}>
               {n.full && n.full !== n.value && <title>{n.full}</title>}
-              <rect x={x - REC.NODE_W / 2} y={y - REC.NODE_H / 2} width={REC.NODE_W} height={REC.NODE_H} rx={8} />
-              <text className={styles.label} x={x} y={y - 8} fontSize={REC.LABEL_FONT} textAnchor="middle" dominantBaseline="central" {...fit(n.label, REC.LABEL_FONT, inner)}>
+              <rect x={x - REC.NODE_W / 2} y={y - REC.NODE_H / 2} width={REC.NODE_W} height={REC.NODE_H} rx={8} data-motion-key={`box-${n.id}`} data-motion-value={n.state} />
+              <text className={styles.label} data-motion-key={`label-${n.id}`} x={x} y={y - 8} fontSize={REC.LABEL_FONT} textAnchor="middle" dominantBaseline="central" {...fit(n.label, REC.LABEL_FONT, inner)}>
                 {n.label}
               </text>
-              <text className={styles.value} x={x} y={y + 10} fontSize={REC.VALUE_FONT} textAnchor="middle" dominantBaseline="central" data-testid="rec-value" {...fit(n.value ?? '', REC.VALUE_FONT, inner)}>
+              <text className={styles.value} x={x} y={y + 10} fontSize={REC.VALUE_FONT} textAnchor="middle" dominantBaseline="central" data-testid="rec-value" data-motion-key={`value-${n.id}`} data-motion-value={n.value ?? ''} {...fit(n.value ?? '', REC.VALUE_FONT, inner)}>
                 {n.value ?? ''}
               </text>
             </g>
           );
         })}
-      </svg>
+      </FitSvg>
     </div>
   );
 }

@@ -161,7 +161,7 @@
 .compact .slot {
   flex: 1 1 0;
   width: auto;
-  max-width: 2.75rem;
+  max-width: calc(2.75rem * var(--viz-fit, 1));
 }
 
 .compact .pointers {

@@ -1,27 +1,27 @@
 .root {
-  padding: 0.25rem 0.5rem;
+  padding: calc(0.25rem * var(--merge-text, 1)) 0.5rem;
 }
 
 .row {
   display: grid;
-  grid-template-columns: 1.75rem 1fr;
+  grid-template-columns: calc(1.75rem * var(--merge-text, 1)) 1fr;
   align-items: start;
 }
 
 .name {
-  margin: 0.75rem 0 0;
+  margin: calc(0.75rem * var(--merge-text, 1)) 0 0;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--merge-text, 1));
   font-weight: 700;
   color: var(--text-secondary);
 }
 
 .readout {
-  min-height: 1.5rem;
+  min-height: calc(1.5rem * var(--merge-text, 1));
   text-align: center;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--merge-text, 1));
   color: var(--text-primary);
 }
