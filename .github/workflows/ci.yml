@@ -73,6 +73,7 @@ jobs:
           repository: Nonbangkok/CP-Author
           ref: main
           path: CP-Author
+          persist-credentials: false
       - name: Place CP-Author next to the repo
         working-directory: ${{ github.workspace }}
         run: mv CP-Author ../CP-Author
