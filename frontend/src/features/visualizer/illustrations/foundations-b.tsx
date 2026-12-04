@@ -44,3 +44,27 @@ export function RecursionIllustration() {
     </svg>
   );
 }
+
+/** The bits of an exponent (1101) with a, a^2, a^4, a^8 under them; the bits that are 1 pick which powers get multiplied in. Same tokens as BitsRenderer.module.css. */
+export function BinaryExponentiationIllustration() {
+  const bits = [1, 1, 0, 1];
+  const powers = ['a⁸', 'a⁴', 'a²', 'a'];
+  const CELL = 30;
+  const X0 = 40;
+  const x = (i: number) => X0 + i * (CELL + 8);
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <g fontSize="13" textAnchor="middle">
+        {bits.map((bit, i) => (
+          <g key={i} style={{ color: bit === 1 ? 'var(--viz-current)' : 'var(--viz-muted)' }}>
+            <rect x={x(i)} y={14} width={CELL} height={CELL} rx={5} fill={bit === 1 ? 'var(--viz-highlight-bg)' : 'none'} stroke="currentColor" strokeWidth={bit === 1 ? 2 : 1.5} />
+            <text x={x(i) + CELL / 2} y={34} fontWeight="700" fill="currentColor">{bit}</text>
+            <path d={`M${x(i) + CELL / 2} 50 v12`} stroke="currentColor" strokeWidth={1.5} fill="none" strokeDasharray={bit === 1 ? undefined : '3 3'} />
+            <text x={x(i) + CELL / 2} y={78} fontWeight="700" style={{ fill: bit === 1 ? 'var(--viz-visited)' : 'var(--viz-muted)' }}>{powers[i]}</text>
+          </g>
+        ))}
+      </g>
+      <text x={100} y={92} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-muted)' }}>13 = 1101</text>
+    </svg>
+  );
+}

@@ -1,4 +1,4 @@
-import { RecursionIllustration } from '../illustrations/foundations-b';
+import { BinaryExponentiationIllustration, RecursionIllustration } from '../illustrations/foundations-b';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -23,5 +23,22 @@ export const entries: VisualizerEntry[] = [
     complexity: 'factorial O(n) calls · subsets O(2^n) · hanoi O(2^n)',
     Illustration: RecursionIllustration,
     load: () => import('../algorithms/foundations-b/recursionTree'),
+  },
+  {
+    slug: 'binary-exponentiation',
+    name: 'Binary exponentiation',
+    nameTh: 'ยกกำลังเร็ว (binary exponentiation)',
+    tags: ['binary exponentiation', 'fast power', 'power mod', 'modular exponentiation', 'a^b mod m', 'pow', 'ยกกำลังเร็ว', 'ยกกำลังแบบ mod', 'ยกกำลัง', 'บิต'],
+    track: 'foundations',
+    order: 610,
+    lessonSlug: 'binary-exponentiation',
+    summaryTh: 'หา a^b mod m ใน O(log b) ด้วยการเดินบิตของ b แล้วยกกำลังสองของ a ซ้ำ ๆ',
+    howItWorksTh:
+      'แทนที่จะคูณ a ไป b ครั้ง เรามองเลขฐานสองของ b เช่น 13 = 1101 แปลว่า a^13 = a^8 · a^4 · a^1 ค่า a^1, a^2, a^4, a^8, ... ได้จากการยกกำลังสองตัวก่อนหน้า '
+      + 'ในลูปเราเดินบิตของ b จากขวาไปซ้าย (b >>= 1) บิตขวาสุดเป็น 1 ก็คูณ a^(2^i) ตัวนั้นเข้า result แล้วยกกำลังสอง a เตรียมไว้สำหรับบิตถัดไป '
+      + 'ทุกครั้งที่คูณจะ mod ไว้เสมอ เลขเลยไม่โตเกิน m จำนวนรอบเท่ากับจำนวนบิตของ b คือแค่ราว log2(b) ถึง 60 รอบสำหรับ b ถึง 10^18',
+    complexity: 'O(log b)',
+    Illustration: BinaryExponentiationIllustration,
+    load: () => import('../algorithms/foundations-b/binaryExponentiation'),
   },
 ];
