@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { FitSvg, textScaleBounds } from '../../motion';
 import styles from './BacktrackRenderer.module.css';
 
 /** What one candidate (a value v tried at a ring position) is, in the current pass over that position. */
@@ -30,6 +31,8 @@ const CELL_H = 21;
 const FONT = 15;
 const LEGEND_FONT = 14.5;
 const LEGEND_Y = 22;
+// The fit keeps 14.5 to 15 units between 11 and 28px. The root's padding (16 x 24 px) does not scale.
+const FIT = { ...textScaleBounds(LEGEND_FONT, FONT), insetX: 16, insetY: 24 };
 
 export const backtrackSize = (): { W: number; H: number } => ({ W, H: GRID_Y + 7 * CELL_H + 54 });
 
@@ -49,8 +52,8 @@ export default function BacktrackRenderer({ view }: { view: BacktrackView }) {
     const ly = RING_CY + (RING_R + 24) * Math.sin(mid);
     return (
       <g key={key} className={`${styles.edge} ${cls}`} data-testid={testId}>
-        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
-        <text x={lx} y={ly + 4.5} textAnchor="middle">{sum}</text>
+        <line data-motion-key={`edge-${key}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+        <text data-motion-key={`edge-sum-${key}`} data-motion-value={sum} x={lx} y={ly + 4.5} textAnchor="middle">{sum}</text>
       </g>
     );
   };
@@ -94,10 +97,11 @@ export default function BacktrackRenderer({ view }: { view: BacktrackView }) {
 
   return (
     <div className={styles.root}>
-      <svg
+      <FitSvg
         className={styles.svg}
-        viewBox={`0 0 ${W} ${H}`}
-        style={{ maxWidth: `${W * 1.5}px` }}
+        viewWidth={W}
+        viewHeight={H}
+        fit={FIT}
         role="img"
         aria-label={`Prime ring search for n = ${n}`}
         fontSize={FONT}
@@ -110,8 +114,8 @@ export default function BacktrackRenderer({ view }: { view: BacktrackView }) {
           const state = v !== null ? 'placed' : isTry ? 'trying' : 'empty';
           return (
             <g key={p} className={`${styles.node} ${styles[`node_${state}`]}`} data-testid="ring-node" data-state={state}>
-              <circle cx={x} cy={y} r={NODE_R} />
-              <text x={x} y={y + 4.5} textAnchor="middle">{v ?? (isTry ? trying.v : '')}</text>
+              <circle data-motion-key={`node-${p}`} data-motion-value={state} cx={x} cy={y} r={NODE_R} />
+              <text data-motion-key={`node-val-${p}`} data-motion-value={v ?? (isTry ? trying.v : '')} x={x} y={y + 4.5} textAnchor="middle">{v ?? (isTry ? trying.v : '')}</text>
             </g>
           );
         })}
@@ -129,7 +133,7 @@ export default function BacktrackRenderer({ view }: { view: BacktrackView }) {
               const cy = GRID_Y + r * CELL_H + CELL_H / 2;
               return (
                 <g key={c} className={`${styles.cand} ${styles[`c_${state}`]}`} data-testid="candidate" data-state={state} data-pos={c + 1} data-v={v}>
-                  <rect x={cx - CELL_W / 2 + 1} y={cy - CELL_H / 2 + 1} width={CELL_W - 2} height={CELL_H - 2} rx={3} />
+                  <rect data-motion-key={`cand-${c + 1}-${v}`} data-motion-value={state} x={cx - CELL_W / 2 + 1} y={cy - CELL_H / 2 + 1} width={CELL_W - 2} height={CELL_H - 2} rx={3} />
                   {glyph(state, cx, cy)}
                 </g>
               );
@@ -145,7 +149,7 @@ export default function BacktrackRenderer({ view }: { view: BacktrackView }) {
             <text x={6} y={14} textAnchor="middle">{label}</text>
           </g>
         ))}
-      </svg>
+      </FitSvg>
     </div>
   );
 }

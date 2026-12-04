@@ -106,6 +106,9 @@ function trace({ n }: ClimbStairsInput): Step<DpStripView>[] {
   }
   filled = n + 1;
   push([L.out], `ไล่ครบ i = 1..${n} แล้ว ตอบ ways[${n}] = ${ways[n]}`, { i: n });
+  // View only: the widest value in the whole trace, so the strip is sized once and does not change width between steps.
+  const maxDigits = Math.max(...ways.map((w) => String(w).length));
+  for (const s of steps) s.view.maxDigits = maxDigits;
   return steps;
 }
 
