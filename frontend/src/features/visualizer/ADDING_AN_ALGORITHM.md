@@ -120,6 +120,20 @@ at 1440 x 900, 1280 x 800 and 390 x 844. Rendered text stays between 11px and ~2
 | `textScaleBounds(smallestPx, largestPx)` | `{ min, max }` that keep your smallest font at 11px or more and your largest at 28px or less. Spread it into the options. Text that must not shrink: use `max(1, fit)` for it (`--viz-fit-text` in PointerRowRenderer). |
 | `<FitSvg viewWidth viewHeight fit={{ ...textScaleBounds(14, 15), insetX, insetY }}>` | An `<svg>` with that viewBox at the largest size that fits (`preserveAspectRatio="xMidYMid meet"`, `data-fit-scale` = the scale); below `fit.min` it keeps the minimum and scrolls. Its size is inline style, so delete any `width: 100%` / `max-height` rule on the svg (only a `style` prop overrides it). |
 
+**Keep the room.** The canvas size, the fit scale and the drawing's position must not change from step to step.
+Anything that comes and goes (a check table, a note, an overlay row, a ghost cell, the third matrix, queue chips)
+keeps its room for the whole trace: compute the most the trace ever shows in a view-only `reserve` field (a
+`withXReserve(steps)` wrapper in the module's `trace`, as `withStringReserve`, `withPointerRowReserve`,
+`withSweepReserve` do; never change `line`, `narration` or `vars`), and render the missing part as a hidden
+placeholder (`visibility: hidden`, `aria-hidden`, no motion key). Fill a reserved row from the start, not centred,
+when its items differ in width. Give text whose height is part of a size estimate an explicit `line-height`: the UI
+font's `normal` line height is tall, and a wrapped caption breaks the estimate.
+
+**The catalog guard.** `tests/visual/visualizer-catalog.spec.ts` checks every registry entry at 1440x900, 1280x800
+and 390x844: fill, text 11-28px, no overflow, a stable canvas, scale and position over the first 10 Nexts, and
+motion. A new entry is covered as soon as it is in the registry; an exception needs an allow-list line with its
+reason. `VIZ_CATALOG_LOG=<file>` writes its measurements as JSON lines.
+
 **Measuring fill and text size** (do it at the three viewports, default example, a few steps in): in a Playwright
 scratch script, take the canvas box `page.getByRole('region', { name: 'Visualization' }).boundingBox()` and the
 union of the boxes of everything your renderer draws (`[data-motion-layer] *`, skipping zero-size boxes, or your
@@ -137,6 +151,12 @@ previous step's:
   stretches: it slides at its new size;
 - new keys fade and grow in from 0.85;
 - a key whose value changed pulses once at its new size (and slides too if it also moved).
+
+A translation that most keys share (a strict majority of at least 3 same-size keys, within 1.5px: `commonShift` in
+`motionLogic.ts`) is the whole drawing re-centring, not motion: it is taken off every key's delta, so the drawing
+snaps there and only what moved relative to it slides. Still, keep the drawing in place between steps (see
+"Keep the room" below); the catalog guard fails a whole-drawing shift of 2px or more. `<MotionLayer slide={false}>`
+fades in and pulses but never slides (the Variables panel, whose rows reflow as variables come and go).
 
 Jumps (slider, First, Last, Home/End, Examples, new input), a resize of the layer and `prefers-reduced-motion`
 show the step as is. Duration: `min(320ms, 0.45 x BASE_STEP_MS / speed)`, easing `cubic-bezier(0.2, 0, 0, 1)`.
