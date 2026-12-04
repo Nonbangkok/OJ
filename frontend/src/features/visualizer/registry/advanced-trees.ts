@@ -1,4 +1,4 @@
-import { FenwickTreeIllustration } from '../illustrations/advanced-trees';
+import { FenwickTreeIllustration, LazyPropagationIllustration, SegmentTreeIllustration } from '../illustrations/advanced-trees';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -25,5 +25,24 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(log N) ต่อคำสั่ง',
     Illustration: FenwickTreeIllustration,
     load: () => import('../algorithms/advanced-trees/fenwickTree'),
+  },
+  {
+    slug: 'segment-tree',
+    name: 'Segment tree',
+    nameTh: 'เซกเมนต์ทรี',
+    tags: ['segment tree', 'segtree', 'range query', 'range sum', 'point update', 'merge', 'identity', 'divide and conquer', 'เซกเมนต์', 'ต้นไม้ช่วง', 'ผลรวมช่วง', 'แก้ค่าจุดเดียว'],
+    track: 'advanced',
+    order: 310,
+    lessonSlug: 'segment-tree',
+    summaryTh: 'ต้นไม้ที่เก็บคำตอบของทุกช่วงที่ได้จากการแบ่งครึ่ง แก้ค่าจุดเดียวและถามช่วงได้ใน O(log N)',
+    howItWorksTh:
+      'แบ่งครึ่งไปเรื่อย ๆ: โหนดบนสุด (ราก = 1) ดูแลทั้งช่วง [1, N] ลูกซ้าย (2v) ดูแลครึ่งซ้าย ลูกขวา (2v + 1) ดูแลครึ่งขวา จนเหลือช่วงยาว 1 ซึ่งเป็นใบ '
+      + 'ทุกโหนดเก็บคำตอบของช่วงตัวเองไว้ เช่น ผลรวม ช่วงของแต่ละโหนดไม่ต้องเก็บเพราะคำนวณจาก tl, tr, tm ตอนเดินลงได้ '
+      + 'build สร้างลูกทั้งสองก่อนแล้ว merge เป็นค่าของตัวเอง update เดินจากรากลงไปหาใบของ pos ทางเดียว แก้ใบ แล้วคิดค่าของทุกโหนดบนทางกลับขึ้นมาใหม่ '
+      + 'query ที่แต่ละโหนดมีสามกรณี: ช่วงไม่ทับ [l, r] เลย คืน identity (0 สำหรับผลรวม), ช่วงอยู่ข้างในทั้งก้อน คืนค่าที่เก็บไว้เลยไม่ต้องลงต่อ, ทับบางส่วน ถามลูกทั้งสองแล้ว merge '
+      + 'แต่ละชั้นแตกต่อได้ไม่เกินสองโหนด จึงเป็น O(log N)',
+    complexity: 'O(log N) ต่อคำสั่ง',
+    Illustration: SegmentTreeIllustration,
+    load: () => import('../algorithms/advanced-trees/segmentTree'),
   },
 ];

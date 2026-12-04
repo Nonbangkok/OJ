@@ -1,0 +1,165 @@
+.root {
+  padding: 0.75rem 0.5rem;
+  overflow-x: auto;
+}
+
+/* Drawn near 1:1 from its own width; shrinks with the canvas down to an inline min-width, then scrolls. */
+.svg {
+  display: block;
+  max-width: 100%;
+  /* Fits the wide viewer's canvas height (a size container); 100cqh is the viewport height elsewhere. */
+  max-height: calc(100cqh - 1.5rem);
+  height: auto;
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.infoHead,
+.infoLine {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  fill: var(--text-primary);
+}
+
+.infoHead {
+  font-weight: 600;
+}
+
+.edge {
+  stroke: var(--viz-muted);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.edgeTaken {
+  stroke: var(--viz-current);
+  stroke-width: 2.5;
+  opacity: 1;
+}
+
+/* Node outline says what this operation did: dashed = skipped or not built, thick green = used whole. */
+.box {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.range {
+  fill: var(--text-muted);
+}
+
+.value {
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.lazyOn {
+  font-weight: 700;
+  fill: var(--viz-frontier);
+}
+
+.lazyOff {
+  fill: var(--text-muted);
+  opacity: 0.7;
+}
+
+.node_blank .box {
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+
+.node_partial .box {
+  fill: var(--viz-highlight-bg);
+  stroke: var(--viz-current);
+  stroke-width: 2.5;
+}
+
+.node_cover .box {
+  fill: var(--viz-highlight-bg);
+  stroke: var(--viz-visited);
+  stroke-width: 4;
+}
+
+.node_cover .value {
+  fill: var(--viz-visited);
+}
+
+.node_prune .box {
+  stroke-dasharray: 5 3;
+  stroke-width: 1.5;
+}
+
+.node_prune .range,
+.node_prune .value,
+.node_prune .lazyOn,
+.node_prune .lazyOff {
+  opacity: 0.55;
+}
+
+.node_changed .box {
+  fill: var(--viz-highlight-bg);
+  stroke: var(--viz-frontier);
+  stroke-width: 3.5;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--viz-current);
+  stroke-width: 2;
+}
+
+.push line {
+  stroke: var(--viz-frontier);
+  stroke-width: 3;
+}
+
+.push polygon {
+  fill: var(--viz-frontier);
+}
+
+.pushLabel {
+  font-weight: 700;
+  fill: var(--viz-frontier);
+}
+
+.index {
+  fill: var(--text-muted);
+}
+
+.indexOn {
+  font-weight: 700;
+  fill: var(--viz-current);
+}
+
+.actual rect {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.actual text {
+  font-weight: 600;
+  fill: var(--text-primary);
+}
+
+.caption {
+  fill: var(--text-muted);
+}
+
+.bracket path {
+  fill: none;
+  stroke: var(--viz-current);
+  stroke-width: 2.5;
+}
+
+.bracket text {
+  font-weight: 700;
+  fill: var(--viz-current);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .box,
+  .edge {
+    transition: stroke 0.2s ease, stroke-width 0.2s ease, fill 0.2s ease;
+  }
+}

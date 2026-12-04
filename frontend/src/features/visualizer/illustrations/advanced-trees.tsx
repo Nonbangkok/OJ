@@ -42,3 +42,87 @@ export function FenwickTreeIllustration() {
     </svg>
   );
 }
+
+type NodeLook = 'idle' | 'partial' | 'cover' | 'prune';
+
+/** Tokens and strokes as in SegmentTreeRenderer.module.css: partial = blue, cover = thick green, prune = dashed, faint. */
+const LOOK: Record<NodeLook, { color: string; width: number; dash?: string; opacity?: number }> = {
+  idle: { color: 'var(--viz-muted)', width: 1.5 },
+  partial: { color: 'var(--viz-current)', width: 2 },
+  cover: { color: 'var(--viz-visited)', width: 3.5 },
+  prune: { color: 'var(--viz-muted)', width: 1.5, dash: '4 3', opacity: 0.6 },
+};
+
+interface TreeNode {
+  x: number;
+  y: number;
+  w: number;
+  look: NodeLook;
+  text: string;
+  parent?: number;
+}
+
+/** Draws a small tree of boxes: edges first, then nodes. `tag` adds a lazy-tag line under a node's text. */
+function MiniTree({ nodes, tag }: { nodes: TreeNode[]; tag?: Record<number, string> }) {
+  const H = tag ? 22 : 16;
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <g stroke="var(--viz-muted)" strokeWidth={1}>
+        {nodes.map((nd, k) =>
+          nd.parent === undefined ? null : (
+            <line
+              key={k}
+              x1={nodes[nd.parent].x}
+              y1={nodes[nd.parent].y + H}
+              x2={nd.x}
+              y2={nd.y}
+              style={nd.look === 'idle' || nd.look === 'prune' ? undefined : { stroke: 'var(--viz-current)', strokeWidth: 2 }}
+            />
+          ),
+        )}
+      </g>
+      <g fontSize="9" textAnchor="middle">
+        {nodes.map((nd, k) => {
+          const look = LOOK[nd.look];
+          return (
+            <g key={k} style={{ color: look.color }} opacity={look.opacity}>
+              <rect x={nd.x - nd.w / 2} y={nd.y} width={nd.w} height={H} rx={4} fill="none" stroke="currentColor" strokeWidth={look.width} strokeDasharray={look.dash} />
+              <text x={nd.x} y={nd.y + 11} style={{ fill: 'var(--text-primary)' }} fontWeight={600}>{nd.text}</text>
+              {tag?.[k] && <text x={nd.x} y={nd.y + 20} style={{ fill: 'var(--viz-frontier)' }} fontSize="8" fontWeight={700}>{tag[k]}</text>}
+            </g>
+          );
+        })}
+      </g>
+    </svg>
+  );
+}
+
+/** A query over [2, 5] on 4 leaves: the root is partial, one child is covered whole, the other is skipped. */
+export function SegmentTreeIllustration() {
+  const nodes: TreeNode[] = [
+    { x: 100, y: 6, w: 34, look: 'partial', text: '1-4' },
+    { x: 56, y: 38, w: 34, look: 'partial', text: '1-2' },
+    { x: 144, y: 38, w: 34, look: 'cover', text: '3-4' },
+    { x: 34, y: 72, w: 26, look: 'prune', text: '1', parent: 1 },
+    { x: 78, y: 72, w: 26, look: 'cover', text: '2', parent: 1 },
+    { x: 122, y: 72, w: 26, look: 'idle', text: '3', parent: 2 },
+    { x: 166, y: 72, w: 26, look: 'idle', text: '4', parent: 2 },
+  ];
+  nodes[1].parent = 0;
+  nodes[2].parent = 0;
+  return <MiniTree nodes={nodes} />;
+}
+
+/** The same shape with lazy tags: a covered node holds "lz" and its children still show old values. */
+export function LazyPropagationIllustration() {
+  const nodes: TreeNode[] = [
+    { x: 100, y: 3, w: 34, look: 'partial', text: '1-4' },
+    { x: 56, y: 34, w: 34, look: 'cover', text: '1-2' },
+    { x: 144, y: 34, w: 34, look: 'partial', text: '3-4' },
+    { x: 122, y: 68, w: 26, look: 'cover', text: '3', parent: 2 },
+    { x: 166, y: 68, w: 26, look: 'prune', text: '4', parent: 2 },
+  ];
+  nodes[1].parent = 0;
+  nodes[2].parent = 0;
+  return <MiniTree nodes={nodes} tag={{ 1: 'lz +5', 3: 'lz +5' }} />;
+}

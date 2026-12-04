@@ -1,0 +1,223 @@
+import styles from './SegmentTreeRenderer.module.css';
+
+/**
+ * blank: not built yet. idle: built, not touched by this operation. partial: the range overlaps [l, r] in part
+ * (descended into). cover: inside [l, r] as a whole (its value is used). prune: outside [l, r] (skipped).
+ * changed: this operation just wrote its value (or tag).
+ */
+export type SegState = 'blank' | 'idle' | 'partial' | 'cover' | 'prune' | 'changed';
+
+export interface SegViewNode {
+  v: number;
+  l: number;
+  r: number;
+  depth: number;
+  /** null until the node is built. */
+  value: number | null;
+  /** The lazy tag; null in a tree that has none. */
+  lazy: number | null;
+  state: SegState;
+}
+
+export interface SegView {
+  n: number;
+  /** Every node of the tree, parents first. */
+  nodes: SegViewNode[];
+  showLazy: boolean;
+  /** The node whose call is executing this step. */
+  active: number | null;
+  /** [l, r] of the running operation, drawn as a bracket under the array. */
+  range: [number, number] | null;
+  /** A push(v) this step: the tag moves from `from` to its children. */
+  pushed: { from: number; to: number[]; amount: number } | null;
+  /** The real array when the code does not keep it (lazy propagation never updates its leaves in place). */
+  actual: number[] | null;
+  /** The operation being traced, e.g. "2 2 6" or "build". */
+  label: string;
+  /** The finished answer of a query. */
+  result: number | null;
+}
+
+export const SLOT = 42;
+export const PAD = 12;
+export const FONT = 13;
+export const MAX_W = 76;
+export const INFO_H = 50;
+export const LEVEL_GAP = 30;
+export const MIN_W = 340;
+const ROW_H = 28;
+const GLYPH = 0.6;
+const DISPLAY_SCALE = 1.25;
+const MIN_SCALE = 0.85;
+
+export const nodeHeight = (showLazy: boolean): number => (showLazy ? 52 : 38);
+
+export function layout(view: Pick<SegView, 'n' | 'nodes' | 'showLazy' | 'actual'>) {
+  const levels = Math.max(...view.nodes.map((nd) => nd.depth)) + 1;
+  const nh = nodeHeight(view.showLazy);
+  const W = Math.max(view.n * SLOT + 2 * PAD, MIN_W);
+  const x0 = (W - view.n * SLOT) / 2;
+  const treeTop = INFO_H;
+  const rowTop = treeTop + levels * (nh + LEVEL_GAP) - LEVEL_GAP + 14;
+  const actualTop = rowTop + FONT + 8;
+  const captionY = actualTop + ROW_H + FONT + 3;
+  const bracketTop = view.actual ? captionY + 6 : rowTop + FONT + 10;
+  const H = bracketTop + 8 + FONT + 8;
+  const cx = (nd: Pick<SegViewNode, 'l' | 'r'>): number => x0 + ((nd.l - 1 + nd.r) / 2) * SLOT;
+  const top = (nd: Pick<SegViewNode, 'depth'>): number => treeTop + nd.depth * (nh + LEVEL_GAP);
+  const width = (nd: Pick<SegViewNode, 'l' | 'r'>): number => Math.min(MAX_W, (nd.r - nd.l + 1) * SLOT - 4);
+  return { W, H, x0, nh, cx, top, width, rowTop, actualTop, bracketTop, captionY };
+}
+
+const fit = (text: string, width: number) =>
+  text.length * FONT * GLYPH > width ? { textLength: width, lengthAdjust: 'spacingAndGlyphs' as const } : {};
+
+const rangeLabel = (nd: Pick<SegViewNode, 'l' | 'r'>): string => (nd.l === nd.r ? `[${nd.l}]` : `[${nd.l},${nd.r}]`);
+
+export default function SegmentTreeRenderer({ view }: { view: SegView }) {
+  const { n, nodes, showLazy, active, range, pushed, actual } = view;
+  const { W, H, x0, nh, cx, top, width, rowTop, actualTop, bracketTop, captionY } = layout(view);
+  const byV = new Map(nodes.map((nd) => [nd.v, nd]));
+  const infoLines = [view.label, view.result !== null ? `result = ${view.result}` : ''];
+
+  return (
+    <div className={styles.root}>
+      <svg
+        className={styles.svg}
+        viewBox={`0 0 ${W} ${H}`}
+        width={W * DISPLAY_SCALE}
+        height={H * DISPLAY_SCALE}
+        style={{ minWidth: `${Math.round(W * MIN_SCALE)}px` }}
+        role="img"
+        aria-label={`${showLazy ? 'Lazy segment tree' : 'Segment tree'} over ${n} ${n === 1 ? 'element' : 'elements'}: ${view.label}`}
+      >
+        <g data-testid="seg-info">
+          {infoLines.map((line, k) => (
+            <text key={k} x={PAD} y={20 + k * 19} fontSize={FONT} className={k === 0 ? styles.infoHead : styles.infoLine}>
+              {line}
+            </text>
+          ))}
+        </g>
+
+        {nodes.map((nd) => {
+          const parent = byV.get(Math.floor(nd.v / 2));
+          if (nd.v === 1 || !parent) return null;
+          const taken = nd.state !== 'blank' && nd.state !== 'idle';
+          return (
+            <line
+              key={`e${nd.v}`}
+              className={`${styles.edge} ${taken ? styles.edgeTaken : ''}`}
+              data-taken={taken ? 'true' : 'false'}
+              x1={cx(parent)}
+              y1={top(parent) + nh}
+              x2={cx(nd)}
+              y2={top(nd)}
+            />
+          );
+        })}
+
+        {nodes.map((nd) => {
+          const w = width(nd);
+          const x = cx(nd) - w / 2;
+          const y = top(nd);
+          const isActive = nd.v === active;
+          const value = nd.value === null ? '' : String(nd.value);
+          return (
+            <g
+              key={`n${nd.v}`}
+              className={`${styles.node} ${styles[`node_${nd.state}`]}`}
+              data-testid="seg-node"
+              data-state={nd.state}
+              data-active={isActive ? 'true' : 'false'}
+              data-v={nd.v}
+            >
+              {isActive && <rect x={x - 4} y={y - 4} width={w + 8} height={nh + 8} rx={9} className={styles.ring} />}
+              <rect x={x} y={y} width={w} height={nh} rx={6} className={styles.box} />
+              <text x={cx(nd)} y={y + 15} fontSize={FONT} textAnchor="middle" className={styles.range} {...fit(rangeLabel(nd), w - 4)}>
+                {rangeLabel(nd)}
+              </text>
+              <text x={cx(nd)} y={y + 31} fontSize={FONT} textAnchor="middle" className={styles.value} {...fit(value, w - 4)}>
+                {value}
+              </text>
+              {showLazy && (
+                <text
+                  x={cx(nd)}
+                  y={y + 47}
+                  fontSize={FONT}
+                  textAnchor="middle"
+                  className={nd.lazy ? styles.lazyOn : styles.lazyOff}
+                  data-testid="seg-lazy"
+                  {...fit(`lz ${nd.lazy ?? 0}`, w - 4)}
+                >
+                  {`lz ${nd.lazy ?? 0}`}
+                </text>
+              )}
+            </g>
+          );
+        })}
+
+        {pushed &&
+          pushed.to.map((child) => {
+            const from = byV.get(pushed.from);
+            const to = byV.get(child);
+            if (!from || !to) return null;
+            const x1 = cx(from);
+            const y1 = top(from) + nh;
+            const x2 = cx(to);
+            const y2 = top(to);
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const len = Math.hypot(dx, dy);
+            const ux = dx / len;
+            const uy = dy / len;
+            const tipX = x2 - ux * 2;
+            const tipY = y2 - uy * 2;
+            const head = `${tipX},${tipY} ${tipX - ux * 9 - uy * 5},${tipY - uy * 9 + ux * 5} ${tipX - ux * 9 + uy * 5},${tipY - uy * 9 - ux * 5}`;
+            return (
+              <g key={`p${child}`} className={styles.push} data-testid="seg-push" data-to={child}>
+                <line x1={x1} y1={y1} x2={tipX} y2={tipY} />
+                <polygon points={head} />
+                <text x={(x1 + x2) / 2 + (child % 2 === 0 ? -8 : 8)} y={(y1 + y2) / 2 + 4} fontSize={FONT} textAnchor={child % 2 === 0 ? 'end' : 'start'} className={styles.pushLabel}>
+                  {`+${pushed.amount}`}
+                </text>
+              </g>
+            );
+          })}
+
+        {Array.from({ length: n }, (_, k) => {
+          const x = x0 + k * SLOT;
+          const inRange = range !== null && k + 1 >= range[0] && k + 1 <= range[1];
+          return (
+            <g key={`i${k}`} data-testid="seg-index" data-in-range={inRange ? 'true' : 'false'}>
+              <text x={x + SLOT / 2} y={rowTop + FONT} fontSize={FONT} textAnchor="middle" className={inRange ? styles.indexOn : styles.index}>
+                {k + 1}
+              </text>
+              {actual && (
+                <g data-testid="seg-actual" className={styles.actual}>
+                  <rect x={x + 2} y={actualTop} width={SLOT - 4} height={ROW_H} rx={4} />
+                  <text x={x + SLOT / 2} y={actualTop + ROW_H / 2 + 1} fontSize={FONT} textAnchor="middle" dominantBaseline="central" {...fit(String(actual[k]), SLOT - 8)}>
+                    {actual[k]}
+                  </text>
+                </g>
+              )}
+            </g>
+          );
+        })}
+
+        {range && (
+          <g data-testid="seg-range" className={styles.bracket}>
+            <path d={`M${x0 + (range[0] - 1) * SLOT + 3} ${bracketTop} v8 h${(range[1] - range[0] + 1) * SLOT - 6} v-8`} />
+            <text x={x0 + ((range[0] - 1 + range[1]) / 2) * SLOT} y={bracketTop + 8 + FONT} fontSize={FONT} textAnchor="middle">
+              {`[${range[0]}, ${range[1]}]`}
+            </text>
+          </g>
+        )}
+        {actual && (
+          <text x={PAD} y={captionY} fontSize={FONT} className={styles.caption}>
+            actual a[i]
+          </text>
+        )}
+      </svg>
+    </div>
+  );
+}
