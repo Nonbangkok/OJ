@@ -59,7 +59,7 @@ const HELD = { w: 96, h: 40 };
 const RING_CELL = 17;
 const RING_PITCH = 42;
 const RING_FONT = 13;
-const RING_MIN_R = 40;
+const RING_MIN_R = 56;
 const RING_SIDE = 46;
 const RING_TOP = 50;
 const RING_GAP = 8;
@@ -169,7 +169,7 @@ function RingPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
       <circle cx={cx} cy={cy} r={R} fill="none" stroke="var(--viz-muted)" strokeWidth={1} strokeDasharray="1 5" />
       {panel.cells.map((cell, i) => {
         const p = at(i, R);
-        const label = at(i, Math.max(R - 32, 12));
+        const label = at(i, Math.max(R - 30, 12));
         const here = (panel.marks ?? []).filter((m) => m.index === i);
         const text = cell.value === null ? '' : String(cell.value);
         return (
