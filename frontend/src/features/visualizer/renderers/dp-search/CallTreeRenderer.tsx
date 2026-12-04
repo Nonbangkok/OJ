@@ -79,7 +79,7 @@ export function layoutCallTree(nodes: CallNode[], stripCells: number): Layout {
   const shift = PAD + (Math.max(treeW, stripW) - treeW) / 2;
   const treeBottom = TOP + maxDepth * LEVEL_GAP + NODE_H;
   const stripTop = treeBottom + STRIP_GAP;
-  const H = stripCells > 0 ? stripTop + CELL_H + 22 : treeBottom + 8;
+  const H = stripCells > 0 ? stripTop + CELL_H + 36 : treeBottom + 8;
   return {
     W,
     H,
@@ -151,6 +151,11 @@ export default function CallTreeRenderer({ view }: { view: CallTreeView }) {
                 <text className={styles.cellIndex} x={L.stripX + i * CELL_W + CELL_W / 2} y={L.stripTop + CELL_H + 14} textAnchor="middle">
                   {cell.index}
                 </text>
+                {(cell.state === 'left' || cell.state === 'right') && (
+                  <text className={styles.cellSide} x={L.stripX + i * CELL_W + CELL_W / 2} y={L.stripTop + CELL_H + 29} textAnchor="middle" data-testid="strip-side">
+                    {cell.state === 'left' ? 'L' : 'R'}
+                  </text>
+                )}
               </g>
             ))}
             {strip.dividerBefore !== null && (

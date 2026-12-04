@@ -116,11 +116,15 @@
 }
 
 .chip_done {
+  border-width: 3px;
+  padding: 0 calc(0.375rem - 1px);
   border-color: var(--viz-visited);
   color: var(--viz-visited);
 }
 
 .chip_fit {
+  border-width: 3px;
+  padding: 0 calc(0.375rem - 1px);
   border-color: var(--viz-read);
   color: var(--viz-read);
 }

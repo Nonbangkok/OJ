@@ -171,7 +171,7 @@ function trace(input: MeetInput): Step<MeetView>[] {
       set((i) => (i >= size ? 'new' : 'idle'));
       push(
         [L.forX, L.size, L.forI],
-        `ใส่ชิ้นน้ำหนัก ${x}: ทุกผลรวมเดิม ${size} ตัว ต่อด้วย +${x} อีกชุด ได้ sums ยาว ${sums.length} (ตัวขอบประคือที่เพิ่งเพิ่ม)`,
+        `ใส่ชิ้นน้ำหนัก ${x}: ทุกผลรวมเดิม ${size} ตัว ต่อด้วย +${x} อีกชุด ได้ sums ยาว ${sums.length} (ชิปเส้นประคือตัวที่เพิ่งเพิ่ม)`,
         { x, size, sums: arrayVar(sums) },
         null,
         null,

@@ -1,9 +1,13 @@
 .root {
+  position: relative;
   overflow: auto;
-  padding: 1rem 0.5rem;
+  padding: 1rem 0;
 }
 
 .note {
+  position: sticky;
+  left: 0;
+  padding: 0 0.5rem;
   margin: 0 0 0.75rem;
   text-align: center;
   font-size: 0.8125rem;
@@ -16,6 +20,13 @@
   border-spacing: 2px;
   margin: 0 auto;
   font-variant-numeric: tabular-nums;
+}
+
+.corner {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--background-primary);
 }
 
 .colLabel,
@@ -35,6 +46,11 @@
   text-align: right;
   white-space: nowrap;
   padding: 0 0.5rem;
+  /* Stays put while a wide table scrolls under it. */
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--background-primary);
 }
 
 .cell {
@@ -68,6 +84,9 @@
 
 .state_read {
   border-color: var(--viz-read);
+  border-style: dashed;
+  border-width: 3px;
+  padding: 0;
   color: var(--viz-read);
 }
 

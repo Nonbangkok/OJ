@@ -57,6 +57,28 @@ describe('minCostStones module', () => {
     }
   });
 
+  it('property: the whole dp row at every step matches a backward-recursion reference', () => {
+    // f(i) = cheapest cost to stand on stone i, written as plain recursion from the back.
+    const f = (c: number[], i: number): number => (i === 0 ? c[0] : i === 1 ? c[0] + c[1] : c[i] + Math.min(f(c, i - 1), f(c, i - 2)));
+    const rnd = mulberry32(606);
+    for (let t = 0; t < 30; t++) {
+      const n = 1 + Math.floor(rnd() * 10);
+      const c = Array.from({ length: n }, () => 1 + Math.floor(rnd() * 20));
+      const steps = run(`${n}\n${c.join(' ')}`);
+      let filled = 0;
+      for (const s of steps.slice(0, -1)) {
+        const row = dpRow(s.view);
+        const count = row.filter((x) => x !== '').length;
+        expect(count - filled === 0 || count - filled === 1).toBe(true);
+        filled = count;
+        // exactly the first `count` cells are filled, each equal to the reference
+        expect(row.slice(0, count).map(Number)).toEqual(Array.from({ length: count }, (_, i) => f(c, i)));
+        expect(row.slice(count).every((x) => x === '')).toBe(true);
+      }
+      expect(dpRow(last(steps).view).map(Number)).toEqual(Array.from({ length: n }, (_, i) => f(c, i)));
+    }
+  });
+
   it('marks the two cells each transition reads and the one it writes', () => {
     const steps = run('6\n1 100 1 1 100 1');
     const loop = steps.filter((s) => lit(s).includes('min(dp[i - 1], dp[i - 2])'));

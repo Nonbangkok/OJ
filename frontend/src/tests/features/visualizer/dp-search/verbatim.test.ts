@@ -35,7 +35,8 @@ const rstrip = (s: string) => s.replace(/\s+$/, '');
 
 (available ? describe : describe.skip)('shown code is verbatim from the lesson', () => {
   it.each(CASES)('%s', (_name, module, lessonFile, variants) => {
-    const lesson = new Set(fs.readFileSync(path.join(LESSONS, lessonFile), 'utf8').split('\n').map(rstrip));
+    const lessonText = fs.readFileSync(path.join(LESSONS, lessonFile), 'utf8').split('\n').map(rstrip).join('\n');
+    const lesson = new Set(lessonText.split('\n'));
     const shown = [module.code, ...variants.map((o) => (module.codeFor ? module.codeFor(o) : module.code))];
     const missing: string[] = [];
     for (const text of shown) {
@@ -45,5 +46,10 @@ const rstrip = (s: string) => s.replace(/\s+$/, '');
       }
     }
     expect(missing).toEqual([]);
+    // contiguity: each shown text is one unbroken piece of the lesson (unless it carries a trimmed marker)
+    for (const text of shown) {
+      if (text.includes(TRIMMED)) continue;
+      expect(lessonText.includes(text.split('\n').map(rstrip).join('\n'))).toBe(true);
+    }
   });
 });

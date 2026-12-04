@@ -37,7 +37,7 @@ export function FibMemoIllustration() {
       <Box x={138} y={44} label="f2" color="var(--viz-read)" dashed />
       <Box x={38} y={76} label="f2" color="var(--viz-visited)" />
       <Box x={86} y={76} label="f1" color="var(--viz-visited)" />
-      <text x={162} y={48} fontSize="10" style={{ fill: 'var(--viz-read)' }}>memo</text>
+      <text x={162} y={48} fontSize="11" style={{ fill: 'var(--viz-read)' }}>memo</text>
     </Svg>
   );
 }
@@ -61,7 +61,7 @@ export function MinCostStonesIllustration() {
       <path d={`M${x(2)} 50 C ${x(2)} 12, ${x(4) + 4} 12, ${x(4) + 4} 48`} fill="none" stroke="var(--viz-read)" strokeWidth={2} />
       <path d={`M${x(4) - 4} 48 l-3 -6 h6 z`} fill="var(--viz-read)" />
       <path d={`M${x(4) + 4} 48 l-3 -6 h6 z`} fill="var(--viz-read)" />
-      <text x={100} y={92} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-muted)' }}>dp[i] = c[i] + min(dp[i-1], dp[i-2])</text>
+      <text x={100} y={92} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-muted)' }}>dp[i] = c[i] + min(dp[i-1], dp[i-2])</text>
     </Svg>
   );
 }
@@ -79,8 +79,8 @@ export function LisIllustration() {
   );
   return (
     <Svg>
-      <text x={4} y={26} fontSize="10" style={{ fill: 'var(--text-muted)' }}>a</text>
-      <text x={4} y={78} fontSize="10" style={{ fill: 'var(--text-muted)' }}>dp</text>
+      <text x={4} y={26} fontSize="11" style={{ fill: 'var(--text-muted)' }}>a</text>
+      <text x={4} y={78} fontSize="11" style={{ fill: 'var(--text-muted)' }}>dp</text>
       {a.map((v, i) => cell(i, 12, v, i === 2 || i === 4 ? 'var(--viz-read)' : 'var(--viz-muted)', i === 2 || i === 4 ? 3 : 1.5))}
       {dp.map((v, i) => cell(i, 62, v, i === 4 ? 'var(--viz-current)' : i === 2 ? 'var(--viz-read)' : 'var(--viz-muted)', i === 4 ? 3.5 : i === 2 ? 3 : 1.5))}
       <path d={`M${x(2)} 38 L${x(2)} 56`} stroke="var(--viz-read)" strokeWidth={2} />
@@ -114,7 +114,7 @@ export function CoinChangeIllustration() {
       {[5, 3, 2].map((s, k) => (
         <path key={s} d={`M${x(s)} 62 C ${x(s)} ${48 - k * 4}, ${x(6)} ${48 - k * 4}, ${x(6)} 62`} fill="none" stroke="var(--viz-read)" strokeWidth={1.5} />
       ))}
-      <text x={190} y={24} textAnchor="end" fontSize="10" style={{ fill: 'var(--text-muted)' }}>X = 6</text>
+      <text x={190} y={24} textAnchor="end" fontSize="11" style={{ fill: 'var(--text-muted)' }}>X = 6</text>
     </Svg>
   );
 }
@@ -133,7 +133,7 @@ export function WorkdaysIllustration() {
   return (
     <Svg>
       {['0', '1', '2'].map((label, k) => (
-        <text key={label} x={14} y={y(k) + 15} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-muted)' }}>{`k${label}`}</text>
+        <text key={label} x={14} y={y(k) + 15} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-muted)' }}>{`k${label}`}</text>
       ))}
       {cols.map((col, c) =>
         col.map((v, k) => {
@@ -146,7 +146,7 @@ export function WorkdaysIllustration() {
           );
         }),
       )}
-      <text x={196} y={y(1) + 14} textAnchor="end" fontSize="10" style={{ fill: 'var(--text-muted)' }}>nd</text>
+      <text x={196} y={y(1) + 14} textAnchor="end" fontSize="11" style={{ fill: 'var(--text-muted)' }}>nd</text>
     </Svg>
   );
 }
@@ -175,8 +175,8 @@ export function WaterJugIllustration() {
         }),
       )}
       <path d={`M${x(3) + 28} ${y(2)} v8 h-8 z`} fill="var(--viz-result)" transform="translate(-9 -8)" />
-      <text x={12} y={y(1) + 15} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-muted)' }}>a</text>
-      <text x={x(1) + 14} y={92} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-muted)' }}>b</text>
+      <text x={12} y={y(1) + 15} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-muted)' }}>a</text>
+      <text x={x(1) + 14} y={92} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-muted)' }}>b</text>
     </Svg>
   );
 }
@@ -191,15 +191,15 @@ export function MeetMiddleIllustration() {
   );
   return (
     <Svg>
-      <text x={10} y={14} fontSize="10" style={{ fill: 'var(--text-muted)' }}>L</text>
-      <text x={110} y={14} fontSize="10" style={{ fill: 'var(--text-muted)' }}>R (sorted)</text>
+      <text x={10} y={14} fontSize="11" style={{ fill: 'var(--text-muted)' }}>L</text>
+      <text x={110} y={14} fontSize="11" style={{ fill: 'var(--text-muted)' }}>R (sorted)</text>
       {[['0', 'var(--viz-visited)'], ['1', 'var(--viz-visited)'], ['9', 'var(--viz-current)'], ['10', 'var(--viz-muted)']].map(([v, c], i) => chip(10 + (i % 2) * 32, 22 + Math.floor(i / 2) * 28, v, c, v === '9' ? 3.5 : 2))}
       {[['0', 'var(--viz-result)', 4], ['4', 'var(--viz-muted)', 2], ['15', 'var(--viz-muted)', 2], ['19', 'var(--viz-muted)', 2], ['23', 'var(--viz-muted)', 2], ['27', 'var(--viz-muted)', 2]].map(([v, c, w], i) =>
         chip(110 + (i % 3) * 30, 22 + Math.floor(i / 3) * 28, v as string, c as string, w as number, false, i > 0),
       )}
       <path d="M72 42 C 88 42, 94 34, 108 34" fill="none" stroke="var(--viz-current)" strokeWidth={2} />
       <path d="M108 34 l-6 -4 v8 z" fill="var(--viz-current)" />
-      <text x={100} y={86} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-muted)' }}>best s + R[it - 1] ≤ cap</text>
+      <text x={100} y={86} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-muted)' }}>best s + R[it - 1] ≤ cap</text>
     </Svg>
   );
 }

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import styles from './DpTableRenderer.module.css';
 
 export type DpCellState = 'empty' | 'filled' | 'current' | 'read' | 'best';
@@ -27,8 +28,19 @@ export interface DpTableView {
 /** A small dp table: input rows on top, dp rows below; the cell being written and the cells it reads are marked. */
 export default function DpTableRenderer({ view }: { view: DpTableView }) {
   const { corner, colLabels, rows, note } = view;
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // A wide table scrolls inside its own box; keep the cell being written in view (scrolls this box only, never the page).
+  useEffect(() => {
+    const root = rootRef.current;
+    const cell = root?.querySelector<HTMLElement>('[data-state="current"], [data-state="best"]');
+    if (!root || !cell || root.scrollWidth <= root.clientWidth) return;
+    const left = cell.offsetLeft - root.clientWidth / 2 + cell.offsetWidth / 2;
+    root.scrollLeft = Math.max(0, left);
+  }, [view]);
+
   return (
-    <div className={styles.root}>
+    <div className={styles.root} ref={rootRef}>
       {note !== null && (
         <p className={styles.note} data-testid="dp-note">
           {note}

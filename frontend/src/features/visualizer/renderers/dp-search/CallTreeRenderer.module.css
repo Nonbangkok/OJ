@@ -131,6 +131,13 @@
 .cell_right rect {
   stroke: var(--viz-frontier);
   stroke-width: 3.5;
+  stroke-dasharray: 5 3;
+}
+
+/* L / R under a scanned cell: the side is readable without colour. */
+.cellSide {
+  font-weight: 700;
+  fill: var(--text-primary);
 }
 
 .cell_right .cellText {

@@ -108,6 +108,50 @@ describe('coinChange module', () => {
     expect(lit(must(skip))).toContain('if (s - c >= 0 && fewest[s - c] != INF)');
   });
 
+  it('every lit line of every variant is inside the shown code, in that variant\'s own section, and is the statement the step depicts', () => {
+    const lines = m.code.split('\n');
+    const find = (needle: string, from = 0) => lines.findIndex((l, i) => i >= from && l.includes(needle)) + 1;
+    const sec1 = find('// 1.');
+    const sec2 = find('// 2.');
+    const sec3 = find('// 3.');
+    const out = find("cout << combos[x]");
+    const sections: Record<Variant, [number, number]> = { combos: [sec1, sec2 - 1], orders: [sec2, sec3 - 1], fewest: [sec3, out - 1] };
+    const expected: Record<Variant, string> = {
+      combos: 'combos[s] = (combos[s] + combos[s - c]) % MOD;',
+      orders: 'orders[s] = (orders[s] + orders[s - c]) % MOD;',
+      fewest: 'fewest[s] = min(fewest[s], fewest[s - c] + 1);',
+    };
+    // the loop order each variant runs, from the code it shows
+    const loopOrder: Record<Variant, string[]> = {
+      combos: ['for (int c : coin)', 'for (int s = c; s <= x; s++)'],
+      orders: ['for (int s = 1; s <= x; s++)', 'for (int c : coin)'],
+      fewest: ['for (int s = 1; s <= x; s++)', 'for (int c : coin)'],
+    };
+    for (const variant of ['combos', 'orders', 'fewest'] as Variant[]) {
+      const steps = run('3 6\n1 3 4', variant);
+      const [from, to] = sections[variant];
+      expect(m.codeFor).toBeUndefined();
+      const body = lines.slice(from - 1, to).join('\n');
+      for (const needle of loopOrder[variant]) expect(body).toContain(needle);
+      expect(body.indexOf(loopOrder[variant][0])).toBeLessThan(body.indexOf(loopOrder[variant][1]));
+      expect(body).toContain(expected[variant]);
+      steps.forEach((s, k) => {
+        for (const l of s.line) {
+          expect(l).toBeGreaterThanOrEqual(1);
+          expect(l).toBeLessThanOrEqual(lines.length);
+          const inSection = l >= from && l <= to;
+          const header = k === 0 && l < sec1;
+          const outLine = k === steps.length - 1 && l >= out;
+          expect(inSection || header || outLine).toBe(true);
+        }
+        // a step that applies the recurrence lights exactly that variant's statement
+        if (s.narration.includes(' = ') && s.vars.c !== undefined && s.vars.s !== undefined && !s.narration.includes('ข้าม') && k > 1 && k < steps.length - 1 && !s.narration.includes('มากกว่า')) {
+          expect(lit(s)).toContain(expected[variant].split(' = ')[0]);
+        }
+      });
+    }
+  });
+
   it('an unusable coin bigger than x draws an empty inner loop for combos', () => {
     const steps = run('2 3\n5 1', 'combos');
     expect(last(steps).vars.answer).toBe(1);
