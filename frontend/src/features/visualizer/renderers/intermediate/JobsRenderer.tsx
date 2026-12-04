@@ -1,3 +1,4 @@
+import { FitSvg, textScaleBounds } from '../../motion';
 import styles from './GreedyViews.module.css';
 
 export interface JobsView {
@@ -17,6 +18,8 @@ const TOP = 34;
 const ROW_H = 28;
 const BAR_H = 16;
 const AXIS_H = 28;
+// Text is 15 units: the fit keeps it between 11 and 28px. The root's padding (16 x 24 px) does not scale.
+const FIT = { ...textScaleBounds(15, 15), insetX: 16, insetY: 24 };
 
 export const jobsHeight = (rows: number): number => TOP + rows * ROW_H + AXIS_H;
 
@@ -30,10 +33,11 @@ export default function JobsRenderer({ view }: { view: JobsView }) {
   const axisY = TOP + jobs.length * ROW_H + 4;
   return (
     <div className={styles.root}>
-      <svg
+      <FitSvg
         className={styles.svg}
-        viewBox={`0 0 ${W} ${H}`}
-        style={{ maxWidth: `${W * 1.5}px` }}
+        viewWidth={W}
+        viewHeight={H}
+        fit={FIT}
         role="img"
         aria-label={`${jobs.length} jobs run back to back from time 0, with their deadlines`}
         fontSize={15}
@@ -51,20 +55,20 @@ export default function JobsRenderer({ view }: { view: JobsView }) {
           const late = job.finish === null ? null : job.finish - job.d;
           return (
             <g key={job.label} className={styles[`s_${job.state}`]} data-testid="job" data-state={job.state} data-label={job.label}>
-              <text className={styles.label} x={LABEL_W} y={y + BAR_H / 2 + 4.5} textAnchor="end">{job.label} d={job.d}</text>
+              <text className={styles.label} data-motion-key={`label-${job.label}`} x={LABEL_W} y={y + BAR_H / 2 + 4.5} textAnchor="end">{job.label} d={job.d}</text>
               {job.start !== null && job.finish !== null && (
-                <rect className={styles.shape} x={x(job.start)} y={y} width={Math.max(2, x(job.finish) - x(job.start))} height={BAR_H} rx={3} />
+                <rect className={styles.shape} data-motion-key={`bar-${job.label}`} data-motion-value={job.state} x={x(job.start)} y={y} width={Math.max(2, x(job.finish) - x(job.start))} height={BAR_H} rx={3} />
               )}
-              <line className={styles.deadline} x1={x(job.d)} x2={x(job.d)} y1={y - 4} y2={y + BAR_H + 4} />
+              <line className={styles.deadline} data-motion-key={`deadline-${job.label}`} x1={x(job.d)} x2={x(job.d)} y1={y - 4} y2={y + BAR_H + 4} />
               {late !== null && (
-                <text className={late > 0 ? styles.late : styles.num} x={W - 6} y={y + BAR_H / 2 + 4.5} textAnchor="end" data-testid="lateness">
+                <text className={late > 0 ? styles.late : styles.num} data-motion-key={`lateness-${job.label}`} data-motion-value={late} x={W - 6} y={y + BAR_H / 2 + 4.5} textAnchor="end" data-testid="lateness">
                   {late > 0 ? `+${late}` : late}
                 </text>
               )}
             </g>
           );
         })}
-      </svg>
+      </FitSvg>
     </div>
   );
 }

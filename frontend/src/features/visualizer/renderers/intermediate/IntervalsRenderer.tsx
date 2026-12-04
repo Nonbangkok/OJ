@@ -1,3 +1,4 @@
+import { FitSvg, textScaleBounds } from '../../motion';
 import styles from './IntervalsRenderer.module.css';
 
 export type IntervalState = 'pending' | 'current' | 'taken' | 'skipped';
@@ -20,8 +21,9 @@ const TOP = 30;
 const ROW_H = 28;
 const BAR_H = 16;
 const AXIS_H = 28;
-// 15 in a 440-wide drawing is still 11px or more when a phone shrinks the drawing to about 0.77.
+// The fit keeps 15 between 11 and 28px; the root's padding (16 x 24 px) does not scale.
 const FONT = 15;
+const FIT = { ...textScaleBounds(FONT, FONT), insetX: 16, insetY: 24 };
 
 export const intervalsHeight = (rows: number): number => TOP + rows * ROW_H + AXIS_H;
 
@@ -39,10 +41,11 @@ export default function IntervalsRenderer({ view }: { view: IntervalsView }) {
 
   return (
     <div className={styles.root}>
-      <svg
+      <FitSvg
         className={styles.svg}
-        viewBox={`0 0 ${W} ${H}`}
-        style={{ maxWidth: `${W * 1.5}px` }}
+        viewWidth={W}
+        viewHeight={H}
+        fit={FIT}
         role="img"
         aria-label={`${items.length} activities on a number line from 0 to ${axisMax}`}
         fontSize={FONT}
@@ -57,26 +60,26 @@ export default function IntervalsRenderer({ view }: { view: IntervalsView }) {
           const y = TOP + row * ROW_H + (ROW_H - BAR_H) / 2;
           return (
             <g key={it.label} className={`${styles.item} ${styles[`state_${it.state}`]}`} data-testid="interval" data-state={it.state} data-label={it.label}>
-              <text className={styles.label} x={LABEL_W} y={y + BAR_H / 2 + 4.5} textAnchor="end">
+              <text className={styles.label} data-motion-key={`label-${it.label}`} x={LABEL_W} y={y + BAR_H / 2 + 4.5} textAnchor="end">
                 {it.label} [{it.s},{it.e})
               </text>
-              <rect className={styles.bar} x={x(it.s)} y={y} width={Math.max(2, x(it.e) - x(it.s))} height={BAR_H} rx={3} />
+              <rect className={styles.bar} data-motion-key={`bar-${it.label}`} data-motion-value={it.state} x={x(it.s)} y={y} width={Math.max(2, x(it.e) - x(it.s))} height={BAR_H} rx={3} />
               {it.state === 'skipped' && (
-                <line className={styles.strike} x1={x(it.s)} x2={x(it.e)} y1={y + BAR_H / 2} y2={y + BAR_H / 2} />
+                <line className={styles.strike} data-motion-key={`strike-${it.label}`} x1={x(it.s)} x2={x(it.e)} y1={y + BAR_H / 2} y2={y + BAR_H / 2} />
               )}
             </g>
           );
         })}
         {lastX !== null && (
           <g className={styles.lastEnd} data-testid="last-end">
-            <line x1={lastX} x2={lastX} y1={TOP - 6} y2={axisY} />
-            <text x={lastX} y={TOP - 12} textAnchor={lastX > W - 70 ? 'end' : 'middle'}>lastEnd = {lastEnd}</text>
+            <line data-motion-key="last-end-line" x1={lastX} x2={lastX} y1={TOP - 6} y2={axisY} />
+            <text data-motion-key="last-end-text" x={lastX} y={TOP - 12} textAnchor={lastX > W - 70 ? 'end' : 'middle'}>lastEnd = {lastEnd}</text>
           </g>
         )}
         {lastX === null && (
-          <text className={styles.lastEndNone} data-testid="last-end-none" x={PLOT_X} y={TOP - 12}>lastEnd = -∞</text>
+          <text className={styles.lastEndNone} data-motion-key="last-end-text" data-testid="last-end-none" x={PLOT_X} y={TOP - 12}>lastEnd = -∞</text>
         )}
-      </svg>
+      </FitSvg>
     </div>
   );
 }
