@@ -148,3 +148,43 @@ export function ZFunctionIllustration() {
     </svg>
   );
 }
+
+/** Two equal substrings (solid and dotted frames) and the prefix-hash rows they are read from. */
+export function RollingHashIllustration() {
+  const s = ['a', 'b', 'r', 'a', 'c', 'a', 'b', 'r', 'a'];
+  const x = (i: number) => 8 + i * 20;
+  const inA = (i: number) => i < 4;
+  const inB = (i: number) => i >= 5;
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <g fontSize="12" textAnchor="middle" fontFamily="var(--font-family-mono)" style={{ fontVariantLigatures: 'none' }}>
+        {s.map((c, i) => (
+          <g key={i} style={{ color: inA(i) ? 'var(--viz-frontier)' : inB(i) ? 'var(--viz-read)' : 'var(--viz-muted)' }}>
+            <rect
+              x={x(i)}
+              y={14}
+              width={18}
+              height={20}
+              rx={3}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={inA(i) || inB(i) ? 2.5 : 1.5}
+              strokeDasharray={inB(i) ? '1 3' : undefined}
+              strokeLinecap="round"
+            />
+            <text x={x(i) + 9} y={29} style={{ fill: 'var(--text-primary)' }}>{c}</text>
+          </g>
+        ))}
+      </g>
+      <g fontSize="11" textAnchor="middle" fontFamily="var(--font-family-mono)" style={{ fontVariantLigatures: 'none', fill: 'var(--text-secondary)' }}>
+        <text x={20} y={56}>h[0]</text>
+        <text x={62} y={56}>h[4]</text>
+        <text x={118} y={56}>h[5]</text>
+        <text x={174} y={56}>h[9]</text>
+      </g>
+      <path d="M20 62 q21 14 42 0" fill="none" stroke="var(--viz-frontier)" strokeWidth={2} />
+      <path d="M118 62 q28 14 56 0" fill="none" stroke="var(--viz-read)" strokeWidth={2} strokeDasharray="1 4" strokeLinecap="round" />
+      <text x={100} y={90} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-secondary)' }}>h[l+k] - h[l] * B^k</text>
+    </svg>
+  );
+}
