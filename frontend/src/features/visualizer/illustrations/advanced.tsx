@@ -160,3 +160,53 @@ export function MatrixPowerIllustration() {
     </svg>
   );
 }
+
+/** Dense Prim: four points on the plane, the tree grown so far green, the key[] row of costs underneath. Same tokens as GraphRenderer. */
+export function PrimDenseIllustration() {
+  const pts: [number, number, string][] = [
+    [30, 30, '0'],
+    [80, 54, '1'],
+    [150, 22, '2'],
+    [124, 66, '3'],
+  ];
+  const tree: [number, number, string][] = [
+    [0, 1, '4'],
+    [1, 3, '3'],
+  ];
+  const keys = ['0', '4', '9', '3'];
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {tree.map(([a, b, w]) => (
+        <g key={`${a}-${b}`} style={{ color: 'var(--viz-visited)' }}>
+          <line x1={pts[a][0]} y1={pts[a][1]} x2={pts[b][0]} y2={pts[b][1]} stroke="currentColor" strokeWidth={3.5} />
+          <text x={(pts[a][0] + pts[b][0]) / 2} y={(pts[a][1] + pts[b][1]) / 2 - 5} fontSize="11" fontWeight="600" textAnchor="middle" fill="currentColor">{w}</text>
+        </g>
+      ))}
+      <line x1={pts[1][0]} y1={pts[1][1]} x2={pts[2][0]} y2={pts[2][1]} stroke="var(--viz-read)" strokeWidth={1.5} strokeDasharray="4 3" />
+      <g fontSize="11" fontWeight="700" textAnchor="middle">
+        {pts.map(([x, y, id], i) => (
+          <g key={id}>
+            <circle
+              cx={x}
+              cy={y}
+              r={NODE_R}
+              fill="var(--background-primary)"
+              stroke={i === 2 ? 'var(--viz-frontier)' : 'var(--viz-visited)'}
+              strokeWidth={3}
+              strokeDasharray={i === 2 ? '4 3' : undefined}
+            />
+            <text x={x} y={y + 4} style={{ fill: 'var(--text-primary)' }}>{id}</text>
+          </g>
+        ))}
+      </g>
+      <g fontSize="11" fontWeight="600" textAnchor="middle">
+        {keys.map((k, i) => (
+          <g key={i} style={{ color: 'var(--viz-muted)' }}>
+            <rect x={56 + i * 26} y={78} width={22} height={16} rx={3} fill="none" stroke="currentColor" strokeWidth={1.5} />
+            <text x={67 + i * 26} y={90} style={{ fill: 'var(--text-primary)' }}>{k}</text>
+          </g>
+        ))}
+      </g>
+    </svg>
+  );
+}

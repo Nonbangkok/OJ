@@ -1,4 +1,4 @@
-import { KruskalIllustration, MatrixPowerIllustration, PrimIllustration } from '../illustrations/advanced';
+import { KruskalIllustration, MatrixPowerIllustration, PrimDenseIllustration, PrimIllustration } from '../illustrations/advanced';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -48,6 +48,26 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(M log M)',
     Illustration: PrimIllustration,
     load: () => import('../algorithms/advanced/prim'),
+  },
+  {
+    slug: 'prim-dense',
+    name: 'Prim O(N^2) (dense graph)',
+    nameTh: 'Prim แบบ O(N^2)',
+    tags: [
+      'prim', 'prim n^2', 'dense graph', 'complete graph', 'mst', 'minimum spanning tree', 'manhattan', 'key array',
+      'กราฟหนาแน่น', 'กราฟสมบูรณ์', 'ต้นไม้ที่ถูกที่สุด', 'พริม', 'ระยะ manhattan',
+    ],
+    track: 'advanced',
+    order: 112,
+    lessonSlug: 'mst',
+    summaryTh: 'Prim แบบไม่มี heap สำหรับกราฟสมบูรณ์: เก็บ key[v] ไว้ แล้วไล่หาจุดที่ key น้อยสุดทุกรอบ',
+    howItWorksTh:
+      'ถ้ากราฟเป็นกราฟสมบูรณ์ (เช่นจุดบนระนาบ ราคาเชื่อมคือระยะ Manhattan) จะมีเส้นเป็นล้านเส้น Kruskal ต้องสร้างและเรียงทั้งหมด '
+      + 'Prim แบบนี้เลยไม่เก็บเส้นเลย เก็บแค่ key[v] = ราคาเส้นที่ถูกที่สุดจากต้นไม้ไป v ทุกรอบไล่หาจุดนอกต้นไม้ที่ key น้อยที่สุดด้วยลูปธรรมดา (O(N)) '
+      + 'เอาเข้าต้นไม้ แล้วอัปเดต key ของทุกจุดที่เหลือด้วย cost(u, v) สด ๆ (O(N)) รอบละ O(N) ทั้งหมด O(N^2) โดยไม่ต้องใช้ heap',
+    complexity: 'O(N^2)',
+    Illustration: PrimDenseIllustration,
+    load: () => import('../algorithms/advanced/primDense'),
   },
   {
     slug: 'matrix-exponentiation',
