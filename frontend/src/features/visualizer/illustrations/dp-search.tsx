@@ -203,3 +203,28 @@ export function MeetMiddleIllustration() {
     </Svg>
   );
 }
+
+/** Range tree over an array: the crossing segment around the middle is marked (suffix violet, prefix amber). */
+export function MaxSubarrayIllustration() {
+  const a = [-2, 1, -3, 4, -1, 2, 1, -5];
+  const x = (i: number) => 14 + i * 22;
+  return (
+    <Svg>
+      <Box x={100} y={12} label="[0,8)" color="var(--viz-frontier)" w={40} />
+      <Box x={52} y={38} label="[0,4)" color="var(--viz-visited)" w={40} />
+      <Box x={148} y={38} label="[4,8)" color="var(--viz-visited)" w={40} />
+      {edge(100, 22, 56, 28)}
+      {edge(100, 22, 144, 28)}
+      {a.map((v, i) => {
+        const color = i === 3 ? 'var(--viz-read)' : i >= 4 && i <= 6 ? 'var(--viz-frontier)' : 'var(--viz-muted)';
+        return (
+          <g key={i} style={{ color }}>
+            <rect x={x(i) - 10} y={62} width={20} height={22} rx={4} fill="none" stroke="currentColor" strokeWidth={i >= 3 && i <= 6 ? 3 : 1.5} />
+            <text x={x(i)} y={77} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-primary)' }}>{v}</text>
+          </g>
+        );
+      })}
+      <line x1={x(3) + 11} y1={56} x2={x(3) + 11} y2={90} stroke="var(--viz-current)" strokeWidth={2} strokeDasharray="3 3" />
+    </Svg>
+  );
+}

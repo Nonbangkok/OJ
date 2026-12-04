@@ -1,4 +1,4 @@
-import { FibMemoIllustration, MinCostStonesIllustration, LisIllustration, CoinChangeIllustration, WorkdaysIllustration, WaterJugIllustration, MeetMiddleIllustration } from '../illustrations/dp-search';
+import { FibMemoIllustration, MinCostStonesIllustration, LisIllustration, CoinChangeIllustration, WorkdaysIllustration, WaterJugIllustration, MeetMiddleIllustration, MaxSubarrayIllustration } from '../illustrations/dp-search';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -133,5 +133,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(2^(N/2)·N)',
     Illustration: MeetMiddleIllustration,
     load: () => import('../algorithms/dp-search/meetInTheMiddle'),
+  },
+  {
+    slug: 'max-subarray-dc',
+    name: 'Maximum subarray (divide and conquer)',
+    nameTh: 'Maximum subarray แบบแบ่งครึ่ง',
+    tags: ['maximum subarray', 'max subarray', 'divide and conquer', 'recursion', 'crossing', 'suffix', 'prefix', 'kadane', 'แบ่งครึ่ง', 'ผลรวมมากสุดของช่วงที่ติดกัน', 'คร่อมกลาง', 'แบ่ง แก้ รวม'],
+    track: 'intermediate',
+    order: 215,
+    lessonSlug: 'divide-and-conquer',
+    summaryTh: 'หาผลรวมมากสุดของช่วงที่ติดกัน โดยแบ่งอาเรย์ครึ่งหนึ่ง แล้วรวมคำตอบจากซ้าย ขวา และช่วงที่คร่อมกลาง',
+    howItWorksTh:
+      'ช่วงที่ดีที่สุดใน a[l, r) อยู่ได้สามแบบ ทั้งก้อนอยู่ครึ่งซ้าย ทั้งก้อนอยู่ครึ่งขวา หรือ คร่อมกลาง สองแบบแรก recursion จัดการ (ต้นไม้ด้านบน แต่ละโหนดคือช่วง [l, r)) '
+      + 'ส่วนแบบคร่อมต้องมีทั้ง a[m - 1] และ a[m] จึงเป็น suffix ของครึ่งซ้ายต่อกับ prefix ของครึ่งขวา สองส่วนนี้เลือกแยกกันได้ '
+      + 'ไล่ suffix จาก m - 1 ไปทางซ้ายเก็บผลรวมมากสุดเป็น leftBest แล้วไล่ prefix จาก m ไปทางขวาเก็บ rightBest คำตอบของช่วงนี้คือ max(answer, leftBest + rightBest) '
+      + 'ในภาพเส้นประคือจุดกลาง m ช่องสีม่วงคือ suffix ช่องสีส้มคือ prefix ขั้นรวมใช้ O(n) จึงได้ T(n) = 2T(n/2) + O(n) = O(n log n)',
+    complexity: 'O(n log n)',
+    Illustration: MaxSubarrayIllustration,
+    load: () => import('../algorithms/dp-search/maxSubarrayDc'),
   },
 ];

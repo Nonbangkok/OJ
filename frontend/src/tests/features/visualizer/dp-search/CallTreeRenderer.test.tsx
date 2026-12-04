@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import CallTreeRenderer, { layoutCallTree, NODE_W, type CallTreeView } from '../../../../features/visualizer/renderers/dp-search/CallTreeRenderer';
 import { last } from './helpers';
 import fibMemo from '../../../../features/visualizer/algorithms/dp-search/fibMemo';
+import maxSubarray from '../../../../features/visualizer/algorithms/dp-search/maxSubarrayDc';
 
 const view: CallTreeView = {
   nodes: [
@@ -49,9 +50,12 @@ describe('CallTreeRenderer', () => {
       return l;
     };
     const fib = fibMemo.parse('10', {});
-    if (!('value' in fib)) throw new Error('parse failed');
+    const maxSub = maxSubarray.parse(`12\n${Array(12).fill('1').join(' ')}`, {});
+    if (!('value' in fib) || !('value' in maxSub)) throw new Error('parse failed');
     const wf = inside(last(fibMemo.trace(fib.value)).view as CallTreeView);
     // About 11px text needs the drawing to be no wider than this, so a phone scrolls at most a little.
+    const wm = inside(last(maxSubarray.trace(maxSub.value)).view as CallTreeView);
     expect(wf.W).toBeLessThanOrEqual(900);
+    expect(wm.W).toBeLessThanOrEqual(900);
   });
 });

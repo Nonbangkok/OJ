@@ -7,6 +7,7 @@ import coinChange from '../../../../features/visualizer/algorithms/dp-search/coi
 import noThreeWorkdays from '../../../../features/visualizer/algorithms/dp-search/noThreeWorkdays';
 import waterJug from '../../../../features/visualizer/algorithms/dp-search/waterJug';
 import meetInTheMiddle from '../../../../features/visualizer/algorithms/dp-search/meetInTheMiddle';
+import maxSubarrayDc from '../../../../features/visualizer/algorithms/dp-search/maxSubarrayDc';
 import type { AlgorithmModule, Options } from '../../../../features/visualizer/types';
 
 /**
@@ -26,6 +27,7 @@ const CASES: [string, AlgorithmModule<any, any>, string, Options[]][] = [
   ['no-three-workdays', noThreeWorkdays, '04-dynamic-programming/dp-basics.md', [{}]],
   ['water-jug-bfs', waterJug, '03-search/state-space-search.md', [{}]],
   ['meet-in-the-middle', meetInTheMiddle, '03-search/state-space-search.md', [{}]],
+  ['max-subarray-dc', maxSubarrayDc, '02-divide-and-conquer/divide-and-conquer.md', [{}]],
   ['coin-change', coinChange, '04-dynamic-programming/dp-basics.md', [{ variant: 'combos' }, { variant: 'orders' }, { variant: 'fewest' }]],
 ];
 
