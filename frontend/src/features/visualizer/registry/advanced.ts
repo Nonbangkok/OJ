@@ -1,4 +1,4 @@
-import { KruskalIllustration } from '../illustrations/advanced';
+import { KruskalIllustration, PrimIllustration } from '../illustrations/advanced';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -27,5 +27,26 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(M log M)',
     Illustration: KruskalIllustration,
     load: () => import('../algorithms/advanced/kruskalDsu'),
+  },
+  {
+    slug: 'prim',
+    name: 'Prim (MST)',
+    nameTh: 'Prim',
+    tags: [
+      'prim', 'mst', 'minimum spanning tree', 'spanning tree', 'priority queue', 'heap', 'greedy',
+      'ต้นไม้แบบทอดข้าม', 'ต้นไม้ที่ถูกที่สุด', 'พริม', 'cut property',
+    ],
+    track: 'advanced',
+    order: 111,
+    lessonSlug: 'mst',
+    summaryTh: 'ปลูกต้นไม้จากจุดเดียว แล้วหยิบเส้นที่ถูกที่สุดที่ต่อจากต้นไม้ออกไปหาจุดใหม่ทีละเส้น',
+    howItWorksTh:
+      'Prim ปลูกต้นไม้จากจุด 1 แล้วค่อย ๆ ขยาย ทุกรอบหยิบเส้นที่ถูกที่สุดที่ต่อจากต้นไม้ออกไปหาจุดที่ยังไม่อยู่ในต้นไม้ '
+      + 'ซึ่งตรงกับ cut property เลย (ต้นไม้ตอนนี้เป็นฝั่ง A ที่เหลือเป็นฝั่ง B) ใช้ min-heap ของ (ราคาเส้น, จุด) แบบเดียวกับ Dijkstra '
+      + 'แต่ค่าที่ใส่ใน heap คือราคาของเส้นเดียว ไม่ใช่ระยะสะสม ตอนหยิบถ้าจุดนั้นอยู่ในต้นไม้แล้วก็เป็นของเก่า ข้ามไป '
+      + 'ถ้ายังไม่อยู่ก็เพิ่มเข้าต้นไม้ แล้ว push เส้นที่ออกไปหาจุดนอกต้นไม้ พอ heap ว่างถ้า added < n แปลว่ากราฟไม่เชื่อมกัน (DISCONNECTED)',
+    complexity: 'O(M log M)',
+    Illustration: PrimIllustration,
+    load: () => import('../algorithms/advanced/prim'),
   },
 ];

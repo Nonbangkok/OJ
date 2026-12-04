@@ -55,3 +55,53 @@ export function KruskalIllustration() {
     </svg>
   );
 }
+
+/** Prim growing from node 1: tree nodes and edges green, nodes waiting in the heap dashed amber (GraphRenderer's settled / frontier). */
+export function PrimIllustration() {
+  const nodes: [number, number, string, 'tree' | 'frontier' | 'idle'][] = [
+    [36, 48, '1', 'tree'],
+    [84, 22, '3', 'tree'],
+    [92, 74, '2', 'tree'],
+    [146, 30, '4', 'frontier'],
+    [160, 72, '5', 'frontier'],
+  ];
+  const edges: [number, number, 'tree' | 'cut' | 'idle', string][] = [
+    [0, 1, 'tree', '1'],
+    [1, 2, 'tree', '2'],
+    [0, 2, 'idle', '4'],
+    [2, 3, 'cut', '5'],
+    [1, 3, 'idle', '8'],
+    [1, 4, 'idle', '6'],
+  ];
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {edges.map(([a, b, kind, w]) => {
+        const [x1, y1] = nodes[a];
+        const [x2, y2] = nodes[b];
+        const color = kind === 'tree' ? 'var(--viz-visited)' : kind === 'cut' ? 'var(--viz-read)' : 'var(--viz-muted)';
+        return (
+          <g key={`${a}-${b}`} style={{ color }}>
+            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="currentColor" strokeWidth={kind === 'idle' ? 1.5 : 3.5} />
+            <text x={(x1 + x2) / 2 + 4} y={(y1 + y2) / 2 - 4} fontSize="11" fontWeight="600" textAnchor="middle" fill="currentColor">{w}</text>
+          </g>
+        );
+      })}
+      <g fontSize="11" fontWeight="700" textAnchor="middle">
+        {nodes.map(([x, y, id, state]) => (
+          <g key={id}>
+            <circle
+              cx={x}
+              cy={y}
+              r={NODE_R}
+              fill="var(--background-primary)"
+              stroke={state === 'tree' ? 'var(--viz-visited)' : state === 'frontier' ? 'var(--viz-frontier)' : 'var(--viz-muted)'}
+              strokeWidth={state === 'idle' ? 1.5 : 3}
+              strokeDasharray={state === 'frontier' ? '4 3' : undefined}
+            />
+            <text x={x} y={y + 4} style={{ fill: 'var(--text-primary)' }}>{id}</text>
+          </g>
+        ))}
+      </g>
+    </svg>
+  );
+}
