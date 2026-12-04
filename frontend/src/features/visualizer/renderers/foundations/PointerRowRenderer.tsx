@@ -55,7 +55,7 @@ export function pointerRowNaturalWidth(n: number): number {
 /**
  * One row of cells with pointer labels, a window bar, badges and a readout. As an entry's Renderer it
  * grows to fill the canvas. A row inside a bigger drawing passes `scale` (at most that size, narrower
- * only when the canvas is); compact rows keep 1 and their slots share the width they are given. Motion: the cells, each pointer label, the window bar and the badges
+ * only when the canvas is); compact rows keep `scale` (1 if none) and their slots share the width they are given. Motion: the cells, each pointer label, the window bar and the badges
  * carry `data-motion-key`, so pointers slide between cells and the bar moves and stretches.
  */
 export default function PointerRowRenderer({
@@ -75,7 +75,7 @@ export default function PointerRowRenderer({
   const filled = useFitScale(pointerRowNaturalWidth(n), POINTER_ROW.HEIGHT_PX, { ...bounds, max: POINTER_ROW.MAX_SCALE });
   // A row with a given scale keeps it, its slots narrowing only when the canvas is too narrow for it.
   const narrowed = useFitScale(pointerRowNaturalWidth(n), POINTER_ROW.HEIGHT_PX, { ...bounds, max: scale ?? 1, axis: 'width' });
-  const fit = compact ? 1 : scale === undefined ? filled : narrowed;
+  const fit = compact ? (scale ?? 1) : scale === undefined ? filled : narrowed;
   const w = view.window;
   const bar = w && w[1] >= w[0] && w[0] < n ? { from: w[0], to: Math.min(w[1], n - 1) } : null;
 

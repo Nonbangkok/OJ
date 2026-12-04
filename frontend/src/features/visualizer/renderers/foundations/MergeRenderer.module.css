@@ -17,20 +17,6 @@
   color: var(--text-secondary);
 }
 
-/*
- * A compact PointerRowRenderer keeps scale 1 (its inline --viz-fit is 1). Here the three rows share one
- * scale, so the variables its rules read are set again, ahead of the inline ones, and its slots (which
- * share the width, up to 2.75rem) may grow with it.
- */
-.row [role='img'] {
-  --viz-fit: var(--merge-fit, 1) !important;
-  --viz-fit-text: var(--merge-text, 1) !important;
-}
-
-.row [data-index] {
-  max-width: calc(2.75rem * var(--merge-fit, 1)) !important;
-}
-
 .readout {
   min-height: calc(1.5rem * var(--merge-text, 1));
   text-align: center;

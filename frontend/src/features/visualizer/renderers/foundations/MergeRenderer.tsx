@@ -19,8 +19,7 @@ export const MERGE_LAYOUT = { ROW_POINTERS_PX: 92, ROW_OUT_PX: 66, READOUT_PX: 4
 
 /**
  * Three compact PointerRowRenderer rows: A with i, B with j, and the output so far. The rows share one
- * scale (the widest row, the output at its final length, decides it); the rows' own CSS variables are
- * overridden from here because a compact row keeps scale 1 on its own.
+ * scale (the widest row, the output at its final length, decides it), passed to each compact row.
  */
 export default function MergeRenderer({ view }: { view: MergeView }) {
   const total = view.a.values.length + view.b.values.length;
@@ -42,7 +41,7 @@ export default function MergeRenderer({ view }: { view: MergeView }) {
         <section key={name} className={styles.row} data-testid={`merge-row-${name}`}>
           <h3 className={styles.name}>{name}</h3>
           <div>
-            <PointerRowRenderer view={row} compact={name === 'out' ? 'no-pointers' : true} />
+            <PointerRowRenderer view={row} compact={name === 'out' ? 'no-pointers' : true} scale={fit} />
           </div>
         </section>
       ))}

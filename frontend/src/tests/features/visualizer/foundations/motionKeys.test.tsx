@@ -69,3 +69,15 @@ describe('foundations: motion keys and fit', () => {
     expect(screen.getAllByTestId(/merge-row-/)).toHaveLength(3);
   });
 });
+
+describe('merge rows scale through PointerRowRenderer', () => {
+  it('passes the shared scale to every row: each row root carries --viz-fit equal to the merge scale', () => {
+    const view = merge.trace({ A: [1, 4, 8], B: [2, 3, 9] })[3].view;
+    const { container } = render(canvas(700, 500, <MergeRenderer view={view} />));
+    const fit = Number((container.querySelector('[role="group"]') as HTMLElement).style.getPropertyValue('--merge-fit'));
+    expect(fit).toBeGreaterThan(1);
+    const rows = Array.from(container.querySelectorAll('[data-testid^="merge-row-"] [role="img"]')) as HTMLElement[];
+    expect(rows).toHaveLength(3);
+    for (const row of rows) expect(Number(row.style.getPropertyValue('--viz-fit'))).toBe(fit);
+  });
+});
