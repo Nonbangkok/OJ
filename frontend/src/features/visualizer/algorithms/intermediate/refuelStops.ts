@@ -97,8 +97,8 @@ function parse(text: string) {
 function trace({ target, fuel, stations: input }: RefuelInput): Step<RoadView>[] {
   const n = input.length;
   const st = input.map(([x, f], idx) => ({ x, f, idx })).sort((p, q) => p.x - q.x || p.f - q.f || p.idx - q.idx);
-  // Axis: far enough for the target, every station and the farthest reach the loop can get to.
-  const axisMax = Math.max(target, ...input.map(([x]) => x), fuel + input.reduce((s, [, f]) => s + f, 0));
+  // Axis: far enough for the target, every station and the farthest reach (the loop adds one station's fuel to a reach below target).
+  const axisMax = Math.max(target, ...input.map(([x]) => x), Math.min(fuel + input.reduce((s, [, f]) => s + f, 0), target + Math.max(0, ...input.map(([, f]) => f))));
   const steps: Step<RoadView>[] = [];
   const state: StationState[] = st.map(() => 'ahead');
   const order: typeof st = input.map(([x, f], idx) => ({ x, f, idx }));

@@ -152,7 +152,7 @@ function trace({ n }: PrimeRingInput): Step<BacktrackView>[] {
           : `ปิดวง: ring[${n - 1}] + ring[0] = ${ring[n - 1]} + ${ring[0]} = ${sum} ไม่ใช่จำนวนเฉพาะ วงนี้ใช้ไม่ได้ ways ยังเป็น ${ways}`,
       );
       closing = null;
-      push([L.ret], `คืนค่า place(${p}) กลับไปที่ตำแหน่ง ${p - 1} ที่เรียกมา`);
+      push([L.ret], `คืนค่า place(${p}) ${p === 1 ? 'กลับไปที่ main' : `กลับไปที่ place(${p - 1}) ที่เรียกมา`}`);
       return;
     }
     push([L.full], `pos = ${p} ยังไม่เท่า n = ${n} ต้องหาตัวที่จะวางต่อใน ring[${p}]`);
@@ -191,7 +191,7 @@ function trace({ n }: PrimeRingInput): Step<BacktrackView>[] {
     }
     v = null;
     cols[p - 1].fill('idle');
-    push([L.fnEnd], `คืนค่า place(${p}) ลองครบทุก v แล้ว ล้างตัวเลือกของตำแหน่ง ${p} กลับไปที่ตำแหน่ง ${p - 1} ที่เรียกมา`);
+    push([L.fnEnd], `คืนค่า place(${p}) ลองครบทุก v แล้ว ล้างตัวเลือกของตำแหน่ง ${p} ${p === 1 ? 'กลับไปที่ main' : `กลับไปที่ place(${p - 1}) ที่เรียกมา`}`);
   };
 
   ring[0] = 1;

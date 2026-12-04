@@ -205,7 +205,10 @@ describe('potions (min-heap)', () => {
       expect(steps[steps.length - 1].view.heap.length).toBe(reference(a));
       expect(steps.length).toBeLessThan(VISUALIZER.MAX_STEPS);
       checkLines(potions, steps);
-      for (const s of steps) if (s.narration.startsWith('hp') === false && s.narration.includes('ดื่มต่อได้')) expect(s.view.hp as number).toBeGreaterThanOrEqual(0);
+      for (const s of steps) {
+        if (s.narration.includes('ดื่มต่อได้') || s.narration.startsWith('drunk.pop()') || s.narration.startsWith('ตอบ')) expect(s.view.hp as number).toBeGreaterThanOrEqual(0);
+      }
+      expect(steps.some((s) => s.narration.includes('ดื่มต่อได้') || s.narration.startsWith('ตอบ'))).toBe(true);
     }
   });
 
@@ -284,5 +287,20 @@ describe('fractional knapsack', () => {
     expect(steps.some((s) => s.narration.includes('break'))).toBe(false);
     const full = fractionalKnapsack.trace({ cap: 3, items: [[3, 9], [4, 4]] });
     expect(full.some((s) => s.narration.includes('break'))).toBe(true);
+  });
+});
+
+describe('worst-case limits', () => {
+  it('refuel: 8 stations, target 200, fuel 1 stays under MAX_STEPS', () => {
+    const stations: [number, number][] = Array.from({ length: 8 }, (_, i) => [1 + i * 25, 99]);
+    expect(refuelStops.trace({ target: 200, fuel: 1, stations }).length).toBeLessThan(VISUALIZER.MAX_STEPS);
+  });
+  it('potions: 12 bottles that all force a throw stay under MAX_STEPS', () => {
+    const a = Array.from({ length: 12 }, (_, i) => (i % 2 === 0 ? 99 : -99));
+    expect(potions.trace({ a }).length).toBeLessThan(VISUALIZER.MAX_STEPS);
+  });
+  it('fractional knapsack: 8 items, capacity 30 stay under MAX_STEPS', () => {
+    const items: [number, number][] = Array.from({ length: 8 }, (_, i) => [20, 99 - i]);
+    expect(fractionalKnapsack.trace({ cap: 30, items }).length).toBeLessThan(VISUALIZER.MAX_STEPS);
   });
 });

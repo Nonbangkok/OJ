@@ -51,6 +51,16 @@ describe('greedy family renderers', () => {
     expect(screen.getByTestId('total').textContent).toBe('total = 14.6');
   });
 
+  it('RoadRenderer keeps station labels at least 20 units apart at the limit (target 200, a station every 25)', () => {
+    const stations: [number, number][] = Array.from({ length: 8 }, (_, i) => [1 + i * 25, 99]);
+    const steps = refuelStops.trace({ target: 200, fuel: 1, stations });
+    const { container } = render(<RoadRenderer view={steps[steps.length - 1].view} />);
+    const xs = [...container.querySelectorAll('[data-testid="station"] circle')].map((c) => Number(c.getAttribute('cx')));
+    expect(xs).toHaveLength(8);
+    const gaps = xs.slice(1).map((x, i) => x - xs[i]);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(20);
+  });
+
   it('every step of the largest inputs stays inside the viewBox', () => {
     const cases: [string, { view: unknown }[], (v: any) => ReactElement][] = [
       ['jobs', deadlineJobs.trace({ jobs: Array.from({ length: 10 }, (_, i) => [20, 99 - i] as [number, number]) }), (v) => <JobsRenderer view={v} />],
