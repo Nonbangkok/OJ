@@ -1,0 +1,125 @@
+.root {
+  position: relative;
+  overflow: auto;
+  padding: 1rem 0;
+}
+
+.note {
+  position: sticky;
+  left: 0;
+  padding: 0 0.5rem;
+  margin: 0 0 0.75rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.table {
+  border-collapse: separate;
+  border-spacing: 2px;
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.corner {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--background-primary);
+}
+
+.colLabel,
+.corner {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 0.125rem 0.25rem;
+  white-space: nowrap;
+}
+
+.rowLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+  white-space: nowrap;
+  padding: 0 0.5rem;
+  /* Stays put while a wide table scrolls under it. */
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--background-primary);
+}
+
+.cell {
+  min-width: 2rem;
+  height: 2rem;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  border: 2px solid var(--viz-muted);
+  border-radius: 4px;
+  background: var(--background-primary);
+}
+
+/* Input rows: the numbers the dp reads, quieter than the dp rows. */
+.input {
+  font-weight: 500;
+  color: var(--text-muted);
+  border-style: solid;
+  border-width: 1px;
+  padding: 1px;
+}
+
+/* Not filled yet: a dotted outline. */
+.state_empty {
+  border-style: dotted;
+  border-width: 1px;
+  padding: 1px;
+}
+
+.state_read {
+  border-color: var(--viz-read);
+  border-style: dashed;
+  border-width: 3px;
+  padding: 0;
+  color: var(--viz-read);
+}
+
+.state_current {
+  border-color: var(--viz-current);
+  color: var(--viz-current);
+  border-width: 3px;
+  padding: 0;
+}
+
+/* The result: the cell the answer sits in. */
+.state_best {
+  border-color: var(--viz-result);
+  color: var(--viz-result);
+  border-width: 3px;
+  padding: 0;
+  text-decoration: underline;
+}
+
+/* A phone is about 360px wide: tighten the cells so a typical table fits without scrolling. */
+@media (max-width: 480px) {
+  .cell {
+    min-width: 1.75rem;
+    font-size: 0.75rem;
+  }
+
+  .rowLabel {
+    padding: 0 0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell {
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+}

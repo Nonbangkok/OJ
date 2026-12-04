@@ -1,0 +1,149 @@
+.root {
+  padding: 0.75rem 0.5rem 1rem;
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  display: flex;
+  justify-content: center;
+  gap: 1.25rem;
+  margin: 0 0 0.5rem;
+}
+
+.facts div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+}
+
+.facts dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.note {
+  margin: 0 0 0.75rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.half {
+  margin: 0 0 1rem;
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+}
+
+.name {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.weights {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.sumsLabel {
+  margin: 0 0 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.empty {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  min-width: 2.25rem;
+  padding: 0.125rem 0.375rem;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--background-primary);
+  border: 2px solid var(--viz-muted);
+  border-radius: 4px;
+}
+
+/* Added by the current step: dashed amber, like a queue entry. */
+.chip_new {
+  border-style: dashed;
+  border-color: var(--viz-frontier);
+  color: var(--viz-frontier);
+}
+
+.chip_current {
+  border-color: var(--viz-current);
+  color: var(--viz-current);
+  border-width: 4px;
+  padding: 0 0.25rem;
+}
+
+/* An s above cap is skipped: faded and struck through, not only a lighter colour. */
+.chip_skip {
+  opacity: 0.55;
+  text-decoration: line-through;
+  border-style: dotted;
+}
+
+.chip_done {
+  border-width: 3px;
+  padding: 0 calc(0.375rem - 1px);
+  border-color: var(--viz-visited);
+  color: var(--viz-visited);
+}
+
+.chip_fit {
+  border-width: 3px;
+  padding: 0 calc(0.375rem - 1px);
+  border-color: var(--viz-read);
+  color: var(--viz-read);
+}
+
+.chip_over {
+  opacity: 0.5;
+  border-style: dotted;
+}
+
+.chip_match {
+  border-color: var(--viz-result);
+  color: var(--viz-result);
+  border-width: 4px;
+  padding: 0 0.25rem;
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chip {
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+}
