@@ -107,7 +107,7 @@ export default function CallTreeRenderer({ view }: { view: CallTreeView }) {
         viewBox={`0 0 ${L.W} ${L.H}`}
         width={L.W * 1.15}
         height={L.H * 1.15}
-        style={{ minWidth: `${Math.round(L.W * MIN_SCALE)}px` }}
+        style={{ minWidth: `${Math.round(L.W * MIN_SCALE)}px`, minHeight: `${Math.round(L.H * MIN_SCALE)}px` }}
         role="img"
         aria-label={`Call tree with ${shown} ${shown === 1 ? 'call' : 'calls'}`}
         fontSize={FONT}
