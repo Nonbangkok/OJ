@@ -180,3 +180,26 @@ export function WaterJugIllustration() {
     </Svg>
   );
 }
+
+/** Two bags of subset sums meeting: s on the left (blue), the best fit on the right (red), the rest faded. */
+export function MeetMiddleIllustration() {
+  const chip = (x: number, y: number, v: string, color: string, w: number, dashed = false, faded = false) => (
+    <g key={`${x}${y}`} style={{ color }} opacity={faded ? 0.5 : 1}>
+      <rect x={x} y={y} width={26} height={20} rx={4} fill="none" stroke="currentColor" strokeWidth={w} strokeDasharray={dashed ? '3 2' : undefined} />
+      <text x={x + 13} y={y + 14} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-primary)' }}>{v}</text>
+    </g>
+  );
+  return (
+    <Svg>
+      <text x={10} y={14} fontSize="10" style={{ fill: 'var(--text-muted)' }}>L</text>
+      <text x={110} y={14} fontSize="10" style={{ fill: 'var(--text-muted)' }}>R (sorted)</text>
+      {[['0', 'var(--viz-visited)'], ['1', 'var(--viz-visited)'], ['9', 'var(--viz-current)'], ['10', 'var(--viz-muted)']].map(([v, c], i) => chip(10 + (i % 2) * 32, 22 + Math.floor(i / 2) * 28, v, c, v === '9' ? 3.5 : 2))}
+      {[['0', 'var(--viz-result)', 4], ['4', 'var(--viz-muted)', 2], ['15', 'var(--viz-muted)', 2], ['19', 'var(--viz-muted)', 2], ['23', 'var(--viz-muted)', 2], ['27', 'var(--viz-muted)', 2]].map(([v, c, w], i) =>
+        chip(110 + (i % 3) * 30, 22 + Math.floor(i / 3) * 28, v as string, c as string, w as number, false, i > 0),
+      )}
+      <path d="M72 42 C 88 42, 94 34, 108 34" fill="none" stroke="var(--viz-current)" strokeWidth={2} />
+      <path d="M108 34 l-6 -4 v8 z" fill="var(--viz-current)" />
+      <text x={100} y={86} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-muted)' }}>best s + R[it - 1] ≤ cap</text>
+    </Svg>
+  );
+}

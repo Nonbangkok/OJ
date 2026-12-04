@@ -1,4 +1,4 @@
-import { FibMemoIllustration, MinCostStonesIllustration, LisIllustration, CoinChangeIllustration, WorkdaysIllustration, WaterJugIllustration } from '../illustrations/dp-search';
+import { FibMemoIllustration, MinCostStonesIllustration, LisIllustration, CoinChangeIllustration, WorkdaysIllustration, WaterJugIllustration, MeetMiddleIllustration } from '../illustrations/dp-search';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -115,5 +115,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(A·B)',
     Illustration: WaterJugIllustration,
     load: () => import('../algorithms/dp-search/waterJug'),
+  },
+  {
+    slug: 'meet-in-the-middle',
+    name: 'Meet in the middle',
+    nameTh: 'Meet in the middle',
+    tags: ['meet in the middle', 'subset sum', 'subsets', 'binary search', 'upper_bound', 'state space', 'two halves', 'ผลรวม subset', 'แบ่งครึ่ง', 'สองกอง', 'ไล่สองครึ่งแล้วจับคู่'],
+    track: 'intermediate',
+    order: 313,
+    lessonSlug: 'state-space-search',
+    summaryTh: 'เลือกของให้น้ำหนักรวมมากสุดแต่ไม่เกิน cap โดยไล่ผลรวม subset ของสองครึ่งแยกกัน แล้วจับคู่ด้วย binary search',
+    howItWorksTh:
+      'ไล่ทุก subset ของ N ชิ้นตรง ๆ คือ 2^N แต่ถ้าแบ่งของเป็นสองกอง กองซ้ายกับกองขวา แต่ละกองมีผลรวม subset แค่ 2^(N/2) แบบ '
+      + 'allSums สร้างผลรวมทั้งหมดโดยเริ่มจาก {0} แล้วใส่ชิ้นทีละชิ้น ทุกผลรวมเดิมต่อด้วย +x อีกชุด (รายการยาวขึ้นเท่าตัว) '
+      + 'จากนั้นเรียง R แล้วไล่ s ของ L ทีละตัว ข้ามตัวที่ s > cap ที่เหลือใช้ upper_bound หา R ตัวที่ใหญ่ที่สุดที่ไม่เกิน cap - s (ช่องสีม่วงคือที่พอดี ตัวแดงคือที่เลือก ตัวจางคือใหญ่เกิน) '
+      + 'R มี 0 เสมอ จึงมีตัวที่ใช้ได้เสมอ best = max(best, s + ตัวนั้น) งานรวม O(2^(N/2) · N) แทน O(2^N)',
+    complexity: 'O(2^(N/2)·N)',
+    Illustration: MeetMiddleIllustration,
+    load: () => import('../algorithms/dp-search/meetInTheMiddle'),
   },
 ];
