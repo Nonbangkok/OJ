@@ -5,7 +5,7 @@
  */
 export const R = 16;
 export const SLOT = 40;
-export const LEVEL = 56;
+export const LEVEL = 70;
 export const PAD_X = 22;
 /** Room above the root for its tag (u, v, lca) and below the deepest level for the label under a node. */
 export const TOP = 38;

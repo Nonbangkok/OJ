@@ -123,3 +123,11 @@ describe('RootedTreeRenderer on-screen scale', () => {
     expect(13 * (minW / g.W)).toBeGreaterThanOrEqual(11);
   });
 });
+
+describe('RootedTreeRenderer text clearance', () => {
+  it('keeps a node label (under the parent) clear of the tag (over its child) one level down', () => {
+    const labelBottom = R + 14 + 4; // baseline + descender
+    const tagTop = LEVEL - (R + 6) - 13; // baseline - font height
+    expect(tagTop).toBeGreaterThanOrEqual(labelBottom);
+  });
+});

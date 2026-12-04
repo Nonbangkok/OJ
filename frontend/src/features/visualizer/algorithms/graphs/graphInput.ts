@@ -1,7 +1,7 @@
 import type { Options, OptionSpec, ParseError, ParseResult } from '../../types';
 import { byLine, lineCountError, parseIntStrict, splitLines, tokens } from '../../parseUtil';
 import type { GraphView } from '../../renderers/GraphRenderer';
-import { layoutGraph } from '../../renderers/graphLayout';
+import { LAYOUT_HI, LAYOUT_LO, layoutGraph } from '../../renderers/graphLayout';
 
 /** Input of the lesson's unweighted graph templates: "n m s", then m lines "u v". */
 export interface GraphInput {
@@ -103,8 +103,55 @@ export function buildAdj({ n, directed, edges }: GraphInput): AdjEntry[][] {
   return adj;
 }
 
-export const layoutOf = (input: GraphInput) =>
-  layoutGraph(input.n, input.edges.map((e) => [e.u - 1, e.v - 1] as [number, number]));
+/**
+ * One force layout per connected component, stacked in horizontal bands (height proportional to size + 1), so two
+ * pieces never drift to opposite corners with each squashed into a fraction of the canvas. A connected graph is laid out whole.
+ */
+export function layoutOf(input: GraphInput): { x: number; y: number }[] {
+  const { n } = input;
+  const owner = Array<number>(n).fill(-1);
+  const comps: number[][] = [];
+  const nbr: number[][] = Array.from({ length: n }, () => []);
+  for (const e of input.edges) {
+    nbr[e.u - 1].push(e.v - 1);
+    nbr[e.v - 1].push(e.u - 1);
+  }
+  for (let s = 0; s < n; s++) {
+    if (owner[s] !== -1) continue;
+    const members = [s];
+    owner[s] = comps.length;
+    for (let i = 0; i < members.length; i++) {
+      for (const w of nbr[members[i]]) {
+        if (owner[w] === -1) {
+          owner[w] = comps.length;
+          members.push(w);
+        }
+      }
+    }
+    comps.push(members.sort((a, b) => a - b));
+  }
+  if (comps.length <= 1) return layoutGraph(n, input.edges.map((e) => [e.u - 1, e.v - 1] as [number, number]));
+  const order = comps.map((_, i) => i).sort((a, b) => comps[b].length - comps[a].length || a - b);
+  const total = comps.reduce((acc, c) => acc + c.length + 1, 0);
+  const pos = Array.from({ length: n }, () => ({ x: 0.5, y: 0.5 }));
+  let top = 0;
+  for (const ci of order) {
+    const members = comps[ci];
+    const band = (members.length + 1) / total;
+    const local = new Map(members.map((v, i) => [v, i] as const));
+    const inner = layoutGraph(
+      members.length,
+      input.edges
+        .filter((e) => owner[e.u - 1] === ci)
+        .map((e) => [local.get(e.u - 1) as number, local.get(e.v - 1) as number] as [number, number]),
+    );
+    members.forEach((v, i) => {
+      pos[v] = { x: inner[i].x, y: LAYOUT_LO + (top + inner[i].y * band) * (LAYOUT_HI - LAYOUT_LO) };
+    });
+    top += band;
+  }
+  return pos;
+}
 
 type NodeState = GraphView['nodes'][number]['state'];
 type EdgeState = GraphView['edges'][number]['state'];
