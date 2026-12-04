@@ -81,9 +81,9 @@ export const entries: VisualizerEntry[] = [
   },
   {
     slug: 'binary-search-answer',
-    name: 'Search on the answer',
+    name: 'Binary search on the answer',
     nameTh: 'ตัดครึ่งหาคำตอบ',
-    tags: ['binary search', 'binary search the answer', 'ตัดครึ่ง', 'หาคำตอบ', 'monotone', 'predicate', 'ok(x)', 'feasibility', 'minimise the maximum', 'lo hi mid'],
+    tags: ['binary search', 'binary search the answer', 'ไบนารี', 'ไบนารีเสิร์ช', 'ตัดครึ่ง', 'หาคำตอบ', 'monotone', 'predicate', 'ok(x)', 'feasibility', 'minimise the maximum', 'lo hi mid'],
     track: 'foundations',
     order: 420,
     lessonSlug: 'binary-search-answer',
