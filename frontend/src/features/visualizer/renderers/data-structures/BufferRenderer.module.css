@@ -1,0 +1,132 @@
+.root {
+  padding: 0.75rem 0.5rem;
+  overflow-x: auto;
+}
+
+/* Drawn near 1:1 from its own width; shrinks with the canvas down to an inline min-width, then scrolls. */
+.svg {
+  display: block;
+  max-width: 100%;
+  /* Fits the wide viewer's canvas height (a size container); 100cqh is the viewport height elsewhere. */
+  max-height: calc(100cqh - 1.5rem);
+  height: auto;
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.fact {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  fill: var(--text-primary);
+  font-weight: 600;
+}
+
+.factLabel {
+  fill: var(--text-muted);
+  font-weight: 500;
+}
+
+.panelName {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  fill: var(--text-secondary);
+  font-weight: 600;
+}
+
+.panelNote {
+  fill: var(--text-muted);
+}
+
+/* One array slot: solid = holds a live element, dashed = spare, thick dashed = being read, thick solid = being written. */
+.cell rect,
+.cell circle {
+  fill: var(--background-primary);
+  stroke: var(--viz-visited);
+  stroke-width: 2;
+}
+
+.cellValue {
+  fill: var(--text-primary);
+  font-weight: 600;
+}
+
+.cellIndex {
+  fill: var(--text-muted);
+}
+
+.cell_spare rect,
+.cell_spare circle {
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.cell_spare .cellValue {
+  opacity: 0.6;
+  font-weight: 500;
+}
+
+.cell_read rect,
+.cell_read circle {
+  stroke: var(--viz-read);
+  stroke-width: 4;
+  stroke-dasharray: 6 3;
+}
+
+.cell_read .cellValue {
+  fill: var(--viz-read);
+}
+
+.cell_write rect,
+.cell_write circle {
+  stroke: var(--viz-current);
+  stroke-width: 4;
+}
+
+.cell_write .cellValue {
+  fill: var(--viz-current);
+}
+
+.mark {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-weight: 700;
+  fill: var(--viz-frontier);
+}
+
+.tick {
+  stroke: var(--viz-frontier);
+  stroke-width: 1.5;
+}
+
+/* value / tmp: a solid box while it holds a copy, dashed while empty. */
+.held rect {
+  fill: var(--background-primary);
+  stroke: var(--viz-current);
+  stroke-width: 3;
+}
+
+.held_empty rect {
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.heldLabel {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  fill: var(--text-muted);
+  font-weight: 600;
+}
+
+.heldValue {
+  fill: var(--viz-current);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell rect,
+  .cell circle {
+    transition: stroke 0.2s ease, stroke-width 0.2s ease;
+  }
+}
