@@ -35,18 +35,39 @@ export interface SweepView {
   queries?: { x: number; id: number; answer: number | null }[];
 }
 
-const W = 440;
+const W = 360;
 const PAD_L = 24;
 const PAD_R = 20;
 const ROW = 20;
 const TOP = 28;
+
+/** Estimated width of a "q3=2" label in viewBox units. */
+const QLABEL = 40;
+
+/** Puts each query label on the first row where it clears the previous one, so close points never overlap. */
+export function queryRows(centres: number[]): number[] {
+  const order = centres.map((_, i) => i).sort((p, q) => centres[p] - centres[q] || p - q);
+  const rowEnd: number[] = [];
+  const rows: number[] = centres.map(() => 0);
+  for (const i of order) {
+    let r = rowEnd.findIndex((end) => centres[i] - QLABEL / 2 >= end);
+    if (r === -1) r = rowEnd.length;
+    rowEnd[r] = centres[i] + QLABEL / 2;
+    rows[i] = r;
+  }
+  return rows;
+}
 
 /** Intervals as bars on a number line, event ticks on the axis, and the sweep line. */
 export default function SweepRenderer({ view }: { view: SweepView }) {
   const { intervals, shown, events, sorted, processed, sweepX, cur, best, states, counters, gap, labels, sets, queries } = view;
   const maxX = Math.max(10, ...intervals.map((p) => p.r)) + 1;
   const sx = (x: number) => PAD_L + (x * (W - PAD_L - PAD_R)) / maxX;
-  const axisY = TOP + intervals.length * ROW + 14;
+  const clampX = (x: number, half: number) => Math.min(Math.max(x, half), W - half);
+  const qRows = queryRows((queries ?? []).map((qr) => clampX(sx(qr.x), QLABEL / 2)));
+  const axisY = TOP + intervals.length * ROW + 14 + 16 * Math.max(0, ...qRows);
+  const unit = (W - PAD_L - PAD_R) / maxX;
+  const labelEvery = unit >= 20 ? 1 : unit >= 10 ? 2 : 5;
   const H = axisY + 34;
 
   const stateOf = (idx: number): 'future' | 'active' | 'done' | 'unread' => (idx >= shown ? 'unread' : states[idx]);
@@ -57,7 +78,7 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
         {Array.from({ length: maxX + 1 }, (_, x) => (
           <g key={x}>
             <line x1={sx(x)} x2={sx(x)} y1={axisY} y2={axisY + 4} className={styles.tick} />
-            {(maxX <= 24 || x % 5 === 0) && (
+            {x % labelEvery === 0 && (
               <text x={sx(x)} y={axisY + 18} textAnchor="middle" className={styles.label}>{x}</text>
             )}
           </g>
@@ -81,10 +102,18 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
         {gap && gap[1] > gap[0] && (
           <line x1={sx(gap[0])} x2={sx(gap[1])} y1={axisY} y2={axisY} className={styles.gap} data-testid="sweep-gap" data-x2={sx(gap[1])} data-y2={axisY} />
         )}
-        {(queries ?? []).map((qr) => (
+        {(queries ?? []).map((qr, qi) => (
           <g key={qr.id} data-testid="sweep-query" data-state={qr.answer === null ? 'pending' : 'answered'}>
             <path d={`M${sx(qr.x)} ${axisY - 7} l5 7 l-5 7 l-5 -7 z`} className={styles.query} />
-            <text x={sx(qr.x)} y={axisY - 11} textAnchor="middle" className={styles.queryLabel}>
+            <text
+              x={clampX(sx(qr.x), QLABEL / 2)}
+              y={axisY - 11 - 16 * qRows[qi]}
+              textAnchor="middle"
+              className={styles.queryLabel}
+              data-testid="sweep-query-label"
+              data-row={qRows[qi]}
+              data-x={clampX(sx(qr.x), QLABEL / 2)}
+            >
               {`q${qr.id}`}{qr.answer === null ? '' : `=${qr.answer}`}
             </text>
           </g>
@@ -92,7 +121,7 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
         {sweepX !== null && (
           <g data-testid="sweep-position" data-x={sweepX}>
             <line x1={sx(sweepX)} x2={sx(sweepX)} y1={TOP - 14} y2={axisY} className={styles.sweep} data-x2={sx(sweepX)} data-y2={axisY} />
-            <text x={sx(sweepX)} y={TOP - 18} textAnchor="middle" className={styles.sweepLabel}>x = {sweepX}</text>
+            <text x={clampX(sx(sweepX), 26)} y={TOP - 18} textAnchor="middle" className={styles.sweepLabel}>x = {sweepX}</text>
           </g>
         )}
       </svg>

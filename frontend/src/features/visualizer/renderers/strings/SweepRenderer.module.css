@@ -6,7 +6,7 @@
 .svg {
   display: block;
   width: 100%;
-  min-width: 26rem;
+  min-width: 21rem;
   height: auto;
 }
 
@@ -17,7 +17,7 @@
 }
 
 .label {
-  font-size: 12px;
+  font-size: 14px;
   fill: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -59,7 +59,7 @@
 }
 
 .sweepLabel {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   fill: var(--viz-result);
 }
@@ -80,7 +80,7 @@
 }
 
 .queryLabel {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   fill: var(--viz-read);
   font-family: var(--font-family-mono);
@@ -88,7 +88,7 @@
 }
 
 .roomLabel {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   fill: var(--viz-current);
   font-family: var(--font-family-mono);

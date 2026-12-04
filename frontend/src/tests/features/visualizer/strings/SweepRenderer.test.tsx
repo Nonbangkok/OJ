@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import SweepRenderer, { type SweepView } from '../../../../features/visualizer/renderers/strings/SweepRenderer';
+import SweepRenderer, { queryRows, type SweepView } from '../../../../features/visualizer/renderers/strings/SweepRenderer';
 
 const base: SweepView = {
   intervals: [{ l: 1, r: 3 }, { l: 2, r: 4 }, { l: 6, r: 7 }],
@@ -72,5 +72,32 @@ describe('SweepRenderer', () => {
     const { container } = render(<SweepRenderer view={{ ...base, intervals: [{ l: 0, r: 40 }], shown: 1, states: ['active'], events: [{ x: 0, type: 0, label: '(0,1,0)' }], processed: 0 }} />);
     expect(screen.getAllByTestId('sweep-event')[0].textContent).toBe('(0,1,0)');
     expect(container.querySelectorAll('svg text').length).toBeLessThan(25);
+  });
+
+  it('keeps query labels from overlapping at the closest spacing (points 1 apart, and equal points)', () => {
+    const points = [7, 8, 9, 10];
+    const queries = points.map((x, id) => ({ x, id, answer: id }));
+    const { container } = render(<SweepRenderer view={{ ...base, queries }} />);
+    const labels = Array.from(container.querySelectorAll('[data-testid="sweep-query-label"]')).map((e) => ({
+      x: Number(e.getAttribute('data-x')),
+      row: Number(e.getAttribute('data-row')),
+    }));
+    expect(labels).toHaveLength(4);
+    for (let a = 0; a < labels.length; a++) {
+      for (let b = a + 1; b < labels.length; b++) {
+        if (labels[a].row === labels[b].row) expect(Math.abs(labels[a].x - labels[b].x)).toBeGreaterThanOrEqual(40);
+      }
+    }
+    expect(queryRows([100, 100, 100, 100]).sort()).toEqual([0, 1, 2, 3]);
+  });
+
+  it('clamps the x label and query labels inside the viewBox at the right edge', () => {
+    const { container } = render(
+      <SweepRenderer view={{ ...base, intervals: [{ l: 0, r: 20 }], shown: 1, states: ['active'], sweepX: 20, queries: [{ x: 20, id: 0, answer: null }] }} />,
+    );
+    const w = Number((container.querySelector('svg')?.getAttribute('viewBox') ?? '').split(' ')[2]);
+    const label = container.querySelector('[data-testid="sweep-position"] text');
+    expect(Number(label?.getAttribute('x')) + 26).toBeLessThanOrEqual(w);
+    expect(Number(container.querySelector('[data-testid="sweep-query-label"]')?.getAttribute('data-x')) + 20).toBeLessThanOrEqual(w);
   });
 });
