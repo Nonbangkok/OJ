@@ -1,0 +1,173 @@
+# Visualizer: layout rework and the remaining algorithms
+
+Status: requested by the owner 2026-12-04 after PR #62 (the MVP) merged.
+It extends `2026-12-03-algorithm-visualizer-design.md`, whose goals,
+anti-goals, constraints and engine contract still bind. The most important
+anti-goal stays: a visualization must never disagree with the lesson's code.
+
+## Owner feedback (2026-12-04)
+
+The MVP is fine overall. Three things to fix:
+
+1. **Layout.** The viewer uses a narrow column inside a wide screen. Widen
+   the container.
+2. **Code.** The code is hard to read. The code panel is narrow, so long
+   lines scroll sideways. Make it readable.
+3. **Variables.** Show variables as graphics, not text dumps, so they are
+   easy to read.
+
+Then add visualizations for every remaining data structure and algorithm in
+the lessons, using subagents in parallel.
+
+## Phase 1: layout and shared infrastructure
+
+### Width
+
+The visualizer pages (catalog and viewer) use the full width of the content
+area, with no reading-width cap. A cap still applies to the "How it works"
+prose (about 75ch).
+
+### Viewer layout on wide screens (≥ 1200px)
+
+- Two columns:
+  - **Left:** the canvas, with the narration and the player bar below it.
+  - **Right:** the code panel, then the variables.
+- The code column is wide enough for the lesson code without horizontal
+  scrolling at 1440px. Lines over about 80 columns may still scroll.
+- The code panel fills the viewport height that is left, instead of a fixed
+  short box.
+- The code font size is at least 14px, with line height about 1.6.
+- The highlighted lines get a clear left bar and a background tint.
+
+### Viewer layout on medium screens (768–1199px)
+
+Stack the canvas full width on top. Put code and variables side by side
+under it, or stacked if they don't fit.
+
+### Viewer layout on phones (< 768px)
+
+Keep the current order: canvas, narration, player, then folded Code and
+Variables.
+
+### Variables as graphics
+
+`VarValue` grows into a small set of shapes. Plain values stay valid, so
+older modules keep working.
+
+```ts
+type Scalar = string | number | boolean | null;
+type VarValue =
+  | Scalar
+  | ReadonlyArray<Scalar>                                    // shown as indexed cells
+  | { kind: 'array'; items: ReadonlyArray<Scalar>; highlight?: number[]; marks?: Record<string, number> } // marks: pointer labels such as lo/hi/i → index
+  | { kind: 'queue' | 'stack' | 'deque'; items: ReadonlyArray<Scalar> } // front/top is labelled
+  | { kind: 'pairs'; items: ReadonlyArray<readonly [Scalar, Scalar]> }  // e.g. a priority queue of (d, u)
+  | { kind: 'matrix'; rows: ReadonlyArray<ReadonlyArray<Scalar>>; highlight?: [number, number][] };
+```
+
+The panel draws each shape as follows:
+
+- **Scalars** are name/value chips. A value that changed since the previous
+  step is visibly marked.
+- **Arrays** are a row of cells with small index labels. Highlighted cells
+  are tinted, and marks become pointer labels above the cells.
+- **Queue, stack and deque** are cells with a "front" or "top" label.
+- **Pairs** are cells holding "(a, b)".
+- **Matrices** are a small grid.
+
+General rules:
+
+- Long arrays show the first `VISUALIZER.VAR_ARRAY_PREVIEW` cells and then
+  "+k more".
+- Anything that changed since the previous step is marked. Colour is never
+  the only cue.
+- `null` shows as a dash, and ∞ shows as ∞.
+- Use the `--viz-*` tokens only, and make sure the dark theme works.
+
+Update the five MVP modules wherever a shape reads better. Examples:
+
+- Dijkstra's `dist` uses an array that highlights the updated `v`, and `pq`
+  uses pairs.
+- BFS's `q` uses a queue.
+- Binary search's array uses lo/mid/hi marks if it shows the array.
+
+### Parallel-friendly registry
+
+So that later waves never edit the same file:
+
+- `registry.ts` keeps `VISUALIZERS` but builds it from one file per wave:
+  `registry/mvp.ts`, `registry/foundations.ts`, `registry/graphs.ts`,
+  `registry/intermediate.ts`, `registry/strings.ts`, `registry/advanced.ts`,
+  `registry/advanced-trees.ts` and `registry/data-structures.ts`.
+- Each wave file exports `entries: VisualizerEntry[]`. All wave files except
+  `mvp.ts` start as empty arrays.
+- Illustrations get the same split: `illustrations/<wave>.tsx`.
+- Track ordering inside the catalog comes from an explicit `order` number on
+  each entry, or from the registry order.
+- A test guards that slugs are unique across all wave files.
+- `features/visualizer/ADDING_AN_ALGORITHM.md` is a one-page guide for wave
+  builders. It covers the module contract, copying code verbatim from
+  CP-Author, finding lines with `lineFinder`, the `VarValue` shapes, the
+  `MAX_STEPS` and input limits, the property tests against a reference, the
+  bounds tests, the illustration rules (`--viz-*` tokens, no emoji or
+  gradients), narration in casual Thai using the lesson's own terms, and
+  `codeFor` for options.
+
+## Phase 2: the waves (one subagent each, in parallel)
+
+Every algorithm copies its C++ from the CP-Author lesson named here (or that
+lesson's library header). If a lesson has no code worth stepping through
+(the topic is prose only), the wave skips it and says why. `lessonSlug` is
+the lesson file's base name.
+
+| Wave | Registry file | Algorithms (lesson slug) |
+|---|---|---|
+| W1 foundations-a | foundations.ts | sorting as the lesson teaches it (containers-sorting), two pointers (two-pointers), sliding window (sliding-window), binary search on the answer (binary-search-answer) |
+| W2 foundations-b | foundations.ts (separate section; see note) | recursion tree (recursion), binary exponentiation (binary-exponentiation), bitmask subset enumeration (bitmasks), set/map/priority_queue behaviour if the lesson has steppable code (set-map-pq) |
+| W3 graphs | graphs.ts | BFS and DFS on a graph (graphs-bfs-dfs), Bellman–Ford and Floyd–Warshall (shortest-paths), tree DFS: depth/subtree size/parent (tree-basics), LCA by binary lifting (lca) |
+| W4 intermediate-a | intermediate.ts | greedy as taught (greedy), merge sort (divide-and-conquer), backtracking / BFS over states (state-space-search), 1D DP (dp-basics) |
+| W5 intermediate-b | strings.ts | monotonic stack and monotonic queue (monotonic-stack-queue), sweep line (sweep-line), KMP prefix function, Z-function and rolling hash (string-algorithms) |
+| W6 advanced-a | advanced.ts | Kruskal + DSU and Prim (mst), matrix exponentiation (matrix-exponentiation) |
+| W7 advanced-b | advanced-trees.ts | Fenwick tree (fenwick-tree), segment tree (segment-tree), lazy propagation (lazy-propagation) |
+| W8 data-structures | data-structures.ts | pair ordering / sort with operator< (operator-overloading), dynamic array growth (dynamic-array), insert/erase shifting (shifting-elements), array stack (array-stack), ring-buffer queue (ring-buffer), heap operations beyond push/pop if the lesson has them (heap-operations) |
+
+Note: W1 and W2 both belong to Foundations. To keep files separate, W2 uses
+`registry/foundations-b.ts` and `illustrations/foundations-b.tsx`.
+
+### Rules for every wave
+
+- Work in your own worktree and branch, and touch only your own files:
+  - your algorithm modules;
+  - any new renderers, named per family;
+  - your registry and illustration files;
+  - your tests.
+- Never edit shared engine files: types, panels, Viewer, existing renderers.
+  If you need a shared change, report it as a request instead.
+- A new renderer reuses existing ones where they fit: Array, Grid, Table,
+  Graph or Tree. A new family (recursion tree, DSU forest, segment tree,
+  string with pattern, number line or intervals) gets its own renderer file.
+  It is bounds-tested at the wave's input limit, uses `data-state` as a
+  non-colour cue, and gates transitions on reduced motion.
+- Each algorithm needs:
+  - at least 2 examples that parse;
+  - property tests against an independent reference;
+  - tests that the highlighted lines contain the statement each step
+    depicts;
+  - parse rules matching the MVP (CRLF, trailing blanks, errors naming
+    1-based lines);
+  - input limits that keep the trace under `MAX_STEPS` and the drawing
+    readable.
+- Narration is casual Thai using the lesson's own terms. UI chrome is in
+  English.
+- Commits have the owner as the only author: no Co-Authored-By lines and no
+  Claude attribution. Never push.
+
+## Integration
+
+The controller merges the wave branches into the integration branch, then:
+
+- adds or updates the visual baselines;
+- runs `npm run validate`, `npm run build` and `npm run test:visual`;
+- clicks through every new visualizer;
+- gets a whole-branch review;
+- opens one PR.
