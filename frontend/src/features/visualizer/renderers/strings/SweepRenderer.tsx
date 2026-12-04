@@ -40,7 +40,29 @@ export interface SweepView {
   queryXs?: number[];
   /** View only: how many sets the sweep will show (they appear once it starts), so room is kept for them. */
   setSlots?: number;
+  /**
+   * View only (withSweepReserve): the chip lengths (characters) of the trace's event list, longest first, the longest
+   * of each rank over every step. The drawing is sized for them and keeps their room before the events are read, so
+   * neither its scale nor its height changes from step to step.
+   */
+  eventChars?: number[];
 }
+
+const eventText = (e: SweepEvent) => e.label ?? `(${e.x},${e.type})`;
+
+/** Gives every step of a sweep trace the room of its event list at its longest (view only). */
+export function withSweepReserve<S extends { view: SweepView }>(steps: S[]): S[] {
+  const chars: number[] = [];
+  for (const step of steps) {
+    step.view.events.map((e) => eventText(e).length).sort((a, b) => b - a).forEach((n, i) => {
+      chars[i] = Math.max(chars[i] ?? 0, n);
+    });
+  }
+  for (const step of steps) step.view.eventChars = chars;
+  return steps;
+}
+
+const hidden = { visibility: 'hidden' } as const;
 
 const W = 360;
 const PAD_L = 24;
@@ -78,7 +100,8 @@ const EVENT_PAD_PX = 18;
 /** The drawing's height at `fit` in a canvas `width` wide; Infinity when the svg alone is wider than the canvas. */
 export function sweepHeightAt(svgH: number, eventChars: number[], sets: number, fit: number, width: number): number {
   if ((W + PAD_X_PX) * fit > width) return Infinity;
-  const inner = width - PAD_X_PX * fit;
+  // The chips wrap within the svg's width (see .events).
+  const inner = W * fit;
   let rows = eventChars.length > 0 ? 1 : 0;
   let used = 0;
   for (const chars of eventChars) {
@@ -108,17 +131,25 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
   const H = axisY + 34;
 
   // The number of events is known from the intervals (two each) and the queries (one each).
-  const eventCount = Math.max(events.length, 2 * intervals.length + (view.queryXs?.length ?? 0));
-  const eventChars = Array.from({ length: eventCount }, (_, i) => (events[i] ? (events[i].label ?? `(${events[i].x},${events[i].type})`).length : 7));
-  const scales = useWrapFill((fit, width) => sweepHeightAt(H, eventChars, view.setSlots ?? (sets ?? []).length, fit, width), {
+  const eventCount = Math.max(events.length, 2 * intervals.length + (view.queryXs?.length ?? 0), view.eventChars?.length ?? 0);
+  const eventChars = view.eventChars && view.eventChars.length >= eventCount
+    ? view.eventChars
+    : Array.from({ length: eventCount }, (_, i) => (events[i] ? eventText(events[i]).length : 7));
+  const setSlots = Math.max(view.setSlots ?? 0, (sets ?? []).length);
+  const scales = useWrapFill((fit, width) => sweepHeightAt(H, eventChars, setSlots, fit, width), {
     smallestPx: 13,
     largestPx: 15,
+    // The svg's width binds too, on phones as well: it shrinks (to the 11px floor) before the canvas scrolls.
+    widthAt: (fit) => (W + PAD_X_PX) * fit,
   });
+  // Chips not read yet keep their room (invisible), the shortest lengths of the trace's list.
+  const spareChips = eventChars.slice(events.length).reverse();
+  const spareSets = setSlots - (sets ?? []).length;
 
   // An event is told by its chip text; two with the same text look the same, so they are told by their order.
   const eventKeys = events.map((e, i) => {
-    const text = e.label ?? `(${e.x},${e.type})`;
-    return `${text}#${events.slice(0, i).filter((o) => (o.label ?? `(${o.x},${o.type})`) === text).length}`;
+    const text = eventText(e);
+    return `${text}#${events.slice(0, i).filter((o) => eventText(o) === text).length}`;
   });
 
   const stateOf = (idx: number): 'future' | 'active' | 'done' | 'unread' => (idx >= shown ? 'unread' : states[idx]);
@@ -197,7 +228,13 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
           {st.items.map((it) => <b key={it} data-motion-key={`${st.name}-${it}`}>{it}</b>)}
         </div>
       ))}
-      <ul className={styles.events} aria-label="Events (position, type)">
+      {Array.from({ length: spareSets }, (_, i) => (
+        <div key={`spare-${i}`} className={styles.set} aria-hidden="true" style={hidden}>
+          <span>set</span>
+          <b>0</b>
+        </div>
+      ))}
+      <ul className={styles.events} aria-label="Events (position, type)" style={{ width: Math.round(W * scales.fit) }}>
         {eventKeys.map((key, i) => {
           const e = events[i];
           const state = !sorted ? 'next' : i < processed ? 'done' : i === processed ? 'current' : 'next';
@@ -211,10 +248,15 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
               data-motion-key={`event-${key}`}
               data-motion-value={state}
             >
-              {e.label ?? `(${e.x},${e.type})`}
+              {eventText(e)}
             </li>
           );
         })}
+        {spareChips.map((chars, i) => (
+          <li key={`spare-${i}`} className={styles.event} aria-hidden="true" style={hidden}>
+            {'0'.repeat(chars)}
+          </li>
+        ))}
       </ul>
     </div>
   );
