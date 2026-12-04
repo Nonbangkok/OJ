@@ -171,3 +171,24 @@ The controller merges the wave branches into the integration branch, then:
 - clicks through every new visualizer;
 - gets a whole-branch review;
 - opens one PR.
+
+## Phase 3: drawings that fill the canvas, and motion (owner feedback 2026-12-04, second round)
+
+Owner, after viewing the branch: the drawing is small next to its canvas box (two pointers: five 40px cells in a ~1000×830 canvas); make it size itself to the screen; add smooth movement animation that reads well; centre the variable chips (the value sits high in its box).
+
+### Goals
+- **Fill.** At every viewport, a drawing uses the canvas: at the default example, its bounding box covers at least about 60% of the canvas width or 60% of its height (whichever binds first), without scrolling. Growth is capped so a tiny input does not become cartoonish: no drawing scales beyond 2.25× its phone size, and text stays between 11px and about 28px rendered. Large inputs keep today's behaviour (shrink to the 11px floor, then scroll inside the canvas).
+- **Motion.** Between two consecutive steps (Next, Prev, Play), things that move, move: pointers and markers slide between cells, elements that swap or shift travel to their new place, items entering a queue/stack/heap/tree fade and grow in, values that change pulse once. Jumps (slider, First, Last, Examples, new input) and `prefers-reduced-motion: reduce` switch motion off: the new step simply appears. Duration follows the player speed: `min(320ms, 0.45 × BASE_STEP_MS / speed)`, eased (`cubic-bezier(0.2, 0, 0, 1)`). Motion never changes what a step shows: the final frame of a step is identical with or without motion, so screenshots and tests are unaffected.
+- **Variable chips.** Name and value are vertically centred in the chip.
+
+### Shared engine (one implementer, before the waves)
+- `features/visualizer/motion/`:
+  - `CanvasSize` context. The Viewer measures the canvas content box (ResizeObserver) and provides `{ width, height, scale }`, where `scale = clamp(1, min(width / 520, height / 360), 2.25)` in medium and wide layouts and `clamp(1, width / 360, 1.25)` on phones (the canvas height follows content there). It also sets `--viz-scale` on the canvas, so CSS renderers can write `calc(2.5rem * var(--viz-scale, 1))`.
+  - `FitSvg`, for SVG renderers: it takes the drawing's viewBox, the canvas size and an optional `maxScale`, and sizes the `<svg>` to the largest box that fits, using `preserveAspectRatio="xMidYMid meet"`. Below its readable minimum it keeps the minimum and lets the canvas scroll, as today.
+  - `MotionLayer`, wrapped by the Viewer around every renderer. It is a FLIP animator over descendants carrying `data-motion-key` (unique per drawing). After each commit it compares each key's box, relative to the layer, with the box recorded at the previous commit, and plays a Web Animations API translate (plus scale when the size changed) from old to new. New keys get a fade and scale in from 0.85; keys carrying `data-motion-value` whose value changed get one pulse. The Viewer tells it whether the step change was a single step and the current duration. Pure attributes: a renderer adopts motion by putting stable keys on what moves, with no animation code of its own.
+- Chip centring in `panels/Panels.module.css`.
+- Adopt in the shared renderers (`ArrayRenderer`, `GridRenderer`, `TableRenderer`, `GraphRenderer`, `TreeRenderer`) and in `foundations/PointerRowRenderer` (the owner's example), as the pattern for the waves.
+- Document the pattern in `ADDING_AN_ALGORITHM.md` under "Size and motion".
+
+### Adoption waves (after the engine, in parallel, one per group of renderer folders)
+Each wave owns its renderer folders. For every renderer it uses `--viz-scale` / `FitSvg` so the default example fills the canvas per the goal above, and adds `data-motion-key` / `data-motion-value` to what moves or changes. Each wave adds a Playwright check of its entries at 1440×900 and 1280×800: the drawing fills the canvas, text is at least 11px, and there is no page side scroll. It also checks that motion runs on Next and not on Last. The trace, steps and shown code are untouched (the anti-goal still binds).
