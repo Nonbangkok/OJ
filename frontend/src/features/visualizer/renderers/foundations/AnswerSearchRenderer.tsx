@@ -31,7 +31,8 @@ export const VIEW_BOX = { width: 440, height: 124 } as const;
 
 /**
  * Size at scale 1 (CSS px) of what sits around and under the line: two legend lines and the check table
- * (caption, head, one row per machine, foot), matching AnswerSearchRenderer.module.css.
+ * (its top margin, a one-line caption, head, one row per machine, foot), matching AnswerSearchRenderer.module.css,
+ * which sets the line heights these assume. The table is always there (hidden while no check runs).
  */
 export const ANSWER_LAYOUT = {
   LEGENDS_PX: 52,
@@ -91,6 +92,54 @@ export function layoutAnswerLine(view: AnswerSearchView): Box[] {
   return boxes;
 }
 
+const PLACEHOLDER_ROW: CheckRow = { t: 0, made: null, state: 'pending' };
+
+/** The ok(T) table. `hidden`: an invisible stand-in of the same size, with no keys and nothing for assistive tech. */
+function CheckTable({ check, width, hidden = false }: { check: NonNullable<AnswerSearchView['check']>; width: number; hidden?: boolean }) {
+  const blank = '\u00a0';
+  return (
+    <table
+      className={styles.check}
+      aria-label={hidden ? undefined : `ok(${check.T}) machine by machine`}
+      aria-hidden={hidden || undefined}
+      // As wide as the line above it, whatever T is: the cells keep their place from one check to the next.
+      style={{ width, visibility: hidden ? 'hidden' : undefined }}
+    >
+      <caption className={styles.caption}>{`ok(${check.T}): how many items each machine makes in ${check.T} seconds`}</caption>
+      <thead>
+        <tr>
+          <th scope="col">machine</th>
+          <th scope="col">t</th>
+          <th scope="col">{`${check.T} / t`}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {check.rows.map((row, i) => (
+          <tr key={i} data-testid={hidden ? undefined : 'check-row'} data-state={row.state}>
+            <th scope="row">{i + 1}</th>
+            <td>{hidden ? blank : row.t}</td>
+            {hidden ? (
+              <td>{blank}</td>
+            ) : (
+              <td data-motion-key={`made-${i}`} data-motion-value={String(row.made)}>{row.made === null ? '' : row.made}</td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+      <tfoot>
+        <tr data-testid={hidden ? undefined : 'check-total'} data-verdict={check.verdict === null ? 'pending' : String(check.verdict)}>
+          <th scope="row" colSpan={2}>{`made = ${check.total}, M = ${check.goal}`}</th>
+          {hidden ? (
+            <td>{blank}</td>
+          ) : (
+            <td data-motion-key="verdict" data-motion-value={String(check.verdict)}>{check.verdict === null ? '' : check.verdict ? 'true' : 'false'}</td>
+          )}
+        </tr>
+      </tfoot>
+    </table>
+  );
+}
+
 export default function AnswerSearchRenderer({ view }: { view: AnswerSearchView }) {
   const { max, lo, hi, mid, history, check, answer } = view;
   const machines = view.machines ?? check?.rows.length ?? 0;
@@ -101,6 +150,7 @@ export default function AnswerSearchRenderer({ view }: { view: AnswerSearchView 
     insetX: ANSWER_LAYOUT.PAD_X_PX,
     insetY: ANSWER_LAYOUT.PAD_Y_PX,
   });
+  const tableWidth = Math.round(VIEW_BOX.width * fit);
   const xl = scale(lo, max);
   const xh = scale(hi, max);
   const top = answer ?? mid;
@@ -157,32 +207,12 @@ export default function AnswerSearchRenderer({ view }: { view: AnswerSearchView 
       </FitSvg>
       <p className={styles.legend}>circles under the line: a tested mid, hollow = false, filled = true</p>
 
-      {check && (
-        <table className={styles.check} aria-label={`ok(${check.T}) machine by machine`}>
-          <caption className={styles.caption}>{`ok(${check.T}): how many items each machine makes in ${check.T} seconds`}</caption>
-          <thead>
-            <tr>
-              <th scope="col">machine</th>
-              <th scope="col">t</th>
-              <th scope="col">{`${check.T} / t`}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {check.rows.map((row, i) => (
-              <tr key={i} data-testid="check-row" data-state={row.state}>
-                <th scope="row">{i + 1}</th>
-                <td>{row.t}</td>
-                <td data-motion-key={`made-${i}`} data-motion-value={String(row.made)}>{row.made === null ? '' : row.made}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr data-testid="check-total" data-verdict={check.verdict === null ? 'pending' : String(check.verdict)}>
-              <th scope="row" colSpan={2}>{`made = ${check.total}, M = ${check.goal}`}</th>
-              <td data-motion-key="verdict" data-motion-value={String(check.verdict)}>{check.verdict === null ? '' : check.verdict ? 'true' : 'false'}</td>
-            </tr>
-          </tfoot>
-        </table>
+      {check ? (
+        <CheckTable check={check} width={tableWidth} />
+      ) : (
+        // The table's room is kept for the whole trace (hidden while no check runs), so the drawing never re-centres
+        // when a check starts or ends.
+        machines > 0 && <CheckTable check={{ T: max, rows: Array.from({ length: machines }, () => PLACEHOLDER_ROW), total: max, goal: max, verdict: null }} width={tableWidth} hidden />
       )}
     </div>
   );

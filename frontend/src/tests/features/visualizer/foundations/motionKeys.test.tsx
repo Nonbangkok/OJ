@@ -50,6 +50,22 @@ describe('foundations: motion keys and fit', () => {
     expect(scaleOf(without.view)).toBe(scaleOf(withCheck.view));
   });
 
+  it('keeps the check table in place (hidden, unkeyed, unannounced) between checks, at the size of a real one', () => {
+    const steps = binarySearchAnswer.trace({ t: [2, 3, 7], m: 10 });
+    const without = steps.find((s) => s.view.check === null) as (typeof steps)[number];
+    const withCheck = steps.find((s) => s.view.check !== null) as (typeof steps)[number];
+    const hidden = render(canvas(900, 560, <AnswerSearchRenderer view={without.view} />)).container;
+    const table = hidden.querySelector('table') as HTMLTableElement;
+    expect(table.style.visibility).toBe('hidden');
+    expect(table.getAttribute('aria-hidden')).toBe('true');
+    expect(table.querySelector('[data-motion-key]')).toBeNull();
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(3);
+    const shown = render(canvas(900, 560, <AnswerSearchRenderer view={withCheck.view} />)).container.querySelector('table') as HTMLTableElement;
+    expect(shown.style.visibility).toBe('');
+    // As wide as the line above it, whatever T is.
+    expect(shown.style.width).toBe(table.style.width);
+  });
+
   it('keys the cnt cells of the distinct strip by rank and the window row by its own scope', () => {
     const steps = distinct.trace({ a: [1, 2, 1, 3], k: 2 });
     const add = steps.find((s) => s.narration.includes('add(')) as (typeof steps)[number];

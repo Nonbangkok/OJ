@@ -1,7 +1,21 @@
+/* The line height is set (not "normal", which the Thai UI font makes tall): jugHeightAt assumes it. */
 .root {
   padding: calc(0.75rem * var(--viz-fit, 1)) calc(0.5rem * var(--viz-fit, 1)) calc(1rem * var(--viz-fit, 1));
   overflow: auto;
   font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+/* On a wide canvas: the grid on the left, the moves, queue and layers on the right. */
+.root[data-layout='side'] {
+  display: grid;
+  grid-template-columns: min-content minmax(0, 1fr);
+  column-gap: calc(1.5rem * var(--viz-fit, 1));
+  align-items: start;
+}
+
+.root[data-layout='side'] .main {
+  min-width: calc(15rem * var(--viz-fit, 1));
 }
 
 .note {
@@ -28,8 +42,11 @@
   white-space: nowrap;
 }
 
+/* line-height 1: the text never makes a cell taller than its 2rem, whatever its border. */
 .cell {
   position: relative;
+  padding: 0;
+  line-height: 1;
   min-width: calc(2.25rem * var(--viz-fit, 1));
   height: calc(2rem * var(--viz-fit, 1));
   box-sizing: border-box;
@@ -95,7 +112,8 @@
 
 .moves {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(8.5rem * var(--viz-fit, 1)), 1fr));
+  /* Wide enough for "pour B to A (0,0) seen" on one line. */
+  grid-template-columns: repeat(auto-fit, minmax(calc(10.5rem * var(--viz-fit, 1)), 1fr));
   gap: calc(0.25rem * var(--viz-fit, 1)) calc(0.5rem * var(--viz-fit, 1));
   margin: 0 0 calc(0.75rem * var(--viz-fit, 1));
   padding: 0;
@@ -104,6 +122,7 @@
 
 .move {
   display: flex;
+  white-space: nowrap;
   align-items: baseline;
   gap: calc(0.375rem * var(--viz-fit, 1));
   padding: calc(0.125rem * var(--viz-fit, 1)) calc(0.375rem * var(--viz-fit, 1));
@@ -189,6 +208,12 @@
   width: calc(2.5rem * var(--viz-fit, 1));
   color: var(--text-muted);
   font-weight: 600;
+}
+
+/* Rows kept for layers still to come: no rule either. */
+.spare th,
+.spare td {
+  border-bottom-color: transparent;
 }
 
 .layerStates {

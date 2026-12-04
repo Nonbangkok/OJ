@@ -29,11 +29,14 @@ export function fillVars(scales: { fit: number; text: number }): Record<string, 
 /**
  * Like useFill, for a drawing whose height depends on how its chips wrap: `heightAt(fit, width)` is the
  * drawing's height in canvas px at that scale and inner width. Takes the largest scale whose height fits
- * the canvas (the width on phones, where the canvas follows the drawing), steps of 0.02.
+ * the canvas (on phones, where the canvas follows the drawing, the height is free), steps of 0.02.
+ * `widthAt(fit)`, for a drawing with parts of a fixed width (an svg, a table), is its width in canvas px at
+ * that scale: it must fit the canvas width too, on phones as well, so such a drawing shrinks (to `minFit`)
+ * before the canvas scrolls sideways.
  */
 export function useWrapFill(
   heightAt: (fit: number, width: number) => number,
-  options: { smallestPx: number; largestPx: number; minFit?: number; insetX?: number; insetY?: number },
+  options: { smallestPx: number; largestPx: number; minFit?: number; insetX?: number; insetY?: number; widthAt?: (fit: number) => number },
 ): { fit: number; text: number } {
   const canvas = useCanvasSize();
   const bounds = textScaleBounds(options.smallestPx, options.largestPx);
@@ -43,9 +46,11 @@ export function useWrapFill(
   if (canvas.width > 0) {
     const width = Math.max(1, canvas.width - (options.insetX ?? 0));
     const room = canvas.height - (options.insetY ?? 0);
+    const { widthAt } = options;
     fit = min;
     for (let s = Math.floor(max * 50) / 50; s > min; s = Math.round((s - 0.02) * 100) / 100) {
-      if (canvas.phone || !(canvas.height > 0) || heightAt(s, width) <= room) {
+      const heightFits = canvas.phone || !(canvas.height > 0) || heightAt(s, width) <= room;
+      if (heightFits && (!widthAt || widthAt(s) <= width)) {
         fit = s;
         break;
       }
