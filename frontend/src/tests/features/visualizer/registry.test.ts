@@ -21,7 +21,7 @@ describe('visualizer registry', () => {
 
   it('builds VISUALIZERS from every wave file, with slugs unique across all of them', () => {
     expect(Object.keys(REGISTRY_WAVES).sort()).toEqual([
-      'advanced', 'advanced-trees', 'data-structures', 'foundations', 'foundations-b', 'graphs', 'intermediate', 'mvp', 'strings',
+      'advanced', 'advanced-trees', 'data-structures', 'dp-search', 'foundations', 'foundations-b', 'graphs', 'intermediate', 'mvp', 'strings',
     ]);
     const all = Object.values(REGISTRY_WAVES).flat();
     const seen = new Map<string, string>();

@@ -119,14 +119,16 @@ describe('VisualizerHome', () => {
     expect(screen.getByRole('heading', { name: 'Visualizer', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Watch algorithms run step by step.')).toBeInTheDocument();
     const section = screen.getByRole('region', { name: 'Foundations' });
-    expect(within(section).getByRole('link', { name: /Binary search/ })).toHaveAttribute('href', '/visualizer/binary-search');
+    // Other entries may also mention binary search (e.g. binary search on the answer); pick the MVP card by its link.
+    const hrefs = within(section).getAllByRole('link', { name: /Binary search/ }).map((l) => l.getAttribute('href'));
+    expect(hrefs).toContain('/visualizer/binary-search');
   });
 
   it('filters by Thai name or tag and keeps the query in the URL', () => {
     renderAt('/visualizer');
     const search = screen.getByRole('searchbox', { name: 'Search visualizations' });
     fireEvent.change(search, { target: { value: 'ไบนารี' } });
-    expect(screen.getByRole('link', { name: /Binary search/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Binary search/ }).map((l) => l.getAttribute('href'))).toContain('/visualizer/binary-search');
     expect(screen.getByTestId('where')).toHaveTextContent('?q=');
     fireEvent.change(search, { target: { value: 'zzz' } });
     expect(screen.getByText('No visualizations match')).toBeInTheDocument();

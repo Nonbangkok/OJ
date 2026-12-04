@@ -1,6 +1,7 @@
 import { entries as advanced } from './registry/advanced';
 import { entries as advancedTrees } from './registry/advanced-trees';
 import { entries as dataStructures } from './registry/data-structures';
+import { entries as dpSearch } from './registry/dp-search';
 import { entries as foundations } from './registry/foundations';
 import { entries as foundationsB } from './registry/foundations-b';
 import { entries as graphs } from './registry/graphs';
@@ -22,6 +23,7 @@ export const REGISTRY_WAVES: Readonly<Record<string, readonly VisualizerEntry[]>
   'foundations-b': foundationsB,
   graphs,
   intermediate,
+  'dp-search': dpSearch,
   strings,
   advanced,
   'advanced-trees': advancedTrees,
