@@ -65,3 +65,27 @@ export function MinCostStonesIllustration() {
     </Svg>
   );
 }
+
+/** Two rows, a and dp: the j-loop compares an earlier cell (violet) with the current one (blue). */
+export function LisIllustration() {
+  const a = [3, 1, 4, 1, 5];
+  const dp = [1, 1, 2, 1, 3];
+  const x = (i: number) => 26 + i * 37;
+  const cell = (i: number, y: number, v: number, color: string, w: number) => (
+    <g key={`${y}${i}`} style={{ color }}>
+      <rect x={x(i) - 14} y={y} width={28} height={24} rx={5} fill="none" stroke="currentColor" strokeWidth={w} />
+      <text x={x(i)} y={y + 16} textAnchor="middle" fontSize="12" style={{ fill: 'var(--text-primary)' }}>{v}</text>
+    </g>
+  );
+  return (
+    <Svg>
+      <text x={4} y={26} fontSize="10" style={{ fill: 'var(--text-muted)' }}>a</text>
+      <text x={4} y={78} fontSize="10" style={{ fill: 'var(--text-muted)' }}>dp</text>
+      {a.map((v, i) => cell(i, 12, v, i === 2 || i === 4 ? 'var(--viz-read)' : 'var(--viz-muted)', i === 2 || i === 4 ? 3 : 1.5))}
+      {dp.map((v, i) => cell(i, 62, v, i === 4 ? 'var(--viz-current)' : i === 2 ? 'var(--viz-read)' : 'var(--viz-muted)', i === 4 ? 3.5 : i === 2 ? 3 : 1.5))}
+      <path d={`M${x(2)} 38 L${x(2)} 56`} stroke="var(--viz-read)" strokeWidth={2} />
+      <path d={`M${x(2) + 4} 62 C ${x(2) + 24} 50, ${x(4) - 24} 50, ${x(4) - 4} 60`} fill="none" stroke="var(--viz-read)" strokeWidth={2} />
+      <path d={`M${x(4) - 4} 61 l-6 -1 l3 -5 z`} fill="var(--viz-read)" />
+    </Svg>
+  );
+}

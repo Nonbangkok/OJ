@@ -1,4 +1,4 @@
-import { FibMemoIllustration, MinCostStonesIllustration } from '../illustrations/dp-search';
+import { FibMemoIllustration, MinCostStonesIllustration, LisIllustration } from '../illustrations/dp-search';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -43,5 +43,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(n)',
     Illustration: MinCostStonesIllustration,
     load: () => import('../algorithms/dp-search/minCostStones'),
+  },
+  {
+    slug: 'lis-quadratic',
+    name: 'Longest increasing subsequence O(n²)',
+    nameTh: 'LIS แบบ O(n²)',
+    tags: ['lis', 'longest increasing subsequence', 'subsequence', 'dp', 'dynamic programming', 'n^2', 'ลำดับย่อยเพิ่มขึ้นยาวที่สุด', 'ลำดับย่อย'],
+    track: 'intermediate',
+    order: 414,
+    lessonSlug: 'dp-basics',
+    summaryTh: 'ความยาว LIS ที่จบที่แต่ละตัว: เทียบกับตัวก่อนหน้าทุกตัวที่น้อยกว่า แล้วเอาค่ามากสุดของทั้งตาราง',
+    howItWorksTh:
+      'dp[i] คือความยาว LIS ที่ จบที่ตัว i พอดี เริ่มทุกช่องเป็น 1 เพราะอย่างน้อยก็มี a[i] ตัวเดียว '
+      + 'ตัวก่อนหน้า a[i] ใน subsequence คือ a[j] บางตัวที่ j < i และ a[j] < a[i] จึงไล่ j ทุกตัวแล้วอัปเดต dp[i] = max(dp[i], dp[j] + 1) '
+      + 'ในภาพช่องสีน้ำเงินคือ dp[i] ที่กำลังคิด ช่องสีม่วงคือ a[j], a[i] และ dp[j] ที่กำลังอ่าน '
+      + 'คำตอบคือค่ามากสุดของทุก dp[i] (ไม่ใช่ dp[n - 1]) เพราะ LIS จบที่ตัวไหนก็ได้ ใช้เวลา O(n²)',
+    complexity: 'O(n²)',
+    Illustration: LisIllustration,
+    load: () => import('../algorithms/dp-search/lisQuadratic'),
   },
 ];

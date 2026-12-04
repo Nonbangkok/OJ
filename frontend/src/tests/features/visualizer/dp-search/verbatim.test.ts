@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import fibMemo from '../../../../features/visualizer/algorithms/dp-search/fibMemo';
 import minCostStones from '../../../../features/visualizer/algorithms/dp-search/minCostStones';
+import lisQuadratic from '../../../../features/visualizer/algorithms/dp-search/lisQuadratic';
 import type { AlgorithmModule, Options } from '../../../../features/visualizer/types';
 
 /**
@@ -17,6 +18,7 @@ const available = fs.existsSync(LESSONS);
 const CASES: [string, AlgorithmModule<any, any>, string, Options[]][] = [
   ['fib-memo', fibMemo, '04-dynamic-programming/dp-basics.md', [{}]],
   ['min-cost-stones', minCostStones, '04-dynamic-programming/dp-basics.md', [{}]],
+  ['lis-quadratic', lisQuadratic, '04-dynamic-programming/dp-basics.md', [{}]],
 ];
 
 const rstrip = (s: string) => s.replace(/\s+$/, '');
