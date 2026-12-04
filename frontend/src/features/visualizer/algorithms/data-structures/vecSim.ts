@@ -66,12 +66,14 @@ export function findEnsureLines(at: (needle: string, from?: number) => number): 
   };
 }
 
-/** The ensureCapacity / expand code verbatim from the lesson (dynamic-array.md), indented one level for a class body. */
+/** expand and ensureCapacity verbatim from CP-Author/header-problems/lib/vector.h (identical in stack.h), indented one level for a class body. */
 export const ENSURE_CODE = String.raw`  void expand(size_t capacity)
   {
     T *arr = new T[capacity]();
     for (size_t i = 0; i < mSize; i++)
+    {
       arr[i] = mData[i];
+    }
     delete[] mData;
     mData = arr;
     mCap = capacity;

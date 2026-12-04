@@ -19,6 +19,7 @@ const LIMITS = { ops: 30, x: { min: -999, max: 999 } };
 // are copied verbatim from hp_stk01_top/meta.json "declarations", top from hp_stk01_top/solution.h and at from
 // hp_stk03_at/solution.h (each marked above it). The `namespace CP { class stack { ... } }` frame, the
 // declarations of top and at, and main are a wrapper added here.
+// The `// Your code here` lines are template markers copied from solution.h.
 const code = String.raw`#include <bits/stdc++.h>
 using namespace std;
 
@@ -229,10 +230,11 @@ function trace({ ops }: StackInput): Step<BufferView>[] {
       const top = vec.data[vec.size - 1];
       opText = 'pop';
       emit([L.mainPop, L.mainPopCall], `pop: เรียก s.pop() จะเอา top (ดัชนี ${vec.size - 1} ค่า ${top}) ออก`, [main()]);
+      emit([L.popIf], `if (mSize > 0): mSize = ${vec.size} มากกว่า 0 สแตกไม่ว่าง จึงลด mSize ได้`, [main()], { 'mSize > 0': true });
       vec.size--;
       emit(
-        [L.popIf, L.popBody],
-        `if (mSize > 0) เป็นจริง (สแตกไม่ว่าง) จึง mSize-- เป็น ${vec.size} แค่นี้จริง ๆ ช่อง ${vec.size} ไม่นับเป็นข้อมูลแล้ว แต่ค่า ${top} ยังค้างอยู่ในอาเรย์ (วาดจางเป็นเส้นประ) push ครั้งหน้าจะเขียนทับเอง${vec.size === 0 ? ' สแตกว่างแล้ว' : ` top ใหม่คือ mData[${vec.size - 1}] = ${vec.data[vec.size - 1]}`}`,
+        [L.popBody],
+        `mSize-- เป็น ${vec.size} แค่นี้จริง ๆ ช่อง ${vec.size} ไม่นับเป็นข้อมูลแล้ว แต่ค่า ${top} ยังค้างอยู่ในอาเรย์ (วาดจางเป็นเส้นประ) push ครั้งหน้าจะเขียนทับเอง${vec.size === 0 ? ' สแตกว่างแล้ว' : ` top ใหม่คือ mData[${vec.size - 1}] = ${vec.data[vec.size - 1]}`}`,
         [main()],
       );
     } else if (op.kind === 'top') {

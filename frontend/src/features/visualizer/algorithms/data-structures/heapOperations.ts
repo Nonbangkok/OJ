@@ -17,39 +17,72 @@ export interface HeapOpsInput {
 
 const LIMITS = { n: 31, ops: 10, x: { min: -999, max: 999 } };
 
-// Copied from CP-Author/header-problems/lib/priority_queue.h (fixUp, fixDown), the same cut-down class as the
-// push / pop visualizer (a fixed 32-slot mData), plus what CP-Author/lessons/data-structures/05-heap/
-// heap-operations.md adds: the build-heap loop (its code block, wrapped as build()) and update(), copied verbatim
-// from hp_pq07_update/solution.h (guard, store, and the if / else that runs only one of fixUp and fixDown). The
-// `namespace CP { struct priority_queue { ... } }` frame, the declaration of update, build()'s wrapper around the
-// lesson's loop, and main are a wrapper added here. The Comp argument in main is the only line the `order` option
-// changes.
+// Copied verbatim from CP-Author/header-problems/lib/priority_queue.h: the fields, expand, ensureCapacity, fixUp,
+// fixDown and the default constructor (the copy constructor, destructor, operator=, empty / size / top / push / pop
+// are left out). The build-heap loop comes from CP-Author/lessons/data-structures/05-heap/heap-operations.md (its
+// code block and comment, wrapped as build()), and update() from hp_pq07_update/solution.h (guard, store, and the
+// if / else that runs only one of fixUp and fixDown); the `// Your code here` line inside update is a template
+// marker copied from solution.h. Wrapper, not from the library: `public:` in place of `protected:` (so main can
+// load the array), the declaration of update, the function around the lesson's loop in build(), the `// จาก`
+// comments and main. The Comp argument in main is the only line the `order` option changes.
 const codeTemplate = String.raw`#include <bits/stdc++.h>
 using namespace std;
 
 namespace CP {
 template <typename T, typename Comp = std::less<T>>
-struct priority_queue {
-  T mData[32];           // ย่อจาก priority_queue.h: อาเรย์ขนาดคงที่ ไม่มี expand และไม่ throw
-  size_t mSize = 0;
+class priority_queue
+{
+public:  // wrapper: the library declares these protected; opened so main can load the array
+  T *mData;
+  size_t mCap;
+  size_t mSize;
   Comp mLess;
 
-  void fixUp(size_t idx) {
+  // จาก lib/priority_queue.h
+  void expand(size_t capacity)
+  {
+    T *arr = new T[capacity]();
+    for (size_t i = 0; i < mSize; i++)
+    {
+      arr[i] = mData[i];
+    }
+    delete[] mData;
+    mData = arr;
+    mCap = capacity;
+  }
+
+  // จาก lib/priority_queue.h
+  void ensureCapacity(size_t capacity)
+  {
+    if (capacity > mCap)
+    {
+      size_t s = (capacity > 2 * mCap) ? capacity : 2 * mCap;
+      expand(s);
+    }
+  }
+
+  // จาก lib/priority_queue.h
+  void fixUp(size_t idx)
+  {
     T tmp = mData[idx];
-    while (idx > 0) {
+    while (idx > 0)
+    {
       size_t p = (idx - 1) / 2;
       if (mLess(tmp, mData[p]))
-        break;               // พ่อสำคัญกว่าแล้ว หยุด
-      mData[idx] = mData[p]; // ดึงพ่อลงมา
+        break;
+      mData[idx] = mData[p];
       idx = p;
     }
     mData[idx] = tmp;
   }
 
-  void fixDown(size_t idx) {
+  // จาก lib/priority_queue.h
+  void fixDown(size_t idx)
+  {
     T tmp = mData[idx];
     size_t c;
-    while ((c = 2 * idx + 1) < mSize) {
+    while ((c = 2 * idx + 1) < mSize)
+    {
       if (c + 1 < mSize && mLess(mData[c], mData[c + 1]))
         c++;
       if (mLess(mData[c], tmp))
@@ -60,8 +93,13 @@ struct priority_queue {
     mData[idx] = tmp;
   }
 
+  // จาก lib/priority_queue.h (default constructor)
+  priority_queue(const Comp &c = Comp())
+      : mData(new T[1]()), mCap(1), mSize(0), mLess(c) {}
+
   // สร้างฮีปจากอาเรย์ใด ๆ ที่มี mSize ตัว (ใช้ fixDown ที่มีอยู่แล้ว)
-  void build() {
+  void build()
+  {
     for (size_t i = mSize / 2; i-- > 0; )
       fixDown(i);
   }
@@ -89,6 +127,7 @@ int main() {
   @@COMP@@
   int n;
   cin >> n;
+  pq.ensureCapacity(n);
   for (int k = 0; k < n; k++)
     cin >> pq.mData[k];
   pq.mSize = n;

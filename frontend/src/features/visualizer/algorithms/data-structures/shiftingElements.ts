@@ -21,6 +21,7 @@ const LIMITS = { ops: 15, init: 12, value: { min: -999, max: 999 } };
 // ensureCapacity from dynamic-array.md / vector.h, and the erase-many loop (two pointers r and w) from
 // shifting-elements.md. The `namespace CP { class vector { ... } }` frame, the declarations of insert and erase,
 // the remove_all function that wraps the lesson's loop, and main are a wrapper added here.
+// The `// Your code here` lines are template markers copied from solution.h.
 /** A backtick, which cannot appear raw inside the template literal below (hp_vec05_insert's comment quotes `value`). */
 const BT = '`';
 const code = String.raw`#include <bits/stdc++.h>
