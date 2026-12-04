@@ -2,11 +2,14 @@
   padding: 0 0.5rem;
 }
 
-/* Capped by the canvas height so the graph above keeps most of the room. */
+/*
+ * A fixed, modest height: with a height of its own the text keeps about 12px (viewBox font 16 at
+ * scale 0.77) in every layout, and the graph takes whatever the canvas has left.
+ */
 .svg {
   display: block;
   width: 100%;
-  max-height: min(11rem, 26cqh);
+  height: 6.75rem;
   margin: 0 auto;
   font-variant-numeric: tabular-nums;
 }

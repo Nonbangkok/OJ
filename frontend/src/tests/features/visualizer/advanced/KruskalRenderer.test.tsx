@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import KruskalRenderer, { type KruskalView } from '../../../../features/visualizer/renderers/advanced/KruskalRenderer';
-import DsuForest, { FOREST_H, FOREST_R, FOREST_W, layoutForest } from '../../../../features/visualizer/renderers/advanced/DsuForest';
+import DsuForest, { FOREST_H, FOREST_R, FOREST_W, forestHeight, layoutForest } from '../../../../features/visualizer/renderers/advanced/DsuForest';
 import kruskal from '../../../../features/visualizer/algorithms/advanced/kruskalDsu';
 import { mulberry32 } from '../../../../features/visualizer/rng';
 
@@ -56,7 +56,7 @@ describe('DSU forest layout', () => {
       expect(p.x - FOREST_R).toBeGreaterThanOrEqual(0);
       expect(p.x + FOREST_R).toBeLessThanOrEqual(FOREST_W);
       expect(p.y - FOREST_R).toBeGreaterThanOrEqual(0);
-      expect(p.y + FOREST_R).toBeLessThanOrEqual(FOREST_H);
+      expect(p.y + FOREST_R).toBeLessThanOrEqual(forestHeight(parent));
     }
   };
 
@@ -66,15 +66,12 @@ describe('DSU forest layout', () => {
     inside([0, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
 
-  it('never overlaps two nodes at the node limit (trees up to the depth union by size allows)', () => {
+  it('never overlaps two nodes at the node limit, however deep the random tree is', () => {
     const rnd = mulberry32(3);
     for (let t = 0; t < 100; t++) {
       const n = 12;
       const parent = [0, ...Array.from({ length: n }, (_, i) => i + 1)];
       for (let x = 2; x <= n; x++) if (rnd() < 0.7) parent[x] = 1 + Math.floor(rnd() * (x - 1));
-      // Union by size keeps a 12-node tree at most 3 deep; a deeper random tree is not a DSU the algorithm can make.
-      const depth = (x: number): number => (parent[x] === x ? 0 : 1 + depth(parent[x]));
-      if (Math.max(...parent.slice(1).map((_, i) => depth(i + 1))) > 3) continue;
       const places = layoutForest(parent);
       for (let i = 0; i < places.length; i++) {
         for (let j = i + 1; j < places.length; j++) {
@@ -83,6 +80,16 @@ describe('DSU forest layout', () => {
       }
       inside(parent);
     }
+  });
+
+  it('stretches the box for a chain deeper than the default height holds, so circles never touch', () => {
+    const chain = [0, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    expect(forestHeight(chain)).toBeGreaterThan(FOREST_H);
+    inside(chain);
+    const places = layoutForest(chain);
+    for (let i = 1; i < places.length; i++) expect(places[i].y - places[i - 1].y).toBeGreaterThanOrEqual(2 * FOREST_R);
+    // a real DSU stays within the default box
+    expect(forestHeight([0, 1, 1, 1, 3, 3])).toBe(FOREST_H);
   });
 
   it('draws every forest the algorithm produces at the limit inside the box', () => {

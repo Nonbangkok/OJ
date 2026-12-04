@@ -28,7 +28,9 @@ export default function KruskalRenderer({ view }: { view: KruskalView }) {
       <div className={styles.graphBox}>
         <GraphRenderer view={view.graph} />
       </div>
-      <DsuForest view={view.forest} />
+      <div className={styles.forestSlot}>
+        <DsuForest view={view.forest} />
+      </div>
       <ol className={styles.list} aria-label="Edges sorted by weight">
         {view.sorted.map((e) => (
           <li

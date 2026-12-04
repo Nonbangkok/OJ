@@ -12,10 +12,31 @@ export interface DsuForestView {
 }
 
 export const FOREST_W = 400;
-export const FOREST_H = 152;
-export const FOREST_R = 12;
+/** The least viewBox height; a tree deeper than this holds stretches it (see forestHeight). */
+export const FOREST_H = 140;
+export const FOREST_R = 13;
 const MARGIN = 20;
-const FONT = 14;
+/** Rendered at the forest's 6.75rem height (108px / 140 = scale 0.77) this is about 12.3px. */
+const FONT = 16;
+/** Vertical distance between levels: never below two radii plus a gap, so circles on adjacent levels cannot touch. */
+const MIN_GAP = 2 * FOREST_R + 4;
+const MAX_GAP = 36;
+const PAD = FOREST_R + 4;
+
+const depthOfForest = (parent: number[]): number => {
+  let deepest = 0;
+  for (let x = 1; x < parent.length; x++) {
+    let d = 0;
+    for (let y = x; parent[y] !== y && d <= parent.length; y = parent[y]) d++;
+    deepest = Math.max(deepest, d);
+  }
+  return deepest;
+};
+
+/** viewBox height: FOREST_H, or taller when the deepest tree needs MIN_GAP per level (never for union by size on 12 nodes: depth <= 3). */
+export function forestHeight(parent: number[]): number {
+  return Math.max(FOREST_H, 2 * PAD + depthOfForest(parent) * MIN_GAP);
+}
 
 export interface ForestPlacement {
   id: number;
@@ -51,13 +72,13 @@ export function layoutForest(parent: number[]): ForestPlacement[] {
   for (const r of roots) place(r, 0);
   const slotW = Math.min(46, (FOREST_W - 2 * MARGIN) / Math.max(leaves, 8));
   const offset = (FOREST_W - leaves * slotW) / 2;
-  const gap = Math.min(40, (FOREST_H - 2 * (FOREST_R + 4)) / Math.max(maxDepth, 1));
+  const gap = Math.min(MAX_GAP, (forestHeight(parent) - 2 * PAD) / Math.max(maxDepth, 1));
   const out: ForestPlacement[] = [];
   for (let x = 1; x <= n; x++) {
     out.push({
       id: x,
       x: offset + ((slotOf.get(x) as number) + 0.5) * slotW,
-      y: FOREST_R + 4 + (depthOf.get(x) as number) * gap,
+      y: PAD + (depthOf.get(x) as number) * gap,
     });
   }
   return out;
@@ -67,13 +88,14 @@ export function layoutForest(parent: number[]): ForestPlacement[] {
 export default function DsuForest({ view }: { view: DsuForestView }) {
   const { parent, path, root, hot } = view;
   const places = layoutForest(parent);
+  const height = forestHeight(parent);
   const at = (id: number) => places[id - 1];
   const stateOf = (id: number): 'root' | 'path' | 'idle' => (id === root ? 'root' : path.includes(id) ? 'path' : 'idle');
   return (
     <div className={styles.root}>
       <svg
         className={styles.svg}
-        viewBox={`0 0 ${FOREST_W} ${FOREST_H}`}
+        viewBox={`0 0 ${FOREST_W} ${height}`}
         role="img"
         aria-label={`DSU forest of ${parent.length - 1} nodes`}
       >
