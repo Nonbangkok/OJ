@@ -9,13 +9,14 @@ import fractionalKnapsack from '../../../../features/visualizer/algorithms/inter
 import mergeSort from '../../../../features/visualizer/algorithms/intermediate/mergeSort';
 import primeRing from '../../../../features/visualizer/algorithms/intermediate/primeRing';
 import climbStairs from '../../../../features/visualizer/algorithms/intermediate/climbStairs';
+import { CP_AUTHOR_LESSONS, describeWithCpAuthor } from '../cpAuthorPath';
 
 /**
  * The visualization must never disagree with the lesson's code: every code block shown here has to appear, line for line,
  * in the lesson it is copied from (CP-Author checkout next to the repo; skipped when absent). A module that trims a line
  * (for example main) must say so by listing the trimmed lines in TRIMMED below, and the comment above its code.
  */
-const LESSONS = path.resolve(process.cwd(), '..', '..', 'CP-Author', 'lessons', 'intermediate');
+const LESSONS = path.join(CP_AUTHOR_LESSONS, 'intermediate');
 const TRIMMED: Record<string, string[]> = {};
 
 const cases: [string, string, AnyAlgorithmModule][] = [
@@ -30,7 +31,7 @@ const cases: [string, string, AnyAlgorithmModule][] = [
 ];
 
 const have = fs.existsSync(LESSONS);
-(have ? describe : describe.skip)('shown code is verbatim from the lesson', () => {
+describeWithCpAuthor(have, 'lessons/intermediate')('shown code is verbatim from the lesson', () => {
   it.each(cases)('%s', (slug, file, module) => {
     const lesson = fs.readFileSync(path.join(LESSONS, file), 'utf8').replace(/\r\n/g, '\n');
     const lessonLines = new Set(lesson.split('\n'));

@@ -60,12 +60,12 @@ const letter = (i: number): string => String.fromCharCode(65 + i);
 
 function parse(text: string) {
   const lines = splitLines(text);
-  if (lines.length === 0) return { ok: false as const, errors: [{ line: 0, message: 'Line 1 must be "n cap".' }] };
+  if (lines.length === 0) return { ok: false as const, errors: [{ line: 0, message: 'Enter "n cap" on the first line.' }] };
   const t0 = tokens(lines[0]);
   const n = t0.length === 2 ? parseIntStrict(t0[0], LIMITS.n) : null;
   const cap = t0.length === 2 ? parseIntStrict(t0[1], LIMITS.cap) : null;
   if (n === null || cap === null) {
-    return { ok: false as const, errors: [{ line: 1, message: `Line 1 must be "n cap": n ${LIMITS.n.min} to ${LIMITS.n.max}, cap ${LIMITS.cap.min} to ${LIMITS.cap.max}.` }] };
+    return { ok: false as const, errors: [{ line: 1, message: `Must be "n cap": n ${LIMITS.n.min} to ${LIMITS.n.max}, cap ${LIMITS.cap.min} to ${LIMITS.cap.max}.` }] };
   }
   const errors: ParseError[] = [];
   const items: [number, number][] = [];

@@ -11,7 +11,8 @@
 .graphBox {
   container-type: size;
   height: clamp(14rem, 62vw, 24rem);
-  min-height: 0;
+  /* The drawing (380 tall in a 400-wide box) must not shrink below about 0.8, or its 14px weights fall under 11px; the canvas scrolls instead. */
+  min-height: 21rem;
 }
 
 .list {

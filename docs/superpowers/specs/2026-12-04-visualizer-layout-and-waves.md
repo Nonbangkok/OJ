@@ -118,7 +118,7 @@ So that later waves never edit the same file:
 Every algorithm copies its C++ from the CP-Author lesson named here (or that
 lesson's library header). If a lesson has no code worth stepping through
 (the topic is prose only), the wave skips it and says why. `lessonSlug` is
-the lesson file's base name.
+the lesson's Learn slug (`lessons[].slug` in its `module.json`), which is not always the file's base name.
 
 | Wave | Registry file | Algorithms (lesson slug) |
 |---|---|---|

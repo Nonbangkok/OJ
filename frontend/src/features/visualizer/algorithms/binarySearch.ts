@@ -94,7 +94,7 @@ function parse(text: string, options: Options) {
   let sortable = false;
 
   if (lines.length === 0 || tokens(lines[0]).length === 0) {
-    errors.push({ line: 1, message: 'Line 1 must list the array: 1 to 32 integers.' });
+    errors.push({ line: 1, message: 'Must list the array: 1 to 32 integers.' });
   } else {
     const toks = tokens(lines[0]);
     if (toks.length > MAX_N) {
@@ -115,7 +115,7 @@ function parse(text: string, options: Options) {
   }
 
   if (lines.length < 2 || tokens(lines[1]).length === 0) {
-    errors.push({ line: 2, message: 'Line 2 must hold the value x to search for.' });
+    errors.push({ line: 2, message: 'Must hold the value x to search for.' });
   } else {
     const t = tokens(lines[1]);
     const v = t.length === 1 ? parseIntStrict(t[0], { min: -MAX_ABS, max: MAX_ABS }) : null;

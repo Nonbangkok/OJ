@@ -38,15 +38,16 @@ each step (`[...row]`): steps are never mutated after they are pushed.
 
 ## Code: copy it, don't write it
 
-- Copy the C++ **verbatim** from the CP-Author lesson (`CP-Author/lessons/<track>/<NN-module>/<lessonSlug>.md`)
+- Copy the C++ **verbatim** from the CP-Author lesson (the `file` that `lessons[]` names in `CP-Author/lessons/<track>/<NN-module>/module.json`, for the entry whose `slug` is your `lessonSlug`)
   or the header it uses, in a `String.raw` template. Say where it came from in a comment above it, and list
   every change (renamed input, an added line for an option). Keep names, ordering and comments as the lesson
   has them: the lit line must match what the student read.
 - Find lines with `lineFinder(code, 'name')` from `codeLines.ts`, never by number:
   `const at = lineFinder(code, 'dijkstra'); const relax = at('if (dist[u] + w < dist[v])', loopLine);`.
   A needle the code lacks throws at import, so a lesson edit fails loudly instead of lighting the wrong line.
-- `codeFor(options)` returns a variant for an option (min-heap vs max-heap, directed vs undirected). It must keep
-  the line count so `Step.line` stays valid; pad with a comment line if needed.
+- `codeFor(options)` returns a variant for an option (min-heap vs max-heap, directed vs undirected). Variants may differ in line
+  count, as long as the trace looks its lines up in the variant it shows (`lineFinder` on that variant, as
+  `set-map-pq` does). If a variant keeps the line count, `Step.line` can be shared.
 
 ## Variables (`VarValue`, built with `varShapes.ts`)
 
@@ -76,6 +77,10 @@ that line, named as the code names them. Do not repeat what the canvas already d
 - Parse rules, as in the MVP: CRLF and trailing blanks accepted (`splitLines`), integers through
   `parseIntStrict`, errors name the 1-based input line (`0` = the whole input), errors sorted with `byLine`,
   and an invalid input never replaces the current trace.
+- Error messages never name their own line: the input dialog already shows each one as `Line N: <message>`, so write
+  `Must hold n and q: ...`, `Found 3 values but n = 5.` or `Expected 2 lines, found 1.`, never `Line 2 must ...`. An
+  error about the whole input (`line: 0`, shown without a prefix, e.g. an empty input) says what to enter instead:
+  `Enter n on the first line, an integer from 1 to 12.` A catalog test (`parseMessages.test.ts`) enforces this.
 
 ## Tests (each algorithm)
 
@@ -103,8 +108,9 @@ container, so size the drawing with `100cqw` / `100cqh` (see `GraphRenderer.modu
   complexity: 'O(n)', Illustration: TwoPointersIllustration, load: () => import('../algorithms/twoPointers') }
 ```
 
-- `slug` is lowercase-kebab and unique across every wave file (a test checks). `lessonSlug` is the lesson
-  file's base name.
+- `slug` is lowercase-kebab and unique across every wave file (a test checks). `lessonSlug` is the lesson's Learn slug, the
+  `lessons[].slug` in its `module.json` (the `/learn/lessons/:slug` route). It is often the file's base name, but not
+  always (`stl-containers-sorting` is in `containers-sorting.md`), and a wrong slug silently drops the lesson link.
 - `order` = module number x 100 + the lesson's position in its `module.json` x 10 (+ 0-9 for several
   entries of one lesson), from the CP-Author folder: `foundations/05-techniques` second lesson -> 520.
 - The illustration is a static SVG (`viewBox="0 0 200 96"`, `aria-hidden`, `focusable="false"`), drawn with

@@ -66,7 +66,7 @@ export const entries: VisualizerEntry[] = [
     tags: ['set', 'map', 'priority_queue', 'priority queue', 'heap', 'min-heap', 'multiset', 'lower_bound', 'frequency', 'counting', 'STL', 'container', 'นับความถี่', 'ลำดับความสำคัญ', 'ฮีป', 'เซต', 'แมป'],
     track: 'foundations',
     order: 220,
-    lessonSlug: 'set-map-pq',
+    lessonSlug: 'stl-set-map-pq',
     summaryTh: 'ดู map นับความถี่ set จองห้องด้วย lower_bound และ priority_queue ต่อเชือก ทีละคำสั่ง',
     howItWorksTh:
       'สามตัวอย่างเต็มจากบทเรียน เลือกดูได้จาก Program ที่ Edit input ตัวแรก map<long long, int> นับความถี่ cnt[x]++ ถ้ายังไม่มี key นี้ map จะสร้างให้ด้วย value = 0 ก่อน และ key เรียงจากน้อยไปมากเสมอ '

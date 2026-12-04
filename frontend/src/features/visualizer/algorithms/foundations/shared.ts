@@ -14,7 +14,7 @@ export interface RowSpec {
 export function parseRow(line: string | undefined, lineNo: number, spec: RowSpec): { values: number[] | null; error: ParseError | null } {
   const toks = line === undefined ? [] : tokens(line);
   if (toks.length === 0) {
-    return { values: null, error: { line: lineNo, message: `Line ${lineNo} must list ${spec.noun}: ${spec.minLen} to ${spec.maxLen} integers.` } };
+    return { values: null, error: { line: lineNo, message: `Must list ${spec.noun}: ${spec.minLen} to ${spec.maxLen} integers.` } };
   }
   if (toks.length > spec.maxLen || toks.length < spec.minLen) {
     return { values: null, error: { line: lineNo, message: `${spec.noun[0].toUpperCase()}${spec.noun.slice(1)} has ${toks.length} values; between ${spec.minLen} and ${spec.maxLen} are allowed.` } };
@@ -56,7 +56,7 @@ export function parseArrayProblem(lines: string[], spec: ArrayProblemSpec): Arra
   let n: number | null = null;
   const extras: number[] = [];
   if (head.length !== 1 + spec.extras.length) {
-    errors.push({ line: 1, message: `Line 1 must be "${spec.head}" (${1 + spec.extras.length} integers).` });
+    errors.push({ line: 1, message: `Must be "${spec.head}" (${1 + spec.extras.length} integers).` });
   } else {
     n = parseIntStrict(head[0], spec.n);
     if (n === null) errors.push({ line: 1, message: `n must be an integer between ${spec.n.min} and ${spec.n.max}.` });
@@ -80,7 +80,7 @@ export function parseArrayProblem(lines: string[], spec: ArrayProblemSpec): Arra
   } else if (row.values) {
     a = row.values;
     if (n !== null && a.length !== n) {
-      errors.push({ line: 2, message: `Line 2 must hold exactly n = ${n} integers; it has ${a.length}.` });
+      errors.push({ line: 2, message: `Must hold exactly n = ${n} integers; it has ${a.length}.` });
     } else if (spec.sorted && !isSorted(a)) {
       errors.push({ line: 2, message: 'The array must be sorted in non-decreasing order.' });
       sortable = true;

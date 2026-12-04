@@ -78,7 +78,7 @@ function parse(text: string) {
   const head = lines.length > 0 ? tokens(lines[0]) : [];
   let n: number | null = null;
   let q: number | null = null;
-  if (head.length !== 2) errors.push({ line: 1, message: `Line 1 must hold n and q: the number of intervals (1 to ${MAX_N}) and of questions (1 to ${MAX_Q}).` });
+  if (head.length !== 2) errors.push({ line: 1, message: `Must hold n and q: the number of intervals (1 to ${MAX_N}) and of questions (1 to ${MAX_Q}).` });
   else {
     n = parseIntStrict(head[0], { min: 1, max: MAX_N });
     q = parseIntStrict(head[1], { min: 1, max: MAX_Q });
@@ -91,7 +91,7 @@ function parse(text: string) {
     intervals = parseIntervalLines(lines, 2, n, MAX_X, false, errors);
     const pLine = 2 + n;
     const toks = pLine <= lines.length ? tokens(lines[pLine - 1]) : [];
-    if (toks.length !== q) errors.push({ line: pLine, message: `Line ${pLine} must list the ${q} points p, found ${toks.length}.` });
+    if (toks.length !== q) errors.push({ line: pLine, message: `Must list the ${q} points p, found ${toks.length}.` });
     else {
       const ps = toks.map((t) => parseIntStrict(t, { min: 0, max: MAX_X }));
       const bad = ps.findIndex((v) => v === null);

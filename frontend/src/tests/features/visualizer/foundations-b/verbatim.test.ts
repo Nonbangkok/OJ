@@ -7,6 +7,7 @@ import bitmaskSubsets from '../../../../features/visualizer/algorithms/foundatio
 import submaskEnumeration from '../../../../features/visualizer/algorithms/foundations-b/submaskEnumeration';
 import xorTrick from '../../../../features/visualizer/algorithms/foundations-b/xorTrick';
 import setMapPq from '../../../../features/visualizer/algorithms/foundations-b/setMapPq';
+import { CP_AUTHOR_LESSONS, describeWithCpAuthor } from '../cpAuthorPath';
 
 /**
  * The code a module shows must be the lesson's code: the whole text, with trailing whitespace trimmed per line, is one
@@ -14,9 +15,9 @@ import setMapPq from '../../../../features/visualizer/algorithms/foundations-b/s
  * `}` cannot hide it). Two modules adapt their code on purpose; for those the code is cut into runs at the listed
  * lines and each run must be contiguous in a block. Skipped when CP-Author is absent.
  */
-const LESSONS = path.resolve(process.cwd(), '..', '..', 'CP-Author', 'lessons', 'foundations');
+const LESSONS = path.join(CP_AUTHOR_LESSONS, 'foundations');
 const have = fs.existsSync(LESSONS);
-const describeIfLessons = have ? describe : describe.skip;
+const describeIfLessons = describeWithCpAuthor(have, 'lessons/foundations');
 
 const trimEnd = (text: string) => text.split('\n').map((l) => l.replace(/\s+$/, '')).join('\n');
 

@@ -27,7 +27,7 @@ export default function RoadRenderer({ view }: { view: RoadView }) {
         style={{ maxWidth: `${W * 1.5}px` }}
         role="img"
         aria-label={`A road to ${target} with ${stations.length} fuel stations`}
-        fontSize={13}
+        fontSize={15}
       >
         <text className={styles.stat} x={X0} y={16} data-testid="reach">reach = {reach}</text>
         <text className={styles.hdr} x={X1} y={16} textAnchor="end" data-testid="stops">stops = {stops}</text>

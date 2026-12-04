@@ -100,13 +100,13 @@ function parse(text: string, _options: Options) {
   if (lines.length === 0) return { ok: false as const, errors: [{ line: 1, message: 'Enter n on the first line.' }] };
   const head = tokens(lines[0]);
   const n = head.length === 1 ? parseIntStrict(head[0], { min: 1, max: LIMITS.n }) : null;
-  if (n === null) return { ok: false as const, errors: [{ line: 1, message: `Line 1 must be a single n from 1 to ${LIMITS.n}.` }] };
+  if (n === null) return { ok: false as const, errors: [{ line: 1, message: `Must be a single n from 1 to ${LIMITS.n}.` }] };
   const count = lineCountError(1, lines.length - 1, 'array', 2);
   if (count) return { ok: false as const, errors: [count] };
   const errors: ParseError[] = [];
   const a: number[] = [];
   const toks = tokens(lines[1]);
-  if (toks.length !== n) errors.push({ line: 2, message: `Line 2 must hold exactly n = ${n} integers.` });
+  if (toks.length !== n) errors.push({ line: 2, message: `Must hold exactly n = ${n} integers.` });
   else {
     for (const tok of toks) {
       const x = parseIntStrict(tok, LIMITS.value);

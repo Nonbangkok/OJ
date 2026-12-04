@@ -71,7 +71,7 @@ function parse(text: string) {
   const lines = splitLines(text);
   const errors: ParseError[] = [];
   if (lines.length === 0 || tokens(lines[0]).length === 0) {
-    return { ok: false as const, errors: [{ line: 0, message: `Line 1 must list the array: 1 to ${MAX_N} integers.` }] };
+    return { ok: false as const, errors: [{ line: 0, message: `Enter the array on the first line: 1 to ${MAX_N} integers.` }] };
   }
   const toks = tokens(lines[0]);
   let a: number[] = [];

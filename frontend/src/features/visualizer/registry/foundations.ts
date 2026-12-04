@@ -104,7 +104,7 @@ export const entries: VisualizerEntry[] = [
     tags: ['sort', 'เรียง', 'std::sort', 'pair', 'sort pair', 'meeting', 'นัดประชุม', 'interval', 'ช่วง', 'clash', 'ชนกัน', 'adjacent', 'ติดกัน', 'overlap'],
     track: 'foundations',
     order: 210,
-    lessonSlug: 'containers-sorting',
+    lessonSlug: 'stl-containers-sorting',
     summaryTh: 'มีนัดประชุมสองนัดชนกันไหม ถ้าเรียงตามเวลาเริ่มก่อน ก็เช็กแค่ n - 1 คู่ที่อยู่ติดกันพอ',
     howItWorksTh:
       'โจทย์ที่ดูเหมือนต้องเทียบทุกคู่ (O(N^2)) มักกลายเป็นเดินรอบเดียวหลังจากเรียง เพราะของที่เกี่ยวข้องกันจะมาอยู่ติดกัน '
@@ -158,7 +158,7 @@ export const entries: VisualizerEntry[] = [
     tags: ['sort', 'เรียง', 'unique', 'erase', 'ค่าซ้ำ', 'duplicates', 'lower_bound', 'iterator', 'std::lower_bound', 'distinct', 'ค่าที่ต่างกัน'],
     track: 'foundations',
     order: 211,
-    lessonSlug: 'containers-sorting',
+    lessonSlug: 'stl-containers-sorting',
     summaryTh: 'หาค่าที่ต่างกันด้วย sort แล้ว erase(unique(...)) จากนั้นถามด้วย lower_bound ว่า x อยู่ในรายการไหม และมีกี่ค่าที่น้อยกว่า x',
     howItWorksTh:
       'unique ยุบสมาชิกที่ติดกันและเท่ากันให้เหลือตัวเดียว ย้ายตัวที่ไม่ซ้ำมาไว้ด้านหน้า แล้วคืน iterator ชี้จุดสิ้นสุดของส่วนนั้น มันไม่ได้ลบอะไรจริง ๆ ต้อง erase ทิ้งเอง '

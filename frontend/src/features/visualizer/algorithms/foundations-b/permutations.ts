@@ -141,7 +141,7 @@ function parse(input: string) {
   const errors: ParseError[] = [];
   const t = lines.length > 0 ? tokens(lines[0]) : [];
   const n = t.length === 1 ? parseIntStrict(t[0], { min: 1, max: MAX_N }) : null;
-  if (n === null) errors.push({ line: 1, message: `Line 1 must be one integer n between 1 and ${MAX_N}.` });
+  if (n === null) errors.push({ line: 1, message: `Must be one integer n between 1 and ${MAX_N}.` });
   if (lines.length > 1) errors.push({ line: 2, message: 'Only one line is expected: n.' });
   if (errors.length > 0 || n === null) return { ok: false as const, errors };
   return { ok: true as const, value: { n } as PermutationsInput };

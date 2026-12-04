@@ -55,7 +55,7 @@ export interface Example {
 export interface AlgorithmModule<I, V> {
   /** C++ source; `Step.line` is 1-based into this. */
   code: string;
-  /** Per-option variant of `code` (same line count, so `Step.line` stays valid); the viewer prefers it when present. */
+  /** Per-option variant of `code`; the viewer prefers it when present. Its line count may differ from `code`, as long as the trace looks its lines up in the variant it shows. */
   codeFor?(options: Options): string;
   /** Shown in the input dialog. */
   inputFormat: string;

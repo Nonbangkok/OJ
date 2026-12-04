@@ -11,13 +11,14 @@ import nearestSmaller from '../../../../features/visualizer/algorithms/strings/n
 import coveredLength from '../../../../features/visualizer/algorithms/strings/coveredLength';
 import meetingRooms from '../../../../features/visualizer/algorithms/strings/meetingRooms';
 import offlineQueries from '../../../../features/visualizer/algorithms/strings/offlineQueries';
+import { CP_AUTHOR_LESSONS, describeWithCpAuthor } from '../cpAuthorPath';
 
 /**
  * The displayed C++ must be what the lesson shows, byte for byte. Every non-blank line of each module's
  * `code` (and of each `codeFor` variant) has to occur as a whole line in the lesson file. Skipped when
  * the CP-Author checkout is absent, like the backend suites that read it.
  */
-const lessons = process.env.CP_AUTHOR_LESSONS ?? path.resolve(__dirname, '../../../../../../../CP-Author/lessons/intermediate');
+const lessons = path.join(CP_AUTHOR_LESSONS, 'intermediate');
 const lessonFile = (dir: string, name: string) => path.join(lessons, dir, `${name}.md`);
 
 const cases: Array<[string, AnyAlgorithmModule, string]> = [
@@ -34,7 +35,7 @@ const cases: Array<[string, AnyAlgorithmModule, string]> = [
 ];
 
 const available = fs.existsSync(lessons);
-const maybe = available ? describe : describe.skip;
+const maybe = describeWithCpAuthor(available, 'lessons/intermediate');
 
 maybe('displayed code is verbatim from the lesson', () => {
   it.each(cases)('%s', (_name, mod, file) => {

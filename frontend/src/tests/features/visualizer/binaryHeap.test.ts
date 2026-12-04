@@ -5,6 +5,7 @@ import type { HeapInput, HeapView } from '../../../features/visualizer/algorithm
 import type { Step } from '../../../features/visualizer/types';
 import { mulberry32 } from '../../../features/visualizer/rng';
 import { VISUALIZER } from '../../../config/constants';
+import { CP_AUTHOR_HEADER_PROBLEMS, describeWithCpAuthor } from './cpAuthorPath';
 
 const maxO: Record<string, string> = { order: 'max' };
 const minO: Record<string, string> = { order: 'min' };
@@ -341,8 +342,8 @@ describe('binary heap module', () => {
 });
 
 // The shown methods are copies of CP-Author header-problems/lib/priority_queue.h, shifted one indent level as a whole.
-const LIB_FILE = path.resolve(__dirname, '../../../../../../CP-Author/header-problems/lib/priority_queue.h');
-(fs.existsSync(LIB_FILE) ? describe : describe.skip)('binary heap shows lib/priority_queue.h verbatim', () => {
+const LIB_FILE = path.join(CP_AUTHOR_HEADER_PROBLEMS, 'lib', 'priority_queue.h');
+describeWithCpAuthor(fs.existsSync(LIB_FILE), 'header-problems/lib/priority_queue.h')('binary heap shows lib/priority_queue.h verbatim', () => {
   const rstrip = (l: string) => l.replace(/\s+$/, '');
   const indentOf = (l: string) => l.length - l.trimStart().length;
   const lib = fs.readFileSync(LIB_FILE, 'utf8').split('\n');

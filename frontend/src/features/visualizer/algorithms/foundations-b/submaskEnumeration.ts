@@ -75,7 +75,7 @@ function parse(text: string) {
   const errors: ParseError[] = [];
   const t = lines.length > 0 ? tokens(lines[0]) : [];
   const mask = t.length === 1 ? parseIntStrict(t[0], { min: 0, max: MAX_MASK }) : null;
-  if (mask === null) errors.push({ line: 1, message: `Line 1 must be one integer mask from 0 to ${MAX_MASK} (the lesson prints 4 bits).` });
+  if (mask === null) errors.push({ line: 1, message: `Must be one integer mask from 0 to ${MAX_MASK} (the lesson prints 4 bits).` });
   if (lines.length > 1) errors.push({ line: 2, message: 'Only one line is expected: the mask.' });
   if (errors.length > 0 || mask === null) return { ok: false as const, errors };
   return { ok: true as const, value: { mask } as SubmaskInput };

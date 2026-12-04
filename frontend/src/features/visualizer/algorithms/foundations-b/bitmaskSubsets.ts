@@ -240,7 +240,7 @@ function parse(text: string, options: Options) {
 
   const head = lines.length > 0 ? tokens(lines[0]) : [];
   if (head.length !== 2) {
-    errors.push({ line: 1, message: `Line 1 must hold n and target: n from 1 to ${MAX_N}, target from 0 to ${MAX_TARGET}.` });
+    errors.push({ line: 1, message: `Must hold n and target: n from 1 to ${MAX_N}, target from 0 to ${MAX_TARGET}.` });
   } else {
     const pn = parseIntStrict(head[0], { min: 1, max: MAX_N });
     const pt = parseIntStrict(head[1], { min: 0, max: MAX_TARGET });
@@ -250,13 +250,13 @@ function parse(text: string, options: Options) {
     else target = pt;
   }
   if (lines.length < 2) {
-    errors.push({ line: 2, message: `Line 2 must list the ${n || 'n'} weights.` });
+    errors.push({ line: 2, message: `Must list the ${n || 'n'} weights.` });
   } else {
     const toks = tokens(lines[1]);
     const nums = toks.map((t) => parseIntStrict(t, { min: 0, max: MAX_W }));
     const bad = nums.findIndex((v) => v === null);
     if (bad !== -1) errors.push({ line: 2, message: `"${toks[bad]}" is not an integer between 0 and ${MAX_W}.` });
-    else if (n > 0 && toks.length !== n) errors.push({ line: 2, message: `Line 2 has ${toks.length} weights but n = ${n}.` });
+    else if (n > 0 && toks.length !== n) errors.push({ line: 2, message: `Found ${toks.length} weights but n = ${n}.` });
     else w = nums as number[];
   }
   if (lines.length > 2) errors.push({ line: 3, message: 'Only two lines are expected: n and target, then the weights.' });

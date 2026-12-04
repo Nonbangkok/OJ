@@ -106,7 +106,7 @@ export default function SegmentTreeRenderer({ view }: { view: SegView }) {
         viewBox={`0 0 ${W} ${H}`}
         width={W * DISPLAY_SCALE}
         height={H * DISPLAY_SCALE}
-        style={{ minWidth: `${Math.round(W * MIN_SCALE)}px` }}
+        style={{ minWidth: `${Math.round(W * MIN_SCALE)}px`, minHeight: `${Math.round(H * MIN_SCALE)}px` }}
         role="img"
         aria-label={`${showLazy ? 'Lazy segment tree' : 'Segment tree'} over ${n} ${n === 1 ? 'element' : 'elements'}: ${view.label}`}
       >

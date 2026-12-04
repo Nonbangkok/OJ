@@ -88,11 +88,11 @@ function parse(text: string) {
   const lines = splitLines(text);
   const errors: ParseError[] = [];
   if (lines.length === 0) {
-    return { ok: false as const, errors: [{ line: 0, message: `Line 1 must be n, an integer from ${LIMITS.min} to ${LIMITS.max}.` }] };
+    return { ok: false as const, errors: [{ line: 0, message: `Enter n on the first line, an integer from ${LIMITS.min} to ${LIMITS.max}.` }] };
   }
   const t = tokens(lines[0]);
   const n = t.length === 1 ? parseIntStrict(t[0], LIMITS) : null;
-  if (n === null) errors.push({ line: 1, message: `Line 1 must be a single integer n from ${LIMITS.min} to ${LIMITS.max}.` });
+  if (n === null) errors.push({ line: 1, message: `Must be a single integer n from ${LIMITS.min} to ${LIMITS.max}.` });
   if (lines.length > 1) errors.push({ line: 2, message: 'Only one line is expected: n.' });
   return errors.length > 0 || n === null ? { ok: false as const, errors } : { ok: true as const, value: { n } };
 }

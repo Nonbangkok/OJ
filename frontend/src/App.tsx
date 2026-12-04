@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import {
   createBrowserRouter,
   createRoutesFromElements,
@@ -32,8 +33,7 @@ import NotFound from './pages/notfound/NotFound';
 import LearnHome from './pages/learn/LearnHome';
 import TrackPage from './pages/learn/TrackPage';
 import LessonPage from './pages/learn/LessonPage';
-import VisualizerHome from './pages/visualizer/VisualizerHome';
-import VisualizerPage from './pages/visualizer/VisualizerPage';
+import LoadingPage from './components/shared/LoadingPage';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import Admin from './pages/admin/Admin';
@@ -119,6 +119,10 @@ const RootLayout = () => {
   );
 };
 
+// The visualizer catalog (illustrations, Thai copy) is large and only these two routes use it, so it loads on demand.
+const VisualizerHome = lazy(() => import('./pages/visualizer/VisualizerHome'));
+const VisualizerPage = lazy(() => import('./pages/visualizer/VisualizerPage'));
+
 // Exported so routing can be tested with a memory router.
 export const appRoutes = createRoutesFromElements(
   <Route element={<RootLayout />} hydrateFallbackElement={<main className="container">Loading…</main>}>
@@ -136,8 +140,8 @@ export const appRoutes = createRoutesFromElements(
       <Route path="/learn" element={<PrivateRoute><LearnHome /></PrivateRoute>} />
       <Route path="/learn/:trackSlug" element={<PrivateRoute><TrackPage /></PrivateRoute>} />
       <Route path="/learn/:trackSlug/:lessonSlug" element={<PrivateRoute><LessonPage /></PrivateRoute>} />
-      <Route path="/visualizer" element={<PrivateRoute><VisualizerHome /></PrivateRoute>} />
-      <Route path="/visualizer/:algoSlug" element={<PrivateRoute><VisualizerPage /></PrivateRoute>} />
+      <Route path="/visualizer" element={<PrivateRoute><Suspense fallback={<LoadingPage />}><VisualizerHome /></Suspense></PrivateRoute>} />
+      <Route path="/visualizer/:algoSlug" element={<PrivateRoute><Suspense fallback={<LoadingPage />}><VisualizerPage /></Suspense></PrivateRoute>} />
       {/* Anything no other route matches (including unknown /admin and
           /contests/:id sub-paths) gets a real 404 page, not the router's
           developer error screen. */}

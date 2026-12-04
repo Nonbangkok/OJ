@@ -45,7 +45,7 @@ export function parseTreeInput<Op>(
   const lines = splitLines(text);
   if (lines.length === 0) return { ok: false, errors: [{ line: 1, message: 'Enter n and q on the first line.' }] };
   const head = tokens(lines[0]);
-  if (head.length !== 2) return { ok: false, errors: [{ line: 1, message: 'Line 1 must be "n q".' }] };
+  if (head.length !== 2) return { ok: false, errors: [{ line: 1, message: 'Must be "n q".' }] };
   const n = parseIntStrict(head[0], { min: 1, max: TREE_LIMITS.n });
   const q = parseIntStrict(head[1], { min: 1, max: TREE_LIMITS.q });
   const errors: ParseError[] = [];
@@ -59,7 +59,7 @@ export function parseTreeInput<Op>(
   const a: number[] = [];
   const arrayTokens = tokens(lines[1]);
   if (arrayTokens.length !== n) {
-    errors.push({ line: 2, message: `Line 2 must hold exactly n = ${n} integers.` });
+    errors.push({ line: 2, message: `Must hold exactly n = ${n} integers.` });
   } else {
     for (const tok of arrayTokens) {
       const x = parseIntStrict(tok, TREE_LIMITS.value);

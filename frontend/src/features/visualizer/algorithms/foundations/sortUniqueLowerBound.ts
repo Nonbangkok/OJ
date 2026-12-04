@@ -63,7 +63,7 @@ function parse(text: string, _options: Options) {
   let n: number | null = null;
   let q: number | null = null;
   if (head.length !== 2) {
-    errors.push({ line: 1, message: 'Line 1 must be "n q" (two integers).' });
+    errors.push({ line: 1, message: 'Must be "n q" (two integers).' });
   } else {
     n = parseIntStrict(head[0], LIMITS.n);
     q = parseIntStrict(head[1], LIMITS.q);
@@ -75,7 +75,7 @@ function parse(text: string, _options: Options) {
     if (row.error) {
       errors.push(row.error);
     } else if (row.values && expected !== null && row.values.length !== expected) {
-      errors.push({ line: lineNo, message: `Line ${lineNo} must hold exactly ${name} = ${expected} integers; it has ${row.values.length}.` });
+      errors.push({ line: lineNo, message: `Must hold exactly ${name} = ${expected} integers; it has ${row.values.length}.` });
     }
     return row.values;
   });

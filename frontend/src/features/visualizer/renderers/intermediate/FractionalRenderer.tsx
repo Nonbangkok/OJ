@@ -33,7 +33,7 @@ export default function FractionalRenderer({ view }: { view: FractionalView }) {
         style={{ maxWidth: `${W * 1.5}px` }}
         role="img"
         aria-label={`Bag of capacity ${cap} and ${items.length} items`}
-        fontSize={13}
+        fontSize={15}
       >
         <text className={styles.stat} x={8} y={16} data-testid="total">total = {Number(total.toFixed(2))}</text>
         <text className={styles.hdr} x={W - 8} y={16} textAnchor="end" data-testid="cap-left">cap = {left}</text>
