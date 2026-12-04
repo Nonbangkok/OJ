@@ -20,9 +20,9 @@ export interface PointerRowView {
   readout: string;
   /**
    * View only (withPointerRowReserve). `values`: the most values any step of the trace shows; the row's scale is set
-   * by it, so it never zooms when the row shrinks. `slots`: the most slots (cells, plus the ghost cell) this step or
-   * any later one shows; this step keeps that room, the slots it does not use invisible, so the row does not re-centre
-   * when it grows or gains its ghost cell. (A row that shrinks for good, as erase does, re-centres once.)
+   * by it, so it never zooms when the row shrinks. `slots`: the most slots (cells, plus the ghost cell) any step
+   * shows; every step keeps that room, the slots it does not use invisible, so the row never re-centres when it
+   * grows, shrinks (erase leaves the erased tail's room empty) or gains its ghost cell.
    */
   reserve?: { slots: number; values: number };
 }
@@ -32,13 +32,8 @@ const slotsOf = (view: PointerRowView) => (view.pointers.some((p) => p.index >= 
 /** The room each step of a trace of these rows keeps, in step order (view only). */
 export function pointerRowReserve(views: PointerRowView[]): { slots: number; values: number }[] {
   const values = Math.max(0, ...views.map((v) => v.values.length));
-  const out: { slots: number; values: number }[] = [];
-  let slots = 0;
-  for (let i = views.length - 1; i >= 0; i -= 1) {
-    slots = Math.max(slots, slotsOf(views[i]));
-    out[i] = { slots, values };
-  }
-  return out;
+  const slots = Math.max(0, ...views.map(slotsOf));
+  return views.map(() => ({ slots, values }));
 }
 
 /** Gives every step of a one-row trace its room (view only). */
