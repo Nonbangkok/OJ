@@ -1,5 +1,5 @@
 /**
- * Static catalog-card motifs, one per registry entry. Decorative only (the card
+ * Static catalog-card motifs for the MVP entries (registry/mvp.ts). Decorative only (the card
  * carries the name), drawn with currentColor and --viz-* tokens so both themes work.
  */
 

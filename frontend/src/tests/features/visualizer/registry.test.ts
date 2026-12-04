@@ -1,5 +1,5 @@
-import { findVisualizer, searchVisualizers, VISUALIZERS } from '../../../features/visualizer/registry';
-import { TRACK_ORDER } from '../../../features/visualizer/types';
+import { catalogOrder, findVisualizer, REGISTRY_WAVES, searchVisualizers, VISUALIZERS } from '../../../features/visualizer/registry';
+import { TRACK_ORDER, type VisualizerEntry } from '../../../features/visualizer/types';
 
 describe('visualizer registry', () => {
   it('has unique slugs and known tracks', () => {
@@ -17,6 +17,46 @@ describe('visualizer registry', () => {
       expect('errors' in result ? result.errors : []).toEqual([]);
       if ('value' in result) expect(module.trace(result.value).length).toBeGreaterThan(0);
     }
+  });
+
+  it('builds VISUALIZERS from every wave file, with slugs unique across all of them', () => {
+    expect(Object.keys(REGISTRY_WAVES).sort()).toEqual([
+      'advanced', 'advanced-trees', 'data-structures', 'foundations', 'foundations-b', 'graphs', 'intermediate', 'mvp', 'strings',
+    ]);
+    const all = Object.values(REGISTRY_WAVES).flat();
+    const seen = new Map<string, string>();
+    const duplicates: string[] = [];
+    for (const [wave, entries] of Object.entries(REGISTRY_WAVES)) {
+      for (const { slug } of entries) {
+        if (seen.has(slug)) duplicates.push(`${slug} (${seen.get(slug)} and ${wave})`);
+        seen.set(slug, wave);
+      }
+    }
+    expect(duplicates).toEqual([]);
+    expect(VISUALIZERS).toHaveLength(all.length);
+    expect(new Set(VISUALIZERS)).toEqual(new Set(all));
+  });
+
+  it('keeps slugs URL-safe and orders whole numbers', () => {
+    for (const entry of VISUALIZERS) {
+      expect(entry.slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      if (entry.order !== undefined) expect(Number.isInteger(entry.order)).toBe(true);
+    }
+  });
+
+  it('orders the catalog by track, then by order, then by registry order', () => {
+    const entry = (slug: string, track: VisualizerEntry['track'], order?: number) => ({ ...VISUALIZERS[0], slug, track, order });
+    const sorted = catalogOrder([
+      entry('late', 'data-structures', 1),
+      entry('loose-a', 'foundations'),
+      entry('b', 'foundations', 520),
+      entry('loose-b', 'foundations'),
+      entry('a', 'foundations', 410),
+      entry('mid', 'intermediate', 1),
+    ]);
+    expect(sorted.map((e) => e.slug)).toEqual(['a', 'b', 'loose-a', 'loose-b', 'mid', 'late']);
+    // The MVP follows its lessons' order inside Intermediate.
+    expect(VISUALIZERS.filter((e) => e.track === 'intermediate').map((e) => e.slug)).toEqual(['knapsack', 'bfs-grid', 'dijkstra']);
   });
 
   it('finds entries by slug', () => {

@@ -73,11 +73,19 @@ export type AnyAlgorithmModule = AlgorithmModule<any, any>;
 export type VisualizerTrack = 'foundations' | 'intermediate' | 'advanced' | 'data-structures';
 
 export interface VisualizerEntry {
+  /** Unique across every registry wave file; it is the viewer's URL. */
   slug: string;
   name: string;
   nameTh: string;
   tags: string[];
   track: VisualizerTrack;
+  /**
+   * Position inside its track's catalog section, lowest first. Convention: module number × 100 +
+   * lesson position in that module × 10 (+ 0-9 for several entries of one lesson), from the lesson's
+   * CP-Author folder (`intermediate/06-shortest-paths`, first lesson → 610). Entries without one
+   * follow, in registry order.
+   */
+  order?: number;
   lessonSlug: string | null;
   summaryTh: string;
   howItWorksTh: string;
