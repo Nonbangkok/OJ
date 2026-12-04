@@ -310,3 +310,108 @@ export function LcaIllustration() {
     </Svg>
   );
 }
+
+/** Bipartite check: a 4-cycle coloured 0 / 1 in alternation (solid ring = 0, dashed ring = 1, the colour number is under each node). */
+export function GraphBipartiteIllustration() {
+  const p: Pt[] = [
+    { x: 60, y: 24 },
+    { x: 140, y: 24 },
+    { x: 140, y: 66 },
+    { x: 60, y: 66 },
+  ];
+  const color = [0, 1, 0, 1];
+  return (
+    <Svg>
+      {p.map((a, i) => <Line key={i} a={a} b={p[(i + 1) % 4]} tone="visited" />)}
+      {p.map((a, i) => (
+        <Node key={i} at={a} label={String(i + 1)} tone={color[i] === 0 ? 'visited' : 'frontier'} under={String(color[i])} />
+      ))}
+    </Svg>
+  );
+}
+
+/** 0-1 BFS: a small grid; dashed cells are breakable walls (cost 1), the numbers are the best cost so far. */
+export function ZeroOneBfsIllustration() {
+  const S = 24;
+  const G = 3;
+  const x0 = 34;
+  const y0 = 10;
+  const rows = ['0 0 # 1 1', '# # # 1 #', '0 0 # 1 1'];
+  return (
+    <Svg>
+      {rows.map((row, r) =>
+        row.split(' ').map((ch, c) => {
+          const wall = ch === '#';
+          const reached = !wall;
+          return (
+            <g key={`${r}-${c}`} style={{ color: reached ? 'var(--viz-visited)' : 'var(--viz-muted)' }}>
+              <rect x={x0 + c * (S + G)} y={y0 + r * (S + G)} width={S} height={S} rx={4} fill="none" stroke="currentColor" strokeWidth={reached ? 2.5 : 1.5} strokeDasharray={wall ? '3 2' : undefined} />
+              <text x={x0 + c * (S + G) + S / 2} y={y0 + r * (S + G) + 16} textAnchor="middle" fontSize="12" fontWeight="600" style={{ fill: 'var(--text-primary)' }}>{ch}</text>
+            </g>
+          );
+        }),
+      )}
+    </Svg>
+  );
+}
+
+/** State graph: every city exists twice, before the shop (top row) and after it (bottom row); entering the shop city crosses over. */
+export function StateDijkstraIllustration() {
+  const top: Pt[] = [{ x: 30, y: 20 }, { x: 80, y: 20 }, { x: 130, y: 20 }, { x: 175, y: 20 }];
+  const bottom: Pt[] = [{ x: 30, y: 74 }, { x: 80, y: 74 }, { x: 130, y: 74 }, { x: 175, y: 74 }];
+  return (
+    <Svg>
+      {[0, 1].map((i) => <Line key={`t${i}`} a={top[i]} b={top[i + 1]} />)}
+      {[1, 2].map((i) => <Line key={`b${i}`} a={bottom[i]} b={bottom[i + 1]} tone="visited" />)}
+      <Line a={top[1]} b={bottom[2]} tone="read" />
+      <Line a={top[2]} b={top[3]} />
+      {top.map((a, i) => <Node key={`n${i}`} at={a} label={String(i + 1)} tone={i === 0 ? 'current' : 'muted'} />)}
+      {bottom.map((a, i) => <Node key={`m${i}`} at={a} label={String(i + 1)} tone={i === 0 ? 'muted' : 'visited'} />)}
+      <text x={6} y={14} fontSize="10" style={{ fill: 'var(--text-muted)' }}>b=0</text>
+      <text x={6} y={90} fontSize="10" style={{ fill: 'var(--text-muted)' }}>b=1</text>
+    </Svg>
+  );
+}
+
+/** Tree diameter: the longest path (green) between its two ends a and b. */
+export function TreeDiameterIllustration() {
+  const p: Record<number, Pt> = {
+    1: { x: 100, y: 14 },
+    2: { x: 56, y: 40 },
+    3: { x: 144, y: 40 },
+    7: { x: 28, y: 66 },
+    4: { x: 118, y: 66 },
+    5: { x: 170, y: 66 },
+  };
+  const edges: [number, number][] = [[1, 2], [1, 3], [2, 7], [3, 4], [3, 5]];
+  const onPath = (a: number, b: number): boolean => [[7, 2], [2, 7], [2, 1], [1, 2], [1, 3], [3, 1], [3, 5], [5, 3]].some(([x, y]) => x === a && y === b);
+  return (
+    <Svg>
+      {edges.map(([a, b]) => <Line key={`${a}-${b}`} a={p[a]} b={p[b]} tone={onPath(a, b) ? 'visited' : 'muted'} />)}
+      {([1, 2, 3, 4, 5, 7] as const).map((v) => (
+        <Node key={v} at={p[v]} label={String(v)} tone={v === 7 || v === 5 ? 'current' : [1, 2, 3].includes(v) ? 'visited' : 'muted'} />
+      ))}
+      <text x={p[7].x} y={p[7].y + 24} textAnchor="middle" fontSize="11" fontWeight="700" style={{ fill: 'var(--viz-current)' }}>a</text>
+      <text x={p[5].x} y={p[5].y + 24} textAnchor="middle" fontSize="11" fontWeight="700" style={{ fill: 'var(--viz-current)' }}>b</text>
+    </Svg>
+  );
+}
+
+/** Tree DP: each node carries in / out, the fewest guards with and without a guard on it. */
+export function TreeDpIllustration() {
+  const p: Record<number, Pt> = { 1: { x: 100, y: 16 }, 2: { x: 52, y: 52 }, 3: { x: 148, y: 52 } };
+  const label: Record<number, string> = { 1: '2/1', 2: '1/0', 3: '1/0' };
+  return (
+    <Svg>
+      <Line a={p[1]} b={p[2]} tone="visited" />
+      <Line a={p[1]} b={p[3]} tone="visited" />
+      {([1, 2, 3] as const).map((v) => (
+        <g key={v}>
+          <Node at={p[v]} label={String(v)} tone={v === 1 ? 'current' : 'visited'} />
+          <text x={p[v].x + R + 4} y={p[v].y + 4} fontSize="11" fontWeight="600" style={{ fill: 'var(--text-muted)' }}>{label[v]}</text>
+        </g>
+      ))}
+      <text x={100} y={88} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-muted)' }}>in / out</text>
+    </Svg>
+  );
+}
