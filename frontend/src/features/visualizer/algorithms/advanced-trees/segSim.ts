@@ -82,5 +82,3 @@ export class SegSim {
     this.steps.push({ line, narration, vars, view: this.snap(o) });
   }
 }
-
-export const signed = (x: number): string => (x >= 0 ? `+${x}` : `${x}`);
