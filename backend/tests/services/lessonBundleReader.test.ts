@@ -1,3 +1,4 @@
+import { LESSON_RENDERER_VERSION } from '../../constants/lessons';
 import { LessonBundleError, readLessonBundle } from '../../services/lessonBundleReader';
 import { buildLessonBundle, lessonBundleEntries, PNG_1PX, sampleTracks, zipOf } from '../fixtures/lessonBundle';
 import { withDeclaredSize } from '../fixtures/zipPatch';
@@ -16,7 +17,7 @@ describe('readLessonBundle', () => {
     expect(prefix).toMatchObject({ slug: 'prefix-sums', position: 2, minutes: 12, problemRefs: ['P0002', 'P0002'] });
     expect(prefix.html).toContain('data-lesson="problem" data-problem="P0002"');
     expect(prefix.assets).toEqual([{ name: 'figure-1.png', mimeType: 'image/png', data: PNG_1PX }]);
-    expect(prefix.toc).toEqual([{ id: 'section-1', text: 'ไอเดีย', level: 2 }]);
+    expect(prefix.toc).toEqual([{ id: 'sec-ไอเดีย', text: 'ไอเดีย', level: 2 }]);
   });
 
   it('gives the same lesson the same hash and changes it with content', async () => {
@@ -29,6 +30,26 @@ describe('readLessonBundle', () => {
     expect(hashOf(again)).toEqual(hashOf(first));
     expect(hashOf(changed)[0]).not.toBe(hashOf(first)[0]);
     expect(hashOf(changed)[1]).toBe(hashOf(first)[1]);
+  });
+
+  it('changes every lesson hash when the renderer version changes', async () => {
+    const zip = await buildLessonBundle(sampleTracks());
+    const hashes = async (version: number): Promise<string[]> => {
+      let read: typeof readLessonBundle = readLessonBundle;
+      jest.isolateModules(() => {
+        jest.doMock('../../constants/lessons', () => ({
+          ...jest.requireActual<typeof import('../../constants/lessons')>('../../constants/lessons'),
+          LESSON_RENDERER_VERSION: version,
+        }));
+        read = jest.requireActual<typeof import('../../services/lessonBundleReader')>('../../services/lessonBundleReader').readLessonBundle;
+      });
+      jest.dontMock('../../constants/lessons');
+      return (await read(zip)).tracks.flatMap((t) => t.modules.flatMap((m) => m.lessons.map((l) => l.contentHash)));
+    };
+    const current = await hashes(LESSON_RENDERER_VERSION);
+    expect(current).toEqual((await readLessonBundle(zip)).tracks.flatMap((t) => t.modules.flatMap((m) => m.lessons.map((l) => l.contentHash))));
+    const bumped = await hashes(LESSON_RENDERER_VERSION + 1);
+    expect(bumped.every((hash, index) => hash !== current[index])).toBe(true);
   });
 
   it('collects content issues with their paths instead of stopping at the first', async () => {

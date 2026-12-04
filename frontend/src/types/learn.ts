@@ -98,6 +98,19 @@ export interface LearnLessonResponse {
   problems: LearnLessonProblem[];
 }
 
+/** A lesson that uses a problem (GET /learn/problems/:problemId/lessons). */
+export interface LearnProblemLesson {
+  trackSlug: string;
+  trackTitle: string;
+  lessonSlug: string;
+  lessonTitle: string;
+  role: LessonProblemRole;
+}
+
+export interface LearnProblemLessonsResponse {
+  lessons: LearnProblemLesson[];
+}
+
 export interface LessonProgressResponse {
   completed: boolean;
   completedAt: string | null;

@@ -99,3 +99,12 @@ export const VISUALIZER = {
   SPEEDS: [0.5, 1, 2, 4],
   VAR_ARRAY_PREVIEW: 16,
 } as const;
+
+/**
+ * Learn pages. COMPACT_QUERY must match the `max-width: 1100px` block in
+ * features/learn/Learn.module.css: below it the lesson's rail moves above the
+ * text and "On this page" becomes a collapsed disclosure.
+ */
+export const LEARN = {
+  COMPACT_QUERY: '(max-width: 1100px)',
+} as const;

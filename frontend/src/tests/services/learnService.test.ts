@@ -31,6 +31,13 @@ describe('learnService', () => {
     expect(api.get).toHaveBeenNthCalledWith(3, '/learn/lessons/prefix-sums');
   });
 
+  it('lists the lessons that use a problem', async () => {
+    const lessons = [{ trackSlug: 'foundations', trackTitle: 'Foundations', lessonSlug: 'prefix-sums', lessonTitle: 'Prefix Sums', role: 'example' }];
+    jest.mocked(api.get).mockResolvedValueOnce({ data: { lessons } });
+    await expect(learnService.getProblemLessons('lp cx/02')).resolves.toEqual(lessons);
+    expect(api.get).toHaveBeenCalledWith('/learn/problems/lp%20cx%2F02/lessons');
+  });
+
   it('marks a lesson complete', async () => {
     jest.mocked(api.put).mockResolvedValueOnce({ data: { completed: true, completedAt: '2026-11-20T00:00:00Z' } });
     await expect(learnService.setCompleted('prefix-sums', true)).resolves.toEqual({ completed: true, completedAt: '2026-11-20T00:00:00Z' });
@@ -70,6 +77,13 @@ describe('lessonsAdminService', () => {
     await expect(lessonsAdminService.importLessonBundle(file, { dryRun: false, confirmRemovals: true }))
       .resolves.toEqual({ kind: 'imported', plan, importId: 9 });
     expect(jest.mocked(api.post).mock.calls[1][2]).toEqual({ params: { confirmRemovals: '1' } });
+
+    jest.mocked(api.post).mockResolvedValueOnce({ data: { importId: 10, plan } });
+    await lessonsAdminService.importLessonBundle(file, { dryRun: false, hideNewTracks: true });
+    expect(jest.mocked(api.post).mock.calls[2][2]).toEqual({ params: { hideNewTracks: '1' } });
+    jest.mocked(api.post).mockResolvedValueOnce({ data: { importId: 11, plan } });
+    await lessonsAdminService.importLessonBundle(file, { dryRun: false, hideNewTracks: false });
+    expect(jest.mocked(api.post).mock.calls[3][2]).toEqual({ params: { hideNewTracks: '0' } });
   });
 
   it('returns invalid / needs_confirmation outcomes and rethrows other errors', async () => {

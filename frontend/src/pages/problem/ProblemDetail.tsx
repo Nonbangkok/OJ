@@ -11,6 +11,7 @@ import type { ProblemDetail as ProblemDetailModel } from '../../types';
 import { useContest } from '../../features/contest/ContestContext';
 import { problemLetter } from '../../features/contest/letters';
 import { useRecordRecent } from '../../features/spotlight/useRecordRecent';
+import ProblemLessonLinks from '../../features/learn/ProblemLessonLinks';
 import { useCountdown } from '../../components/shell/useCountdown';
 import { SUPPORTED_LANGUAGES, getLanguageDisplayName } from '../../utils/constants';
 
@@ -121,6 +122,8 @@ const ProblemDetail = () => {
             {problem.author && (
               <Link to={`/problems?author=${encodeURIComponent(problem.author)}`} className={styles.author}>{problem.author}</Link>
             )}
+            {/* Practice problems link back to the lessons that teach them; contest problems do not. */}
+            {!contestId && <ProblemLessonLinks problemId={problemId} />}
           </span>
         )}
         actions={(

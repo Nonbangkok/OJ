@@ -91,6 +91,32 @@ describe('Learn read routes', () => {
   });
 });
 
+describe('GET /learn/problems/:problemId/lessons', () => {
+  const lessons = [{ trackSlug: 'foundations', trackTitle: 'Foundations', lessonSlug: 'prefix-sums', lessonTitle: 'Prefix Sums', role: 'example' }];
+
+  it('lists the lessons that use a problem, for guests in public mode', async () => {
+    (query.getProblemLessons as jest.Mock).mockResolvedValue(lessons);
+    const res = await request(buildApp()).get('/learn/problems/lp_cx02/lessons');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ lessons });
+    expect(query.getProblemLessons).toHaveBeenCalledWith('lp_cx02', { userId: null, isStaff: false });
+  });
+
+  it('passes staff through and answers an empty list rather than 404', async () => {
+    (query.getProblemLessons as jest.Mock).mockResolvedValue([]);
+    const res = await request(buildApp('admin')).get('/learn/problems/P0003/lessons');
+    expect(res.body).toEqual({ lessons: [] });
+    expect(query.getProblemLessons).toHaveBeenCalledWith('P0003', { userId: 7, isStaff: true });
+  });
+
+  it('401s guests in private mode and rejects over-long ids', async () => {
+    (getSiteAccessMode as jest.Mock).mockResolvedValue('private');
+    expect((await request(buildApp()).get('/learn/problems/P0001/lessons')).status).toBe(401);
+    expect((await request(buildApp('user')).get(`/learn/problems/${'x'.repeat(51)}/lessons`)).status).toBe(400);
+    expect(query.getProblemLessons).not.toHaveBeenCalled();
+  });
+});
+
 describe('PUT /learn/lessons/:slug/progress', () => {
   it('requires a session', async () => {
     const res = await request(buildApp()).put('/learn/lessons/prefix-sums/progress').send({ completed: true });
@@ -136,7 +162,7 @@ describe('POST /admin/lessons/import', () => {
     const ok = await request(app).post('/admin/lessons/import').attach('bundle', zip, 'b.zip');
     expect(ok.status).toBe(200);
     expect(ok.body.importId).toBe(5);
-    expect(importer.importLessonBundle).toHaveBeenCalledWith(expect.any(Buffer), { userId: 7, confirmRemovals: false });
+    expect(importer.importLessonBundle).toHaveBeenCalledWith(expect.any(Buffer), { userId: 7, confirmRemovals: false, hideNewTracks: true });
 
     (importer.importLessonBundle as jest.Mock).mockResolvedValueOnce({ kind: 'invalid', plan });
     expect((await request(app).post('/admin/lessons/import').attach('bundle', zip, 'b.zip')).status).toBe(400);
@@ -146,7 +172,17 @@ describe('POST /admin/lessons/import', () => {
 
     (importer.importLessonBundle as jest.Mock).mockResolvedValueOnce({ kind: 'imported', plan, importId: 6 });
     await request(app).post('/admin/lessons/import?confirmRemovals=1').attach('bundle', zip, 'b.zip');
-    expect(importer.importLessonBundle).toHaveBeenLastCalledWith(expect.any(Buffer), { userId: 7, confirmRemovals: true });
+    expect(importer.importLessonBundle).toHaveBeenLastCalledWith(expect.any(Buffer), { userId: 7, confirmRemovals: true, hideNewTracks: true });
+  });
+
+  it('imports new tracks hidden unless hideNewTracks=0', async () => {
+    const app = buildApp('staff');
+    (importer.importLessonBundle as jest.Mock).mockResolvedValue({ kind: 'imported', plan, importId: 7 });
+    await request(app).post('/admin/lessons/import?hideNewTracks=1').attach('bundle', zip, 'b.zip');
+    expect(importer.importLessonBundle).toHaveBeenLastCalledWith(expect.any(Buffer), { userId: 7, confirmRemovals: false, hideNewTracks: true });
+    await request(app).post('/admin/lessons/import?hideNewTracks=0').attach('bundle', zip, 'b.zip');
+    expect(importer.importLessonBundle).toHaveBeenLastCalledWith(expect.any(Buffer), { userId: 7, confirmRemovals: false, hideNewTracks: false });
+    expect((await request(app).post('/admin/lessons/import?hideNewTracks=maybe').attach('bundle', zip, 'b.zip')).status).toBe(400);
   });
 
   it('answers 400 for an unreadable bundle and for a missing or extra file', async () => {

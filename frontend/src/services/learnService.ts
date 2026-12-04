@@ -2,6 +2,8 @@ import api from './api';
 
 import type {
   LearnLessonResponse,
+  LearnProblemLesson,
+  LearnProblemLessonsResponse,
   LearnTrackResponse,
   LearnTracksResponse,
   LessonProgressResponse,
@@ -32,6 +34,12 @@ const learnService = {
   getLesson: async (lessonSlug: string): Promise<LearnLessonResponse> => {
     const response = await api.get<LearnLessonResponse>(`/learn/lessons/${encodeURIComponent(lessonSlug)}`);
     return response.data;
+  },
+
+  /** Lessons that use a problem, in curriculum order (empty when none, or when the viewer may not open it). */
+  getProblemLessons: async (problemId: string): Promise<LearnProblemLesson[]> => {
+    const response = await api.get<LearnProblemLessonsResponse>(`/learn/problems/${encodeURIComponent(problemId)}/lessons`);
+    return response.data.lessons;
   },
 
   setCompleted: async (lessonSlug: string, completed: boolean): Promise<LessonProgressResponse> => {

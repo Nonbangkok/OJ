@@ -77,7 +77,28 @@ describe('prepareLessonHtml', () => {
     expect(card.querySelector('[data-part="eyebrow"]')!.textContent).toBe('Try it · Example');
     expect(card.querySelector('[data-part="score"]')!.textContent).toBe('60 pts');
     expect(card.querySelector('a')!.getAttribute('href')).toBe('/problems/P0002');
-    expect(card.querySelector('[data-part="mark"]')!.getAttribute('aria-label')).toBe('Attempted');
+  });
+
+  it('states a card status in text and shape, not colour alone', () => {
+    const root = mount(prepareLessonHtml(
+      '<div data-lesson="problem" data-problem="P0002"></div><div data-lesson="problem" data-problem="P0003"></div>'
+        + '<div data-lesson="problem" data-problem="P0004"></div>',
+      [problem(), problem({ id: 'P0003', status: 'attempted' }), problem({ id: 'P0004', status: 'not_tried' })],
+    ));
+    const cards = [...root.querySelectorAll('[data-lesson="problem"]')];
+    expect(cards.map((c) => c.querySelector('[data-part="status"]')?.textContent)).toEqual(['(Solved)', '(Attempted)', '(Not tried)']);
+    // A check, a cross, nothing: drawn shapes, not text glyphs.
+    const shapes = cards.map((c) => c.querySelector('[data-part="mark"] svg path')?.getAttribute('d') ?? null);
+    expect(shapes[0]).toMatch(/^M/);
+    expect(shapes[1]).toMatch(/^M/);
+    expect(shapes[0]).not.toBe(shapes[1]);
+    expect(shapes[2]).toBeNull();
+    expect(cards.map((c) => c.querySelector('[data-part="mark"]')!.textContent)).toEqual(['', '', '']);
+    cards.forEach((card) => {
+      const mark = card.querySelector('[data-part="mark"]')!;
+      expect(mark.getAttribute('aria-hidden')).toBe('true');
+      expect(mark.hasAttribute('aria-label')).toBe(false);
+    });
   });
 
   it('shows "Problem unavailable" when the viewer cannot see the problem', () => {
@@ -109,6 +130,7 @@ describe('prepareLessonHtml', () => {
     const card = root.querySelector('[data-lesson="problem"]')!;
     expect(card.getAttribute('data-state')).toBe('none');
     expect(card.querySelector('[data-part="mark"]')!.getAttribute('aria-hidden')).toBe('true');
+    expect(card.querySelector('[data-part="status"]')).toBeNull();
     expect(card.querySelector('[data-part="score"]')).toBeNull();
   });
 

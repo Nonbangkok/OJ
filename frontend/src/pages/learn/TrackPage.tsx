@@ -11,11 +11,17 @@ const loadTrack = (slug: string): Promise<LearnTrackResponse> => learnService.ge
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-const problemFact = (lesson: LearnLessonRow): string => {
-  if (lesson.problemCount === 0) return 'No problems';
-  if (lesson.solvedCount === null) return plural(lesson.problemCount, 'problem');
-  return `Solved ${lesson.solvedCount} / ${lesson.problemCount}`;
-};
+/** The lesson's problem fact; phones show the short form of "Solved x / y" (the full text stays readable to screen readers). */
+function ProblemFact({ lesson }: { lesson: LearnLessonRow }) {
+  if (lesson.problemCount === 0) return <span className={styles.lessonFact}>No problems</span>;
+  if (lesson.solvedCount === null) return <span className={styles.lessonFact}>{plural(lesson.problemCount, 'problem')}</span>;
+  return (
+    <span className={`${styles.lessonFact} ${styles.solvedFact}`}>
+      <span className={styles.factFull}>{`Solved ${lesson.solvedCount} / ${lesson.problemCount}`}</span>
+      <span className={styles.factShort} aria-hidden="true">{`${lesson.solvedCount}/${lesson.problemCount} solved`}</span>
+    </span>
+  );
+}
 
 /** /learn/:trackSlug — the track's modules and lessons with progress. */
 export default function TrackPage() {
@@ -75,8 +81,8 @@ export default function TrackPage() {
                         {lesson.completed && <span className={styles.srOnly}> (completed)</span>}
                         {lesson.summary && <span className={styles.lessonSummary}>{lesson.summary}</span>}
                       </span>
-                      <span className={styles.lessonFact}>{`${lesson.minutes} min`}</span>
-                      <span className={styles.lessonFact}>{problemFact(lesson)}</span>
+                      <span className={`${styles.lessonFact} ${styles.minutesFact}`}>{`${lesson.minutes} min`}</span>
+                      <ProblemFact lesson={lesson} />
                       <CaretRight size={14} aria-hidden="true" className={styles.caret} />
                     </Link>
                   </li>
