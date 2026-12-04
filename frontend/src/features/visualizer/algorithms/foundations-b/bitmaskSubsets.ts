@@ -2,7 +2,7 @@ import type { AlgorithmModule, Options, ParseError, Step, VarValue } from '../..
 import { lineFinder } from '../../codeLines';
 import { byLine, parseIntStrict, splitLines, tokens } from '../../parseUtil';
 import { arrayVar } from '../../varShapes';
-import BitsRenderer, { type BitsView } from '../../renderers/foundations-b/BitsRenderer';
+import BitsRenderer, { withBitsReserve, type BitsView } from '../../renderers/foundations-b/BitsRenderer';
 
 export type BitmaskMethod = 'direct' | 'incremental' | 'both';
 export interface BitmaskInput {
@@ -286,7 +286,7 @@ const bitmaskSubsets: AlgorithmModule<BitmaskInput, BitsView> = {
     { name: 'target = 0 counts the empty set', input: '3 0\n4 0 6' },
   ],
   parse,
-  trace,
+  trace: (input) => withBitsReserve(trace(input)),
   Renderer: BitsRenderer,
 };
 

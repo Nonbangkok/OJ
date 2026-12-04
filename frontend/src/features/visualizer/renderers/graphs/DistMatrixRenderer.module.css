@@ -84,9 +84,12 @@
   font-weight: 800;
 }
 
+/* Two lines kept (PAD_Y_PX counts them), so a one-line caption does not move the table. */
 .caption {
   margin: 0.75rem auto 0;
   max-width: 30rem;
+  line-height: 1.4;
+  min-height: 2.8em;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
   font-size: 0.8125rem;
