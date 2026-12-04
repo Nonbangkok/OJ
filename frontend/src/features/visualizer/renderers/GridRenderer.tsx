@@ -15,7 +15,7 @@ export interface GridView {
   probe: [number, number] | null;
 }
 
-/** Size at scale 1 (CSS px), matching GridRenderer.module.css: 2.25rem cells 2px apart, in 1.25rem x 0.5rem of padding. */
+/** Size at scale 1 (CSS px), matching GridRenderer.module.css: 2.25rem cells 2px apart, in 1.25rem x 0.5rem of padding. The gaps do not scale, so they count with the padding. */
 const CELL_PX = 36;
 const GAP_PX = 2;
 const PAD_X_PX = 16;
@@ -31,11 +31,11 @@ const MAX_SCALE = 28 / 13;
  */
 export default function GridRenderer({ view }: { view: GridView }) {
   const { rows, cols, walls, dist, state, probe } = view;
-  const fit = useFitScale(cols * CELL_PX + (cols - 1) * GAP_PX, rows * CELL_PX + (rows - 1) * GAP_PX, {
+  const fit = useFitScale(cols * CELL_PX, rows * CELL_PX, {
     min: MIN_SCALE,
     max: MAX_SCALE,
-    insetX: PAD_X_PX,
-    insetY: PAD_Y_PX,
+    insetX: PAD_X_PX + (cols - 1) * GAP_PX,
+    insetY: PAD_Y_PX + (rows - 1) * GAP_PX,
   });
   return (
     <div className={styles.root} style={{ '--viz-fit': fit, '--viz-fit-text': Math.max(1, fit) } as CSSProperties}>
@@ -70,7 +70,8 @@ export default function GridRenderer({ view }: { view: GridView }) {
             data-row={probe[0]}
             data-col={probe[1]}
             data-motion-key="probe"
-            style={{ gridRow: probe[0] + 1, gridColumn: probe[1] + 1 }}
+            // Both lines explicit: an absolutely positioned grid item with an auto end line spans to the grid's edge.
+            style={{ gridRow: `${probe[0] + 1} / span 1`, gridColumn: `${probe[1] + 1} / span 1` }}
             aria-hidden="true"
           />
         )}

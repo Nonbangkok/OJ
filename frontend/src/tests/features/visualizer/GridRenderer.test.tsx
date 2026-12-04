@@ -32,8 +32,9 @@ describe('GridRenderer', () => {
     // The probe is one outline over its cell, keyed so it slides from cell to cell.
     const probe = screen.getByTestId('grid-probe');
     expect([probe.getAttribute('data-row'), probe.getAttribute('data-col')]).toEqual(['1', '1']);
-    expect(probe.style.gridRow).toBe('2');
-    expect(probe.style.gridColumn).toBe('2');
+    // Absolutely positioned, it must name both lines: an auto end line would stretch it to the grid's edge.
+    expect(probe.style.gridRow).toBe('2 / span 1');
+    expect(probe.style.gridColumn).toBe('2 / span 1');
     expect(probe.getAttribute('data-motion-key')).toBe('probe');
   });
 
