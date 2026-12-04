@@ -1,4 +1,4 @@
-import { DynamicArrayIllustration, ShiftingElementsIllustration } from '../illustrations/data-structures';
+import { ArrayStackIllustration, DynamicArrayIllustration, ShiftingElementsIllustration } from '../illustrations/data-structures';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -43,5 +43,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(n) per insert / erase',
     Illustration: ShiftingElementsIllustration,
     load: () => import('../algorithms/data-structures/shiftingElements'),
+  },
+  {
+    slug: 'array-stack',
+    name: 'Stack on an array (CP::stack)',
+    nameTh: 'สแตกบนอาเรย์ (stack)',
+    tags: ['stack', 'array stack', 'push', 'pop', 'top', 'LIFO', 'mSize', 'ensureCapacity', 'สแตก', 'กองซ้อน', 'ท็อป', 'CP::stack'],
+    track: 'data-structures',
+    order: 310,
+    lessonSlug: 'array-stack',
+    summaryTh: 'ตัวล่างสุดอยู่ที่ mData[0] ส่วน top อยู่ท้ายอาเรย์ push กับ pop ทำที่ปลายเดียว ไม่ต้องเลื่อนอะไรเลย',
+    howItWorksTh:
+      'CP::stack ใช้ฟิลด์ชุดเดียวกับ vector คือ mData, mCap, mSize ตัวล่างสุดของสแตกอยู่ที่ mData[0] และ top อยู่ที่ mData[mSize - 1] เสมอ '
+      + 'ที่ต้องวาง top ไว้ท้ายอาเรย์ก็เพราะ push กับ pop จะได้ทำที่ปลายอาเรย์ ไม่ต้องเลื่อนข้อมูล '
+      + 'push(x): ensureCapacity(mSize + 1) ขอที่ก่อน แล้วเขียน mData[mSize] = x แล้วเพิ่ม mSize ส่วน pop(): แค่ลด mSize ค่าเก่าในช่องนั้นยังค้างอยู่ เดี๋ยว push ครั้งหน้าก็เขียนทับเอง '
+      + 'ตัวที่ k นับจาก top (k = 0 คือ top เอง) อยู่ที่ mData[mSize - 1 - k] ทุกอย่างเป็น O(1) (push เป็น amortized เหมือน vector)',
+    complexity: 'O(1) per operation',
+    Illustration: ArrayStackIllustration,
+    load: () => import('../algorithms/data-structures/arrayStack'),
   },
 ];

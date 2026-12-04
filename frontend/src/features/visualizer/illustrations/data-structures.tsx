@@ -80,3 +80,27 @@ export function ShiftingElementsIllustration() {
     </svg>
   );
 }
+
+/** A stack lying in an array: the bottom at index 0, top at mData[mSize - 1], push and pop both at the right end. */
+export function ArrayStackIllustration() {
+  const size = 22;
+  const pitch = size + 4;
+  const x0 = 14;
+  const cx = (i: number) => x0 + i * pitch + size / 2;
+  const row: { v?: number; k: Kind }[] = [{ v: 7, k: 'used' }, { v: 2, k: 'used' }, { v: 9, k: 'used' }, { v: 4, k: 'write' }, { k: 'spare' }, { k: 'spare' }, { k: 'spare' }];
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <Row x={x0} y={34} size={size} gap={4} cells={row} />
+      <g fontSize="10" textAnchor="middle">
+        <text x={cx(0)} y={78} style={{ fill: 'var(--text-muted)' }}>bottom</text>
+        <text x={cx(3)} y={78} style={{ fill: 'var(--viz-frontier)' }}>top</text>
+        <text x={cx(4)} y={90} style={{ fill: 'var(--viz-frontier)' }}>mSize</text>
+      </g>
+      <g style={{ color: 'var(--viz-current)' }}>
+        <path d={`M${cx(3)} 10 v14`} stroke="currentColor" strokeWidth={2} fill="none" />
+        <path d={`M${cx(3) - 4} 22 l4 7 l4 -7 z`} fill="currentColor" />
+      </g>
+      <text x={cx(3) + 8} y={20} fontSize="10" style={{ fill: 'var(--text-muted)' }}>push / pop</text>
+    </svg>
+  );
+}
