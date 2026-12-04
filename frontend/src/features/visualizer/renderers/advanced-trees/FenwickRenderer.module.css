@@ -10,20 +10,16 @@
   min-width: 14rem;
   font-size: 0.8125rem;
   line-height: 1.45;
+  /* Room for three lines and the caption: the block, and so the fit, stays put from step to step. */
+  min-height: calc(4 * 1.45em);
 }
 
 .scroller {
   overflow-x: auto;
 }
 
-/* Drawn near 1:1 from its own width; shrinks with the canvas down to an inline min-width, then scrolls. */
+/* FitSvg sizes the drawing to the canvas (FenwickRenderer's FIT bounds); a longer array scrolls in .scroller. */
 .svg {
-  display: block;
-  max-width: 100%;
-  /* Fits the wide viewer's canvas height (a size container); 100cqh is the viewport height elsewhere. */
-  max-height: calc(100cqh - 7.5rem);
-  height: auto;
-  margin: 0 auto;
   font-variant-numeric: tabular-nums;
 }
 

@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { FitSvg, textScaleBounds } from '../../motion';
 import styles from './FenwickRenderer.module.css';
 import { useScrollActiveIntoView } from './useScrollActiveIntoView';
 import { bitLength, coverage, lowbit, toBinary } from './fenwickGeometry';
@@ -43,8 +44,13 @@ export const FONT = 13;
 export const MIN_W = 340;
 /** Average glyph width as a fraction of the font size, for fitting text into a bar. */
 const GLYPH = 0.6;
-const DISPLAY_SCALE = 1.25;
-const MIN_SCALE = 0.85;
+/**
+ * CSS px per drawing unit: the largest that fits the canvas, with the 13px text between 11px and 28px (a longer
+ * array scrolls sideways inside the canvas). The root's padding (12px tall, 8px wide each side) and the info block
+ * above the drawing (three lines and the caption at 13px x 1.45, and its margin) do not scale.
+ */
+export const INFO_LINES = 4;
+const FIT = { ...textScaleBounds(FONT, FONT), insetX: 16, insetY: 24 + 4 + Math.ceil(INFO_LINES * FONT * 1.45) };
 
 export function layout(n: number, hasValues = false) {
   const top = 1 << Math.floor(Math.log2(Math.max(1, n)));
@@ -106,12 +112,11 @@ export default function FenwickRenderer({ view }: { view: FenwickView }) {
         <div className={styles.caption}>{view.caption ?? 'bar t[i] covers (i - lowbit(i), i]'}</div>
       </div>
       <div className={styles.scroller} ref={rootRef}>
-      <svg
+      <FitSvg
         className={styles.svg}
-        viewBox={`0 0 ${W} ${H}`}
-        width={W * DISPLAY_SCALE}
-        height={H * DISPLAY_SCALE}
-        style={{ minWidth: `${Math.round(W * MIN_SCALE)}px` }}
+        viewWidth={W}
+        viewHeight={H}
+        fit={FIT}
         role="img"
         aria-label={`Fenwick tree of ${n} ${n === 1 ? 'cell' : 'cells'}: ${view.label}`}
       >
@@ -133,11 +138,21 @@ export default function FenwickRenderer({ view }: { view: FenwickView }) {
               data-index={i}
               data-sign={sign}
             >
-              <rect x={x} y={y} width={w} height={BAR_H} rx={5} />
+              {/* Motion: the empty bar and each of its texts are keyed apart, so the bar pulses with its state and the value with itself. */}
+              <rect x={x} y={y} width={w} height={BAR_H} rx={5} data-motion-key={`bar-${i}`} data-motion-value={`${state}${sign}`} />
               <text x={x + w / 2} y={y + 14} fontSize={FONT} textAnchor="middle" className={styles.barLabel} {...fit(label, w - 4)}>
                 {label}
               </text>
-              <text x={x + w / 2} y={y + 31} fontSize={FONT} textAnchor="middle" className={styles.barValue} {...fit(String(value), w - 4)}>
+              <text
+                x={x + w / 2}
+                y={y + 31}
+                fontSize={FONT}
+                textAnchor="middle"
+                className={styles.barValue}
+                data-motion-key={`bar-value-${i}`}
+                data-motion-value={String(value)}
+                {...fit(String(value), w - 4)}
+              >
                 {value}
               </text>
             </g>
@@ -150,22 +165,32 @@ export default function FenwickRenderer({ view }: { view: FenwickView }) {
           const x = x0 + k * SLOT + 2;
           return (
             <g key={`a${p}`} className={`${styles.cell} ${styles[`cell_${state}`]}`} data-testid="fenwick-cell" data-state={state} data-index={p}>
-              <rect x={x} y={aTop} width={SLOT - 4} height={A_H} rx={4} />
-              <text x={x + (SLOT - 4) / 2} y={aTop + A_H / 2 + 1} fontSize={FONT} textAnchor="middle" dominantBaseline="central" className={styles.cellValue} {...fit(String(value), SLOT - 8)}>
+              <rect x={x} y={aTop} width={SLOT - 4} height={A_H} rx={4} data-motion-key={`cell-${p}`} data-motion-value={state} />
+              <text
+                x={x + (SLOT - 4) / 2}
+                y={aTop + A_H / 2 + 1}
+                fontSize={FONT}
+                textAnchor="middle"
+                dominantBaseline="central"
+                className={styles.cellValue}
+                data-motion-key={`cell-value-${p}`}
+                data-motion-value={String(value)}
+                {...fit(String(value), SLOT - 8)}
+              >
                 {value}
               </text>
               <text x={x + (SLOT - 4) / 2} y={aTop + A_H + FONT + 2} fontSize={FONT} textAnchor="middle" className={styles.cellIndex}>
                 {p}
               </text>
               {view.values && (
-                <text x={x + (SLOT - 4) / 2} y={aTop + A_H + 2 * FONT + 7} fontSize={FONT} textAnchor="middle" className={styles.cellValueText} data-testid="fenwick-value" {...fit(String(view.values[k]), SLOT - 6)}>
+                <text x={x + (SLOT - 4) / 2} y={aTop + A_H + 2 * FONT + 7} fontSize={FONT} textAnchor="middle" className={styles.cellValueText} data-testid="fenwick-value" data-motion-key={`pos-value-${p}`} data-motion-value={String(view.values[k])} {...fit(String(view.values[k]), SLOT - 6)}>
                   {view.values[k]}
                 </text>
               )}
             </g>
           );
         })}
-      </svg>
+      </FitSvg>
       </div>
     </div>
   );

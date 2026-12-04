@@ -241,6 +241,14 @@ function trace(input: MatrixPowerInput): Step<MatrixPowerView>[] {
     `พิมพ์ v[1] = F(${n}) mod ${MOD} = ${vec[1]}`,
     { e: '0', answer: Number(vec[1]) },
   );
+  // View only: what the whole trace needs on screen, so the renderer keeps one size from step to step.
+  const most = steps.reduce((best, s) => (s.view.matrices.length > best.view.matrices.length ? s : best), steps[0]);
+  const reserve = {
+    digits: Math.max(1, ...steps.flatMap((s) => s.view.matrices.flatMap((m) => m.rows.flat().map((x) => String(x).length)))),
+    cols: most.view.matrices.map((m) => m.rows[0].length),
+    rows: Math.max(...most.view.matrices.map((m) => m.rows.length)),
+  };
+  for (const s of steps) s.view.reserve = reserve;
   return steps;
 }
 

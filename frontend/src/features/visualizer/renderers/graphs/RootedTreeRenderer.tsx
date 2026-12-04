@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { FitSvg, textScaleBounds } from '../../motion';
 import { layoutRootedTree, R } from './rootedTreeLayout';
 import styles from './RootedTreeRenderer.module.css';
 
@@ -20,9 +21,12 @@ const NODE_FONT = 14;
 const LABEL_FONT = 13;
 const LABEL_DY = R + 14;
 const TAG_DY = R + 6;
-/** On-screen px per drawing unit when the canvas has room; never smaller than MIN_SCALE (narrower scrolls sideways). */
-const DISPLAY_SCALE = 1.25;
-const MIN_SCALE = 0.85;
+/**
+ * CSS px per drawing unit: the largest that fits the canvas, never so small that the 13px labels fall under 11px (a
+ * bigger tree scrolls inside the canvas) and never so big that the 14px ids pass 28px. The root's padding (12px tall,
+ * 8px wide on each side) and the caption under the drawing (a gap and up to two lines) do not scale.
+ */
+const FIT = { ...textScaleBounds(LABEL_FONT, NODE_FONT), insetX: 16, insetY: 24 + 8 + 2 * 18 };
 
 /** How far to scroll one axis so [start, end] sits inside [boxStart, boxEnd] (`block: 'nearest'`); 0 when it already does. */
 export function nearestDelta(start: number, end: number, boxStart: number, boxEnd: number, margin: number): number {
@@ -58,12 +62,11 @@ export default function RootedTreeRenderer({ view }: { view: RootedTreeView }) {
 
   return (
     <div className={styles.root} ref={rootRef}>
-      <svg
+      <FitSvg
         className={styles.svg}
-        viewBox={`0 0 ${g.W} ${g.H}`}
-        width={g.W * DISPLAY_SCALE}
-        height={g.H * DISPLAY_SCALE}
-        style={{ minWidth: `${Math.round(g.W * MIN_SCALE)}px` }}
+        viewWidth={g.W}
+        viewHeight={g.H}
+        fit={FIT}
         role="img"
         aria-label={`Rooted tree of ${nodes.length} ${nodes.length === 1 ? 'node' : 'nodes'}, root 1`}
       >
@@ -75,6 +78,8 @@ export default function RootedTreeRenderer({ view }: { view: RootedTreeView }) {
               data-testid="tree-edge"
               data-state={edges[id - 1]}
               data-child={id}
+              data-motion-key={`edge-${id}`}
+              data-motion-value={edges[id - 1]}
               x1={g.x[parent[id]]}
               y1={g.y[parent[id]]}
               x2={g.x[id]}
@@ -84,23 +89,43 @@ export default function RootedTreeRenderer({ view }: { view: RootedTreeView }) {
         )}
         {nodes.map((nd) => (
           <g key={nd.id} className={`${styles.node} ${styles[`node_${nd.state}`]}`} data-testid="tree-node" data-state={nd.state} data-id={nd.id}>
-            <circle cx={g.x[nd.id]} cy={g.y[nd.id]} r={R} />
-            <text x={g.x[nd.id]} y={g.y[nd.id]} className={styles.nodeId} fontSize={NODE_FONT} textAnchor="middle" dominantBaseline="central">
-              {nd.id}
-            </text>
+            {/* Motion: the circle with its id pulses when the node's state changes; a label pulses when its text does, and a tag (u, v, lca) travels to the node that takes it. */}
+            <g data-motion-key={`node-${nd.id}`} data-motion-value={nd.state}>
+              <circle cx={g.x[nd.id]} cy={g.y[nd.id]} r={R} />
+              <text x={g.x[nd.id]} y={g.y[nd.id]} className={styles.nodeId} fontSize={NODE_FONT} textAnchor="middle" dominantBaseline="central">
+                {nd.id}
+              </text>
+            </g>
             {nd.label !== '' && (
-              <text x={g.x[nd.id]} y={g.y[nd.id] + LABEL_DY} className={styles.label} fontSize={LABEL_FONT} textAnchor="middle" data-testid="tree-label">
+              <text
+                x={g.x[nd.id]}
+                y={g.y[nd.id] + LABEL_DY}
+                className={styles.label}
+                fontSize={LABEL_FONT}
+                textAnchor="middle"
+                data-testid="tree-label"
+                data-motion-key={`label-${nd.id}`}
+                data-motion-value={nd.label}
+              >
                 {nd.label}
               </text>
             )}
             {nd.tag !== '' && (
-              <text x={g.x[nd.id]} y={g.y[nd.id] - TAG_DY} className={styles.tag} fontSize={LABEL_FONT} textAnchor="middle" data-testid="tree-tag">
+              <text
+                x={g.x[nd.id]}
+                y={g.y[nd.id] - TAG_DY}
+                className={styles.tag}
+                fontSize={LABEL_FONT}
+                textAnchor="middle"
+                data-testid="tree-tag"
+                data-motion-key={`tag-${nd.tag}`}
+              >
                 {nd.tag}
               </text>
             )}
           </g>
         ))}
-      </svg>
+      </FitSvg>
       {caption !== '' && <p className={styles.caption} data-testid="tree-caption">{caption}</p>}
     </div>
   );

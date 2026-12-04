@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { CanvasSizeContext, type CanvasSize } from '../../../../features/visualizer/motion';
 import FenwickRenderer, { type FenwickView } from '../../../../features/visualizer/renderers/advanced-trees/FenwickRenderer';
 import { bitLength, coverage, lowbit, toBinary } from '../../../../features/visualizer/renderers/advanced-trees/fenwickGeometry';
 
@@ -105,19 +106,33 @@ describe('FenwickRenderer', () => {
     }
   });
 
-  it('keeps text at 11px or more when the drawing is shown at its smallest', () => {
-    for (const n of [1, 5, 8, 16]) {
-      const { container, unmount } = render(<FenwickRenderer view={view(n)} />);
-      const svg = container.querySelector('svg') as SVGSVGElement;
-      const [, , W] = (svg.getAttribute('viewBox') as string).split(' ').map(Number);
-      const floor = parseFloat(svg.style.minWidth);
-      for (const canvas of [556, 320]) {
-        const scale = Math.max(floor, Math.min(Number(svg.getAttribute('width')), canvas)) / W;
+  it('sizes the drawing to the canvas: text between 11px and 28px, and only a drawing at its floor scrolls', () => {
+    const canvases: CanvasSize[] = [
+      { width: 556, height: 500, phone: false, scale: 1.07 },
+      { width: 1004, height: 400, phone: false, scale: 1.1 },
+      { width: 320, height: 0, phone: true, scale: 1 },
+    ];
+    for (const canvas of canvases) {
+      for (const v of [view(1), view(5), view(8), view(16)]) {
+        const { container, unmount } = render(
+          <CanvasSizeContext value={canvas}>
+            <FenwickRenderer view={v} />
+          </CanvasSizeContext>,
+        );
+        const svg = container.querySelector('svg') as SVGSVGElement;
+        const [, , W, H] = (svg.getAttribute('viewBox') as string).split(' ').map(Number);
+        const scale = Number(svg.getAttribute('data-fit-scale'));
+        expect(Number(svg.getAttribute('width'))).toBe(Math.round(W * scale));
+        expect(Number(svg.getAttribute('height'))).toBe(Math.round(H * scale));
         for (const tx of Array.from(svg.querySelectorAll('text'))) {
-          expect(Number(tx.getAttribute('font-size')) * scale).toBeGreaterThanOrEqual(11);
+          const px = Number(tx.getAttribute('font-size')) * scale;
+          expect(px).toBeGreaterThanOrEqual(11 - 1e-9);
+          expect(px).toBeLessThanOrEqual(28);
         }
+        // Above its floor the drawing fits the canvas width (phones: the width only).
+        if (scale > 11 / 13 + 0.01) expect(W * scale).toBeLessThanOrEqual(canvas.width - 16);
+        unmount();
       }
-      unmount();
     }
   });
 

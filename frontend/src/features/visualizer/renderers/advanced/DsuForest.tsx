@@ -1,3 +1,4 @@
+import { FitSvg, textScaleBounds } from '../../motion';
 import styles from './DsuForest.module.css';
 
 export interface DsuForestView {
@@ -16,8 +17,9 @@ export const FOREST_W = 400;
 export const FOREST_H = 140;
 export const FOREST_R = 13;
 const MARGIN = 20;
-/** Rendered at the forest's 6.75rem height (108px / 140 = scale 0.77) this is about 12.3px. */
+/** Text is 16px at scale 1: FIT keeps it between 11px (0.69) and 28px (1.75). */
 const FONT = 16;
+const FIT = { ...textScaleBounds(FONT, FONT), insetX: 16 };
 /** Vertical distance between levels: never below two radii plus a gap, so circles on adjacent levels cannot touch. */
 const MIN_GAP = 2 * FOREST_R + 4;
 const MAX_GAP = 36;
@@ -93,9 +95,11 @@ export default function DsuForest({ view }: { view: DsuForestView }) {
   const stateOf = (id: number): 'root' | 'path' | 'idle' => (id === root ? 'root' : path.includes(id) ? 'path' : 'idle');
   return (
     <div className={styles.root}>
-      <svg
+      <FitSvg
         className={styles.svg}
-        viewBox={`0 0 ${FOREST_W} ${height}`}
+        viewWidth={FOREST_W}
+        viewHeight={height}
+        fit={FIT}
         role="img"
         aria-label={`DSU forest of ${parent.length - 1} nodes`}
       >
@@ -106,6 +110,8 @@ export default function DsuForest({ view }: { view: DsuForestView }) {
               className={`${styles.link} ${hot.includes(p.id) ? styles.link_changed : ''}`}
               data-testid="dsu-link"
               data-state={hot.includes(p.id) ? 'changed' : 'idle'}
+              data-motion-key={`link-${p.id}`}
+              data-motion-value={hot.includes(p.id) ? 'changed' : 'idle'}
               x1={p.x}
               y1={p.y}
               x2={at(parent[p.id]).x}
@@ -121,6 +127,9 @@ export default function DsuForest({ view }: { view: DsuForestView }) {
             data-state={stateOf(p.id)}
             data-id={p.id}
             data-top={parent[p.id] === p.id}
+            // A node slides to its new place when a union or a compression moves it, and pulses when its role changes.
+            data-motion-key={`node-${p.id}`}
+            data-motion-value={stateOf(p.id)}
           >
             <circle cx={p.x} cy={p.y} r={FOREST_R} />
             <text x={p.x} y={p.y} fontSize={FONT} textAnchor="middle" dominantBaseline="central">
@@ -128,7 +137,7 @@ export default function DsuForest({ view }: { view: DsuForestView }) {
             </text>
           </g>
         ))}
-      </svg>
+      </FitSvg>
     </div>
   );
 }
