@@ -1,4 +1,4 @@
-import { GreedyIllustration, MergeSortIllustration } from '../illustrations/intermediate';
+import { GreedyIllustration, MergeSortIllustration, StateSpaceSearchIllustration } from '../illustrations/intermediate';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -43,5 +43,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(n log n)',
     Illustration: MergeSortIllustration,
     load: () => import('../algorithms/intermediate/mergeSort'),
+  },
+  {
+    slug: 'state-space-search',
+    name: 'Backtracking with pruning (prime ring)',
+    nameTh: 'แบ็คแทร็กกิงและตัดกิ่ง (วงแหวนจำนวนเฉพาะ)',
+    tags: ['backtracking', 'แบ็คแทร็ก', 'pruning', 'ตัดกิ่ง', 'state space', 'state space search', 'prime ring', 'วงแหวนจำนวนเฉพาะ', 'dfs', 'recursion', 'undo', 'search tree', 'permutation'],
+    track: 'intermediate',
+    order: 310,
+    lessonSlug: 'state-space-search',
+    summaryTh: 'ไล่วางเลข 1..n เป็นวงกลมให้ผลบวกคู่ติดกันเป็นจำนวนเฉพาะ โดยตัดกิ่งที่ผิดกติกาตั้งแต่ตอนวาง',
+    howItWorksTh:
+      'ถ้าไล่ทุก permutation แล้วค่อยตรวจตอนจบ จะเป็น (n-1)! แบบ แต่ถ้าตรวจตั้งแต่ตอนวางแต่ละตัว วางผิดแค่ตัวเดียวก็ตัดทั้งกิ่งทิ้งได้ (pruning) '
+      + 'place(pos) ลองค่า v ตั้งแต่ 2 ถึง n: ข้ามตัวที่ used แล้ว ข้ามตัวที่ ring[pos - 1] + v ไม่ใช่จำนวนเฉพาะ ที่เหลือก็ mark used[v] วางลง ring[pos] เรียก place(pos + 1) '
+      + 'แล้ว undo used[v] = false ก่อนลองค่าถัดไป พอ pos == n ก็เช็กคู่สุดท้ายที่วนกลับมาหาตัวแรก ถ้าเป็นจำนวนเฉพาะก็นับเป็นหนึ่งวง '
+      + 'ซ้ายคือวงที่กำลังสร้าง (เส้นเขียวคือผลบวกที่ผ่านแล้ว) ขวาคือตารางตัวเลือกของแต่ละตำแหน่ง กากบาทแดงคือกิ่งที่ถูกตัด จุดเขียวทึบคือตัวที่วางอยู่ จุดจางคือตัวที่ undo แล้ว',
+    complexity: 'O((n-1)!) worst case',
+    Illustration: StateSpaceSearchIllustration,
+    load: () => import('../algorithms/intermediate/primeRing'),
   },
 ];

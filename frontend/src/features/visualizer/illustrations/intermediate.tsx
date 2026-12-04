@@ -65,3 +65,65 @@ export function MergeSortIllustration() {
     </svg>
   );
 }
+
+/** Backtracking on the prime ring: the ring being built on the left, the candidates per position on the right (BacktrackRenderer.module.css). */
+export function StateSpaceSearchIllustration() {
+  const ring = [1, 4, 3, 2, 5, 6];
+  const cx = 52;
+  const cy = 48;
+  const R = 30;
+  const pt = (i: number) => {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / ring.length;
+    return { x: cx + R * Math.cos(a), y: cy + R * Math.sin(a) };
+  };
+  // Candidate columns: green solid = placed, red cross = pruned, grey dash = already in the ring, hollow dot = undone.
+  const grid: ('chosen' | 'pruned' | 'used' | 'done' | 'idle')[][] = [
+    ['chosen', 'pruned', 'used'],
+    ['pruned', 'chosen', 'done'],
+    ['idle', 'pruned', 'chosen'],
+  ];
+  const gx = 112;
+  const gy = 22;
+  const S = 24;
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {ring.map((_, i) => {
+        const a = pt(i);
+        const b = pt((i + 1) % ring.length);
+        const last = i === ring.length - 1;
+        return (
+          <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={last ? 'var(--viz-current)' : 'var(--viz-visited)'} strokeWidth={last ? 2 : 3} strokeDasharray={last ? '4 3' : undefined} />
+        );
+      })}
+      {ring.map((v, i) => {
+        const p = pt(i);
+        return (
+          <g key={i} style={{ color: 'var(--viz-visited)' }}>
+            <circle cx={p.x} cy={p.y} r={10} fill="none" stroke="currentColor" strokeWidth={2.5} style={{ fill: 'var(--background-primary)' }} />
+            <text x={p.x} y={p.y + 4} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-primary)' }}>{v}</text>
+          </g>
+        );
+      })}
+      {grid.map((col, c) =>
+        col.map((state, r) => {
+          const x = gx + c * S + S / 2;
+          const y = gy + r * S + S / 2;
+          return (
+            <g key={`${c}-${r}`}>
+              <rect x={x - S / 2 + 1} y={y - S / 2 + 1} width={S - 2} height={S - 2} rx={3} fill="none" stroke="var(--viz-muted)" strokeOpacity={state === 'chosen' ? 1 : 0.4} strokeWidth={state === 'chosen' ? 2.5 : 1} />
+              {state === 'chosen' && <circle cx={x} cy={y} r={5} fill="var(--viz-visited)" />}
+              {state === 'done' && <circle cx={x} cy={y} r={5} fill="var(--viz-visited)" fillOpacity={0.3} />}
+              {state === 'used' && <line x1={x - 5} y1={y} x2={x + 5} y2={y} stroke="var(--viz-muted)" strokeWidth={2.5} />}
+              {state === 'pruned' && (
+                <g stroke="var(--viz-result)" strokeWidth={2.5}>
+                  <line x1={x - 5} y1={y - 5} x2={x + 5} y2={y + 5} />
+                  <line x1={x - 5} y1={y + 5} x2={x + 5} y2={y - 5} />
+                </g>
+              )}
+            </g>
+          );
+        }),
+      )}
+    </svg>
+  );
+}
