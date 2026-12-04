@@ -1,5 +1,5 @@
 import type { ParseError } from '../../types';
-import { parseIntStrict, tokens } from '../../parseUtil';
+import { byLine, lineCountError, parseIntStrict, splitLines, tokens } from '../../parseUtil';
 import type { RootedEdgeState, RootedNodeState, RootedTreeView } from '../../renderers/graphs/RootedTreeRenderer';
 
 /** Trees stay small: 10 nodes keeps even a chain (10 levels) readable on the canvas. */
@@ -89,3 +89,24 @@ export function treeView(n: number, s: TreeStepState): RootedTreeView {
 
 /** `[null, a1, ..., an]`: the lesson's 1-indexed vectors, index 0 unused. */
 export const withUnusedZero = (values: ReadonlyArray<number | string>): (number | string | null)[] => [null, ...values.slice(1)];
+
+/** The "n, then n - 1 edge lines" input shared by tree DFS, diameter and tree DP. */
+export function parseTreeText(text: string):
+  | { ok: true; value: { n: number; edges: TreeEdge[] } }
+  | { ok: false; errors: ParseError[] } {
+  const lines = splitLines(text);
+  if (lines.length === 0) return { ok: false, errors: [{ line: 1, message: 'Enter "n" on the first line, then n - 1 lines of "u v".' }] };
+  const errors: ParseError[] = [];
+  const head = tokens(lines[0]);
+  const n = head.length === 1 ? parseIntStrict(head[0], { min: 1, max: TREE_MAX_N }) : null;
+  if (head.length !== 1) errors.push({ line: 1, message: 'The first line must be "n" (one integer).' });
+  else if (n === null) errors.push({ line: 1, message: `n must be an integer between 1 and ${TREE_MAX_N}.` });
+  const rows = lines.slice(1);
+  const countError = n === null ? null : lineCountError(n - 1, rows.length, 'edge');
+  if (countError) errors.push(countError);
+  const edges = readTreeEdges(n === null ? [] : rows.slice(0, n - 1), 2, n ?? 1, errors);
+  if (errors.length > 0 || n === null) return { ok: false, errors: byLine(errors) };
+  return { ok: true, value: { n, edges } };
+}
+
+export const TREE_INPUT_FORMAT = `First line "n" (1 to ${TREE_MAX_N} nodes), then n - 1 lines "u v": the edges of a tree (connected, no cycle). The drawing hangs the tree from node 1.`;
