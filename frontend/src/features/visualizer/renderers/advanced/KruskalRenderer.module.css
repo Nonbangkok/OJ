@@ -1,0 +1,70 @@
+.root {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.25rem 0 0.5rem;
+}
+
+/* A size container of its own, so GraphRenderer's cqh cap fits this box rather than the whole canvas. */
+.graphBox {
+  container-type: size;
+  height: clamp(13rem, 46cqh, 26rem);
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0 0.5rem;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  padding: 0.125rem 0.5rem;
+  border: 2px solid var(--viz-muted);
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  background: var(--background-primary);
+}
+
+.ends {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.word {
+  font-size: 0.75rem;
+}
+
+.chip_current {
+  border-color: var(--viz-read);
+  border-width: 3px;
+  color: var(--viz-read);
+}
+
+.chip_accepted {
+  border-color: var(--viz-visited);
+  border-width: 3px;
+  color: var(--viz-visited);
+}
+
+.chip_rejected {
+  border-style: dashed;
+  text-decoration: line-through;
+}
+
+.chip_rejected .word {
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chip {
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+}
