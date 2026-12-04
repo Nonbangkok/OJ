@@ -57,9 +57,14 @@ export default function DpTableRenderer({ view }: { view: DpTableView }) {
 
   return (
     <div className={styles.root} ref={rootRef} style={fillVars(scales) as CSSProperties}>
-      {note !== null && (
+      {note !== null ? (
         <p className={styles.note} data-testid="dp-note">
           {note}
+        </p>
+      ) : (
+        // Keeps the note line's height, so a note appearing on a later step does not move the table.
+        <p className={styles.note} aria-hidden="true">
+          {'\u00a0'}
         </p>
       )}
       <table className={styles.table} aria-label={`dp table of ${rows.length} ${rows.length === 1 ? 'row' : 'rows'} and ${colLabels.length} columns`}>

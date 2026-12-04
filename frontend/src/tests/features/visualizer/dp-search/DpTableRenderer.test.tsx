@@ -26,3 +26,19 @@ describe('DpTableRenderer', () => {
     expect(screen.queryByTestId('dp-note')).toBeNull();
   });
 });
+
+describe('DpTableRenderer note line', () => {
+  it('keeps the table where it is whether or not a note is shown', () => {
+    const top = (note: string | null) => {
+      const { container, unmount } = render(<DpTableRenderer view={{ ...view, note }} />);
+      const root = container.firstElementChild as HTMLElement;
+      const above = Array.from(root.children).indexOf(root.querySelector('table') as HTMLElement);
+      const lines = Array.from(root.children).slice(0, above).map((el) => (el as HTMLElement).className);
+      unmount();
+      return lines;
+    };
+    // The same element (a note-sized line) precedes the table with and without a note.
+    expect(top(null)).toEqual(top('i = 2'));
+    expect(top(null)).toHaveLength(1);
+  });
+});

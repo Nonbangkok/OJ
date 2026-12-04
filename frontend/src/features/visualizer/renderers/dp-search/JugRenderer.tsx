@@ -104,6 +104,7 @@ export default function JugRenderer({ view }: { view: JugView }) {
 
       <div className={styles.queueRow} data-testid="jug-queue">
         <span className={styles.queueLabel}>queue (front first)</span>
+        {/* A state enters the queue at most once (dist is set on the push), so (a, b) alone keys a chip: no index, which would change when the front pops. */}
         {queue.length === 0 ? (
           <span className={styles.empty}>empty</span>
         ) : (

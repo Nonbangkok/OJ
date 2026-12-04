@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import BufferRenderer, { GLYPH_WIDTH, type BufferCell, type BufferPanel, type BufferView, type CellState } from '../../../../features/visualizer/renderers/data-structures/BufferRenderer';
+import BufferRenderer, { GLYPH_WIDTH, SMALLEST_FONT, bufferLayoutSize, type BufferCell, type BufferPanel, type BufferView, type CellState } from '../../../../features/visualizer/renderers/data-structures/BufferRenderer';
 
 const cells = (n: number, value: number | null = 1, state: CellState = 'used'): BufferCell[] => Array.from({ length: n }, () => ({ value, state }));
 const panel = (name: string, n: number, over: Partial<BufferPanel> = {}): BufferPanel => ({
@@ -172,8 +172,8 @@ describe('BufferRenderer', () => {
     for (const v of [view({ panels: [panel('mData', 16)] }), wide]) {
       const { container, unmount } = render(<BufferRenderer view={v} />);
       const svg = container.querySelector('svg') as SVGSVGElement;
-      // FitSvg never goes below the scale that keeps its smallest font (13) at 11px.
-      const minScale = 11 / 13;
+      // FitSvg never goes below the scale that keeps its smallest font at 11px.
+      const minScale = 11 / SMALLEST_FONT;
       expect(Number(svg.getAttribute('data-fit-scale'))).toBeGreaterThanOrEqual(minScale);
       for (const t of Array.from(svg.querySelectorAll('text'))) {
         const size = num(t, 'font-size') || 14;
@@ -199,5 +199,16 @@ describe('BufferRenderer motion keys', () => {
   it('scales from the whole trace when the view carries its largest size, and never above it', () => {
     const { container } = render(<BufferRenderer view={view({ size: { width: 800, height: 600 } })} />);
     expect(container.querySelector('svg')?.getAttribute('data-fit-scale')).toBe('1');
+  });
+
+  it('lays two grid panels side by side wider and shorter than stacked, and picks the larger scale', () => {
+    const two = view({ panels: [panel('mData', 8), panel('arr', 16)] });
+    const stacked = bufferLayoutSize(two);
+    const side = bufferLayoutSize(two, true);
+    expect(side.width).toBeGreaterThan(stacked.width);
+    expect(side.height).toBeLessThan(stacked.height);
+    // A wide, short canvas is unmeasured here, so the stacked drawing is used; the side size is only a candidate.
+    const { container } = render(<BufferRenderer view={{ ...two, size: { ...stacked, side } }} />);
+    expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe(`0 0 ${stacked.width} ${stacked.height}`);
   });
 });

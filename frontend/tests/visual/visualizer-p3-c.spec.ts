@@ -18,12 +18,12 @@ const SLUGS = [
 ];
 
 /**
- * Entries allowed under 0.6 at a viewport, with the reason: the scale holds for the whole trace, and a
- * resizing vector shows two stacked arrays at its tallest, so the one-array steps fill less of a 1280 x 800 canvas.
+ * Entries allowed under 0.6 at a viewport, with the reason: the scale holds for the whole trace, whose tallest step
+ * (a resize with two arrays) bounds it (1.33 at 1280x800 either stacked or side by side), so the one-array default step fills ~0.5.
  */
 const THIN: Record<string, string> = {
-  'dynamic-array@1280': 'sized for the two stacked arrays of a resize',
-  'array-stack@1280': 'sized for the two stacked arrays of a resize',
+  'dynamic-array@1280': 'sized for the two arrays of a resize',
+  'array-stack@1280': 'sized for the two arrays of a resize',
 };
 
 const VIEWPORTS = [

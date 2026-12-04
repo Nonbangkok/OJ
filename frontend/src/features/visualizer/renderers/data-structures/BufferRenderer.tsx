@@ -37,7 +37,7 @@ export interface BufferView {
   /** The operation being traced, e.g. "push 7". */
   op: string;
   /** View only: the largest drawing (viewBox units) any step of the trace needs, so the scale holds as the capacity grows. */
-  size?: { width: number; height: number };
+  size?: { width: number; height: number; side?: { width: number; height: number } };
 }
 
 export const GRID_COLS = 8;
@@ -53,6 +53,8 @@ const INDEX_FONT = 13;
 const MARK_FONT = 13;
 const MARK_LINES = 2;
 const NAME_FONT = 13;
+/** The smallest font the drawing uses (px at scale 1), for the scale floor. */
+export const SMALLEST_FONT = NAME_FONT;
 const FACT_FONT = 14;
 const HEAD_H = 34;
 const NAME_H = 22;
@@ -94,12 +96,13 @@ interface Box {
 }
 
 /** The viewBox size of this step's drawing. */
-export function bufferLayoutSize(view: BufferView): { width: number; height: number } {
-  const { W, H } = layoutPanels(view);
+export function bufferLayoutSize(view: BufferView, side = false): { width: number; height: number } {
+  const { W, H } = layoutPanels(view, side);
   return { width: W, height: H };
 }
 
-function layoutPanels(view: BufferView): { boxes: Box[]; W: number; H: number } {
+/** `side`: grid panels sit next to each other (on a wide canvas) instead of one under the other. */
+function layoutPanels(view: BufferView, side = false): { boxes: Box[]; W: number; H: number } {
   const factsW = 14 * 9 * Math.max(1, view.facts.length) + 2 * PAD;
   if (view.layout === 'ring') {
     let x = PAD;
@@ -113,6 +116,18 @@ function layoutPanels(view: BufferView): { boxes: Box[]; W: number; H: number } 
       return box;
     });
     return { boxes, W: Math.max(x - RING_GAP + PAD, factsW, 300), H: HEAD_H + tallest + PAD };
+  }
+  if (side) {
+    let x = PAD;
+    let tallest = 0;
+    const boxes = view.panels.map((p) => {
+      const h = NAME_H + Math.ceil(p.cells.length / GRID_COLS) * ROW_H;
+      const box = { x, y: HEAD_H, w: GRID_COLS * PITCH, h };
+      x += GRID_COLS * PITCH + RING_GAP;
+      tallest = Math.max(tallest, h);
+      return box;
+    });
+    return { boxes, W: x - RING_GAP + PAD, H: HEAD_H + tallest + PAD };
   }
   let y = HEAD_H;
   const boxes = view.panels.map((p) => {
@@ -229,11 +244,17 @@ function RingPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
 }
 
 export default function BufferRenderer({ view }: { view: BufferView }) {
-  const { boxes, W, H } = layoutPanels(view);
   // The scale comes from the largest drawing of the trace, so it does not change when the capacity doubles.
-  const natural = view.size ?? { width: W, height: H };
+  // Two grid panels (a resize) sit side by side when that gives the larger scale (a wide canvas), else stacked.
   const bounds = textScaleBounds(NAME_FONT, VALUE_FONT);
-  const fit = useFitScale(natural.width, natural.height, { ...bounds, insetX: INSET_X, insetY: INSET_Y });
+  const own = bufferLayoutSize(view);
+  const stacked = view.size ?? own;
+  const fitStacked = useFitScale(stacked.width, stacked.height, { ...bounds, insetX: INSET_X, insetY: INSET_Y });
+  const sideNatural = view.size?.side ?? stacked;
+  const fitSide = useFitScale(sideNatural.width, sideNatural.height, { ...bounds, insetX: INSET_X, insetY: INSET_Y });
+  const side = view.layout === 'grid' && view.size?.side !== undefined && fitSide > fitStacked;
+  const fit = side ? fitSide : fitStacked;
+  const { boxes, W, H } = layoutPanels(view, side);
   const heldState = view.held && view.held.value !== null ? 'held' : 'empty';
   const heldX = W - PAD - HELD.w;
   const main = view.panels[0];

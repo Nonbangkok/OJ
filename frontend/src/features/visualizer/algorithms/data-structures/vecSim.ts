@@ -13,12 +13,18 @@ export interface Vec {
 export function withTraceSize(steps: Step<BufferView>[]): Step<BufferView>[] {
   let width = 0;
   let height = 0;
+  let sideWidth = 0;
+  let sideHeight = 0;
   for (const step of steps) {
     const size = bufferLayoutSize(step.view);
     width = Math.max(width, size.width);
     height = Math.max(height, size.height);
+    const next = bufferLayoutSize(step.view, true);
+    sideWidth = Math.max(sideWidth, next.width);
+    sideHeight = Math.max(sideHeight, next.height);
   }
-  for (const step of steps) step.view.size = { width, height };
+  const side = steps.some((step) => step.view.layout === 'grid' && step.view.panels.length > 1) ? { width: sideWidth, height: sideHeight } : undefined;
+  for (const step of steps) step.view.size = { width, height, side };
   return steps;
 }
 
