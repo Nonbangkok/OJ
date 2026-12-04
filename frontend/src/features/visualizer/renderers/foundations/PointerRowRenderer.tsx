@@ -1,3 +1,5 @@
+import { useId, type CSSProperties } from 'react';
+import { useFitScale } from '../../motion';
 import styles from './PointerRowRenderer.module.css';
 
 export interface PointerRowView {
@@ -28,41 +30,104 @@ export function cellState(view: PointerRowView, i: number): CellState {
   return 'idle';
 }
 
-function windowPart(view: PointerRowView, i: number): string | undefined {
-  const w = view.window;
-  if (!w || w[1] < w[0] || i < w[0] || i > w[1]) return undefined;
-  if (w[0] === w[1]) return 'only';
-  return i === w[0] ? 'start' : i === w[1] ? 'end' : 'mid';
+/**
+ * Size at scale 1 (CSS px), matching PointerRowRenderer.module.css: a 2.75rem slot with a 0.25rem gap,
+ * and the badge, cell, index, window bar, pointer and readout lines with the root's padding.
+ */
+export const POINTER_ROW = {
+  SLOT_PX: 44,
+  GAP_PX: 4,
+  /** The narrowest a slot gets (1.6rem); a longer row scrolls in the canvas instead. */
+  MIN_SLOT_PX: 25.6,
+  /** The root's side padding, which does not scale. */
+  PAD_X_PX: 16,
+  HEIGHT_PX: 208,
+  /** The readout and cell text is 14px: it stops growing at TEXT_MAX_PX. */
+  MAX_SCALE: 2,
+} as const;
+
+/** The row's width at scale 1, with room for a ghost cell so the scale never changes within a trace. */
+export function pointerRowNaturalWidth(n: number): number {
+  const slots = n + 1;
+  return slots * POINTER_ROW.SLOT_PX + (slots - 1) * POINTER_ROW.GAP_PX;
 }
 
-/** `compact` trims the vertical room for pointer labels and the readout, for several rows on one canvas; 'no-pointers' also drops the pointer space of a row that never has any. */
-export default function PointerRowRenderer({ view, compact = false }: { view: PointerRowView; compact?: boolean | 'no-pointers' }) {
+/**
+ * One row of cells with pointer labels, a window bar, badges and a readout. As an entry's Renderer it
+ * grows to fill the canvas. A row inside a bigger drawing passes `scale` (at most that size, narrower
+ * only when the canvas is); compact rows keep 1 and their slots share the width they are given. Motion: the cells, each pointer label, the window bar and the badges
+ * carry `data-motion-key`, so pointers slide between cells and the bar moves and stretches.
+ */
+export default function PointerRowRenderer({
+  view,
+  compact = false,
+  scale,
+}: {
+  view: PointerRowView;
+  compact?: boolean | 'no-pointers';
+  scale?: number;
+}) {
   const { values, pointers, badges, readout } = view;
   const n = values.length;
   const slots = pointers.some((p) => p.index >= n) ? n + 1 : n;
+  const scope = useId();
+  const bounds = { min: POINTER_ROW.MIN_SLOT_PX / POINTER_ROW.SLOT_PX, insetX: POINTER_ROW.PAD_X_PX };
+  const filled = useFitScale(pointerRowNaturalWidth(n), POINTER_ROW.HEIGHT_PX, { ...bounds, max: POINTER_ROW.MAX_SCALE });
+  // A row with a given scale keeps it, its slots narrowing only when the canvas is too narrow for it.
+  const narrowed = useFitScale(pointerRowNaturalWidth(n), POINTER_ROW.HEIGHT_PX, { ...bounds, max: scale ?? 1, axis: 'width' });
+  const fit = compact ? 1 : scale === undefined ? filled : narrowed;
+  const w = view.window;
+  const bar = w && w[1] >= w[0] && w[0] < n ? { from: w[0], to: Math.min(w[1], n - 1) } : null;
 
   return (
-    <div className={`${styles.root} ${compact ? styles.compact : ''} ${compact === 'no-pointers' ? styles.noPointers : ''}`} role="img" aria-label={`Array of ${n} values. ${readout}`}>
+    <div
+      className={`${styles.root} ${compact ? styles.compact : ''} ${compact === 'no-pointers' ? styles.noPointers : ''}`}
+      role="img"
+      aria-label={`Array of ${n} values. ${readout}`}
+      data-motion-scope={scope}
+      style={{ '--viz-fit': fit, '--viz-fit-text': Math.max(1, fit) } as CSSProperties}
+    >
       <div className={styles.row}>
         {Array.from({ length: slots }, (_, i) => {
           const ghost = i === n;
           const state = ghost ? 'idle' : cellState(view, i);
-          const part = ghost ? undefined : windowPart(view, i);
           return (
             <div key={i} className={styles.slot} data-index={i}>
               <div className={styles.badge}>
                 {badges.filter((b) => b.index === i).map((b) => (
-                  <span key={b.text} data-testid="cell-badge">{b.text}</span>
+                  <span key={b.text} data-testid="cell-badge" data-motion-key={`badge-${i}-${b.text}`}>{b.text}</span>
                 ))}
               </div>
-              <div className={`${styles.cell} ${ghost ? styles.ghost : ''}`} data-testid={ghost ? 'ghost-cell' : 'cell'} data-state={state}>
+              <div
+                className={`${styles.cell} ${ghost ? styles.ghost : ''}`}
+                data-testid={ghost ? 'ghost-cell' : 'cell'}
+                data-state={state}
+                data-motion-key={ghost ? 'ghost' : `cell-${i}`}
+                data-motion-value={ghost ? undefined : String(values[i])}
+              >
                 {ghost ? '' : values[i]}
               </div>
               <div className={styles.index}>{i}</div>
-              <div className={styles.windowBar} data-testid={part ? 'window-bar' : undefined} data-window={part} />
+              <div className={styles.windowLane}>
+                {bar && bar.from === i && (
+                  <div
+                    className={styles.windowBar}
+                    data-testid="window-bar"
+                    data-from={bar.from}
+                    data-to={bar.to}
+                    data-motion-key="window"
+                    style={{ '--viz-span': bar.to - bar.from + 1 } as CSSProperties}
+                  />
+                )}
+              </div>
               <div className={styles.pointers}>
                 {pointers.filter((p) => p.index === i).map((p) => (
-                  <span key={p.name} className={`${styles.pointer} ${styles[`p_${p.name}`] ?? ''}`} data-testid={`pointer-${p.name}`}>
+                  <span
+                    key={p.name}
+                    className={`${styles.pointer} ${styles[`p_${p.name}`] ?? ''}`}
+                    data-testid={`pointer-${p.name}`}
+                    data-motion-key={`ptr-${p.name}`}
+                  >
                     {p.name}
                   </span>
                 ))}

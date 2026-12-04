@@ -2,16 +2,8 @@
   padding: 0.75rem 0.5rem;
 }
 
-/*
- * Fills the canvas cell; only a very tall window is capped, so the drawing never dwarfs the page.
- * In the wide viewer the canvas is a size container, so the drawing also fits its height (100cqh
- * falls back to the viewport height elsewhere).
- */
+/* FitSvg sizes the drawing to the canvas (GraphRenderer's FIT bounds). */
 .svg {
-  display: block;
-  width: 100%;
-  max-height: min(80vh, calc(100cqh - 1.5rem));
-  margin: 0 auto;
   font-variant-numeric: tabular-nums;
 }
 
