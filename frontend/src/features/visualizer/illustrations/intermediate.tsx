@@ -127,3 +127,38 @@ export function StateSpaceSearchIllustration() {
     </svg>
   );
 }
+
+/** 1D DP: ways[] filling in, the three cells ways[5] reads dashed, the cell being built thick (DpStripRenderer.module.css). */
+export function DpBasicsIllustration() {
+  const values = [1, 1, 2, 4, 7, 13];
+  const CELL = 24;
+  const x = (i: number) => 22 + i * (CELL + 4);
+  const style = (i: number): { color: string; w: number; dash?: string } =>
+    i === 5 ? { color: 'var(--viz-current)', w: 4 } : i >= 2 && i <= 4 ? { color: 'var(--viz-read)', w: 2, dash: '4 3' } : { color: 'var(--viz-visited)', w: 2 };
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {[2, 3, 4].map((i) => (
+        <path
+          key={i}
+          d={`M${x(i) + CELL / 2} 30 v-${8 + (5 - i) * 4} H${x(5) + CELL / 2} v${8 + (5 - i) * 4}`}
+          fill="none"
+          stroke="var(--viz-read)"
+          strokeWidth={1.5}
+          strokeDasharray="4 3"
+        />
+      ))}
+      <g fontSize="11" textAnchor="middle">
+        {values.map((v, i) => {
+          const s = style(i);
+          return (
+            <g key={i} style={{ color: s.color }}>
+              <rect x={x(i)} y={34} width={CELL} height={CELL} rx={4} fill="none" stroke="currentColor" strokeWidth={s.w} strokeDasharray={s.dash} />
+              <text x={x(i) + CELL / 2} y={50} style={{ fill: 'var(--text-primary)' }}>{v}</text>
+              <text x={x(i) + CELL / 2} y={74} style={{ fill: 'var(--text-muted)' }}>{i}</text>
+            </g>
+          );
+        })}
+      </g>
+    </svg>
+  );
+}

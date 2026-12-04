@@ -1,4 +1,4 @@
-import { GreedyIllustration, MergeSortIllustration, StateSpaceSearchIllustration } from '../illustrations/intermediate';
+import { DpBasicsIllustration, GreedyIllustration, MergeSortIllustration, StateSpaceSearchIllustration } from '../illustrations/intermediate';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -61,5 +61,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O((n-1)!) worst case',
     Illustration: StateSpaceSearchIllustration,
     load: () => import('../algorithms/intermediate/primeRing'),
+  },
+  {
+    slug: 'dp-basics',
+    name: 'DP basics: climbing stairs',
+    nameTh: 'ดีพีเบื้องต้น: ขึ้นบันได',
+    tags: ['dp', 'dynamic programming', 'ไดนามิกโปรแกรมมิง', 'ดีพี', 'tabulation', 'climbing stairs', 'ขึ้นบันได', 'ways', 'transition', 'base case', '1d dp', 'tribonacci'],
+    track: 'intermediate',
+    order: 410,
+    lessonSlug: 'dp-basics',
+    summaryTh: 'นับวิธีขึ้นบันได n ขั้น (ก้าวทีละ 1, 2 หรือ 3) ด้วยตาราง ways ที่เติมจากซ้ายไปขวา',
+    howItWorksTh:
+      'เขียน DP ด้วยสี่คำถาม: state คือ ways[i] = จำนวนวิธีไปถึงขั้นที่ i พอดี, transition คือก้าวสุดท้ายมาจากขั้น i - 1, i - 2 หรือ i - 3 '
+      + 'สามกรณีนี้ไม่ทับกัน เลยบวกกันได้ ways[i] = ways[i-1] + ways[i-2] + ways[i-3], base case คือ ways[0] = 1 (ยืนที่พื้นแล้ว มีหนึ่งวิธีคือไม่ก้าวเลย) '
+      + 'และลำดับคือ i จากน้อยไปมาก ทุกช่องที่ ways[i] ต้องอ่านจึงถูกเติมไว้ก่อนเสมอ ในภาพ กรอบหนาคือช่องที่กำลังเติม กรอบเส้นประม่วงคือช่องที่ขั้นนี้อ่านมา '
+      + 'กรอบเขียวคือช่องที่เสร็จแล้ว และบวกเสร็จก็ % MOD ทุกครั้ง คำตอบคือ ways[n]',
+    complexity: 'O(n)',
+    Illustration: DpBasicsIllustration,
+    load: () => import('../algorithms/intermediate/climbStairs'),
   },
 ];

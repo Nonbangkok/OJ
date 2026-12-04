@@ -1,0 +1,123 @@
+.root {
+  padding: 1.25rem 0.5rem;
+}
+
+.strip {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.375rem;
+  max-width: 44rem;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.index {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.cell {
+  box-sizing: border-box;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0 0.375rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--viz-muted);
+  border-radius: 6px;
+  background: var(--background-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+/* State shows in the outline (solid / dashed / thick) as well as the colour. */
+.empty .cell {
+  border-style: dashed;
+  opacity: 0.55;
+  color: var(--text-muted);
+}
+
+.filled .cell {
+  border-color: var(--viz-visited);
+}
+
+.read .cell {
+  border-color: var(--viz-read);
+  border-style: dashed;
+  color: var(--viz-read);
+}
+
+.current .cell {
+  border-color: var(--viz-current);
+  border-width: 4px;
+  color: var(--viz-current);
+}
+
+.current .index {
+  color: var(--viz-current);
+  font-weight: 700;
+}
+
+.read .index {
+  color: var(--viz-read);
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.375rem 1rem;
+  margin: 1rem 0 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.legend span::before {
+  content: '';
+  display: inline-block;
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.375rem;
+  vertical-align: -1px;
+  border: 2px solid var(--viz-muted);
+  border-radius: 3px;
+}
+
+.keyCurrent::before {
+  border-color: var(--viz-current);
+  border-width: 3px;
+}
+
+.keyRead::before {
+  border-color: var(--viz-read);
+  border-style: dashed;
+}
+
+.keyFilled::before {
+  border-color: var(--viz-visited);
+}
+
+.keyEmpty::before {
+  border-style: dashed;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell {
+    transition: border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+  }
+}
