@@ -148,6 +148,9 @@ describe('planMotion', () => {
     const both = planMotion(new Map([['a', box(0, 0, '1')]]), new Map([['a', box(10, 0, '2')]]));
     expect(both.moved).toHaveLength(1);
     expect(both.changed).toEqual([]);
+    // A value that changes width in place ("inf" -> "10") pulses instead of stretching the new text.
+    const wider = planMotion(new Map([['d', box(0, 0, '∞', 20, 14)]]), new Map([['d', box(-5, 0, '10', 30, 14)]]));
+    expect(wider).toEqual({ moved: [], entered: [], changed: ['d'] });
   });
 });
 

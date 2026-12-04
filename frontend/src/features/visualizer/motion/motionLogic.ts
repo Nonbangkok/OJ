@@ -63,7 +63,7 @@ export interface MotionPlan {
   moved: MotionMove[];
   /** Keys new in this commit: they fade and grow in. */
   entered: string[];
-  /** Keys that stayed in place but whose value changed: they pulse once. */
+  /** Keys that stayed in place (a new value may change their size) but whose value changed: they pulse once. */
   changed: string[];
 }
 
@@ -86,11 +86,11 @@ export function planMotion(prev: ReadonlyMap<string, MotionBox>, next: ReadonlyM
     const ry = box.h > 0 ? old.h / box.h : 1;
     const sx = Math.abs(rx - 1) >= SIZE_EPSILON ? rx : 1;
     const sy = Math.abs(ry - 1) >= SIZE_EPSILON ? ry : 1;
-    if (Math.abs(dx) >= MOVE_EPSILON_PX || Math.abs(dy) >= MOVE_EPSILON_PX || sx !== 1 || sy !== 1) {
-      plan.moved.push({ key, dx, dy, sx, sy });
-    } else if (old.value !== null && box.value !== null && old.value !== box.value) {
-      plan.changed.push(key);
-    }
+    const shifted = Math.abs(dx) >= MOVE_EPSILON_PX || Math.abs(dy) >= MOVE_EPSILON_PX;
+    const valueChanged = old.value !== null && box.value !== null && old.value !== box.value;
+    // A new value often has a new width ("inf" -> "10"): that is a pulse, not a stretch of the new text.
+    if (shifted || (!valueChanged && (sx !== 1 || sy !== 1))) plan.moved.push({ key, dx, dy, sx, sy });
+    else if (valueChanged) plan.changed.push(key);
   }
   return plan;
 }
