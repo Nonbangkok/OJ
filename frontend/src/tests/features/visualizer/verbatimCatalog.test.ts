@@ -31,6 +31,25 @@ const EXCEPTIONS: Record<string, string> = {
   'binary-heap': 'PENDING: shows a cut-down heap that is not the lesson or library text',
 };
 
+/**
+ * Option variants that apply an edit the lesson itself tells the reader to make. The base `code` must still be a
+ * contiguous lesson copy; a variant may differ from it only on lines that turn `from` into `to` (trimmed).
+ * graphs-bfs-dfs.md: "adj[v].push_back(u); // ไม่มีทิศทาง: ใส่ทั้งสองฝั่ง (มีทิศทางให้ลบบรรทัดนี้)".
+ */
+const DIRECTED_EDIT: [string, string] = ['adj[v].push_back(u);', '// (กราฟทางเดียว จึงไม่มี adj[v].push_back)'];
+const LESSON_EDITS: Record<string, [string, string][]> = {
+  'graph-bfs': [DIRECTED_EDIT],
+  'graph-dfs': [DIRECTED_EDIT],
+  'graph-dfs-stack': [DIRECTED_EDIT],
+};
+
+function onlyLessonEdits(base: string, variant: string, edits: [string, string][]): boolean {
+  const a = norm(base).split('\n');
+  const b = norm(variant).split('\n');
+  if (a.length !== b.length) return false;
+  return a.every((line, i) => line === b[i] || edits.some(([from, to]) => line.trim() === from && b[i].trim() === to));
+}
+
 function findLessonFiles(dir: string, out: Map<string, string>): Map<string, string> {
   for (const name of fs.readdirSync(dir)) {
     const full = path.join(dir, name);
@@ -65,7 +84,10 @@ const have = fs.existsSync(LESSONS);
     expect(file).toBeDefined();
     const lesson = norm(fs.readFileSync(file as string, 'utf8'));
     const module = (await entry.load()).default;
-    const offending = shownCodes(module).filter((code) => !lesson.includes(norm(code)));
+    const edits = LESSON_EDITS[slug] ?? [];
+    const offending = shownCodes(module).filter(
+      (code) => !lesson.includes(norm(code)) && !(code !== module.code && edits.length > 0 && onlyLessonEdits(module.code, code, edits)),
+    );
     if (EXCEPTIONS[slug]) {
       // Stale exception: the code became a contiguous copy, so the exception should go.
       expect(offending.length).toBeGreaterThan(0);
@@ -77,5 +99,6 @@ const have = fs.existsSync(LESSONS);
   it('lists exceptions only for registered entries', () => {
     const slugs = new Set(VISUALIZERS.map((e) => e.slug));
     expect(Object.keys(EXCEPTIONS).filter((s) => !slugs.has(s))).toEqual([]);
+    expect(Object.keys(LESSON_EDITS).filter((s) => !slugs.has(s))).toEqual([]);
   });
 });
