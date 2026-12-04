@@ -1,0 +1,135 @@
+.root {
+  padding: 0.75rem 0.5rem;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  max-height: min(80vh, calc(100cqh - 1.5rem));
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowName {
+  fill: var(--text-muted);
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-weight: 600;
+}
+
+.cell rect {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 2;
+}
+
+.cell text {
+  fill: var(--text-primary);
+  font-weight: 600;
+}
+
+.cell .index {
+  fill: var(--text-muted);
+  font-weight: 400;
+}
+
+/* a: dim outside the running call, thick outline on the cell just read. */
+.a_out {
+  opacity: 0.4;
+}
+
+.a_range rect {
+  stroke: var(--text-muted);
+}
+
+.a_read rect {
+  stroke: var(--viz-current);
+  stroke-width: 4;
+}
+
+.a_read text {
+  fill: var(--viz-current);
+}
+
+/* buf: dashed while empty, thick on the cell just written. */
+.b_empty rect {
+  stroke-dasharray: 4 3;
+  stroke-opacity: 0.6;
+}
+
+.b_written rect {
+  stroke: var(--viz-visited);
+}
+
+.b_wrote rect {
+  stroke: var(--viz-current);
+  stroke-width: 4;
+}
+
+.b_wrote text {
+  fill: var(--viz-current);
+}
+
+.split line {
+  stroke: var(--viz-read);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+}
+
+.split text {
+  fill: var(--viz-read);
+  font-weight: 700;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+}
+
+.pointer path {
+  fill: currentColor;
+}
+
+.pointer text {
+  fill: currentColor;
+  font-weight: 700;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+}
+
+.pi {
+  color: var(--viz-visited);
+}
+
+.pj {
+  color: var(--viz-frontier);
+}
+
+.pk {
+  color: var(--viz-current);
+}
+
+.run {
+  fill: var(--viz-visited);
+  fill-opacity: 0.35;
+  stroke: var(--viz-visited);
+  stroke-width: 2;
+}
+
+.call rect {
+  fill: none;
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.callTop rect {
+  fill: var(--viz-current);
+  fill-opacity: 0.25;
+  stroke: var(--viz-current);
+  stroke-width: 2.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell rect,
+  .cell {
+    transition: stroke 0.2s ease, opacity 0.2s ease;
+  }
+}

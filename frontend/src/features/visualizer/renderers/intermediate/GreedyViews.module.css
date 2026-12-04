@@ -1,0 +1,146 @@
+.root {
+  padding: 0.75rem 0.5rem;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  max-height: min(80vh, calc(100cqh - 1.5rem));
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.mono,
+.label {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+}
+
+.label {
+  fill: var(--text-primary);
+  font-weight: 600;
+}
+
+.hdr {
+  fill: var(--text-muted);
+  font-weight: 600;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+}
+
+.stat {
+  fill: var(--viz-frontier);
+  font-weight: 700;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+}
+
+.axis {
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.tick {
+  stroke: var(--viz-muted);
+  stroke-width: 1;
+  stroke-opacity: 0.35;
+}
+
+.num {
+  fill: var(--text-primary);
+  font-weight: 600;
+}
+
+.muted {
+  fill: var(--text-muted);
+}
+
+/* Shapes: outline weight, dashing and strike-through carry the state besides colour. */
+.shape {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.s_pending .shape,
+.s_ahead .shape {
+  stroke-dasharray: 4 3;
+  stroke-opacity: 0.7;
+}
+
+.s_current .shape {
+  stroke: var(--viz-current);
+  stroke-width: 4;
+}
+
+.s_current .label,
+.s_current .num {
+  fill: var(--viz-current);
+}
+
+.s_done .shape,
+.s_drunk .shape,
+.s_passed .shape {
+  stroke: var(--viz-visited);
+  stroke-width: 3;
+}
+
+.s_done .fillbar,
+.s_drunk .shape,
+.s_passed .shape {
+  fill: var(--viz-visited);
+  fill-opacity: 0.25;
+}
+
+.s_thrown .shape,
+.s_used .shape {
+  stroke-dasharray: 4 3;
+  stroke: var(--viz-result);
+  stroke-width: 2;
+}
+
+.s_thrown .num,
+.s_used .num {
+  fill: var(--text-muted);
+}
+
+.strike {
+  stroke: var(--viz-result);
+  stroke-width: 2;
+}
+
+.fillbar {
+  fill: var(--viz-visited);
+  fill-opacity: 0.35;
+  stroke: none;
+}
+
+.deadline {
+  stroke: var(--viz-frontier);
+  stroke-width: 3;
+}
+
+.late {
+  fill: var(--viz-result);
+  font-weight: 700;
+}
+
+.reach {
+  stroke: var(--viz-current);
+  stroke-width: 6;
+  stroke-linecap: butt;
+}
+
+.target {
+  stroke: var(--viz-frontier);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shape,
+  .fillbar,
+  .reach {
+    transition: stroke 0.2s ease, stroke-width 0.2s ease, fill-opacity 0.2s ease;
+  }
+}
