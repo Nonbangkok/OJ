@@ -6,22 +6,16 @@ import GridRenderer, { type GridCellState, type GridView } from '../renderers/Gr
 
 export interface GridInput {
   grid: string[];
-  eight: boolean;
 }
 
 const MAX_SIDE = 15;
 
-// Copied from CP-Author/lessons/intermediate/05-graphs/flood-fill.md ("ระยะจาก S ไปทุกช่อง").
-// The 8-neighbour variant swaps in the lesson's 8-direction arrays; both have the same line count.
-const DIRS = {
-  4: { dr: [-1, 1, 0, 0], dc: [0, 0, -1, 1] },
-  8: { dr: [-1, -1, -1, 0, 0, 1, 1, 1], dc: [-1, 0, 1, -1, 1, -1, 0, 1] },
-};
-// One numeric source: trace() walks these, and the code text below is printed from them.
-const dirsText = (n: 4 | 8): string =>
-  `  const int dr[${n}] = {${DIRS[n].dr.join(', ')}};\n  const int dc[${n}] = {${DIRS[n].dc.join(', ')}};`;
+// Copied verbatim from CP-Author/lessons/intermediate/05-graphs/flood-fill.md ("ระยะจาก S ไปทุกช่อง"), the whole program.
+// The lesson only has the 8-direction arrays as a comment next to its 4-direction ones, so there is no 8-neighbour option.
+const DR = [-1, 1, 0, 0];
+const DC = [0, 0, -1, 1];
 
-const codeTemplate = String.raw`#include <bits/stdc++.h>
+const code = String.raw`#include <bits/stdc++.h>
 using namespace std;
 
 int main() {
@@ -31,7 +25,8 @@ int main() {
   cin >> R >> C;
   vector<string> g(R);
   for (auto &row : g) cin >> row;
-@@DIRS@@
+  const int dr[4] = {-1, 1, 0, 0};
+  const int dc[4] = {0, 0, -1, 1};
 
   vector<vector<int>> dist(R, vector<int>(C, -1));   // -1 = ยังไปไม่ถึง
   queue<pair<int, int>> q;
@@ -48,7 +43,7 @@ int main() {
     q.pop();
     reached++;
     farthest = max(farthest, dist[r][c]);
-    for (int d = 0; d < @@N@@; d++) {
+    for (int d = 0; d < 4; d++) {
       int nr = r + dr[d], nc = c + dc[d];
       if (nr < 0 || nr >= R || nc < 0 || nc >= C) continue;
       if (g[nr][nc] == '#' || dist[nr][nc] != -1) continue;
@@ -59,13 +54,8 @@ int main() {
   cout << reached << ' ' << farthest << '\n';
 }`;
 
-const buildCode = (eight: boolean): string =>
-  codeTemplate.replace('@@DIRS@@', dirsText(eight ? 8 : 4)).replace('@@N@@', eight ? '8' : '4');
-const code = buildCode(false);
-
 const lineOf = lineFinder(code, 'bfsGrid');
 
-// Both variants differ only inside a line, so these numbers hold for either.
 const L = (() => {
   const sourceCheck = lineOf("if (g[r][c] == 'S')");
   const loop = lineOf('while (!q.empty())');
@@ -88,8 +78,7 @@ const L = (() => {
   };
 })();
 
-function parse(text: string, options: Options) {
-  const eight = options.neighbours === '8';
+function parse(text: string, _options?: Options) {
   const lines = splitLines(text);
   const errors: ParseError[] = [];
 
@@ -145,14 +134,13 @@ function parse(text: string, options: Options) {
   }
 
   if (errors.length > 0) return { ok: false as const, errors };
-  return { ok: true as const, value: { grid: rows, eight } };
+  return { ok: true as const, value: { grid: rows } };
 }
 
 function trace(input: GridInput): Step<GridView>[] {
-  const { grid, eight } = input;
+  const { grid } = input;
   const R = grid.length;
   const C = grid[0].length;
-  const { dr, dc } = eight ? DIRS[8] : DIRS[4];
   const walls = grid.map((row) => [...row].map((ch) => ch === '#'));
   const dist: (number | null)[][] = Array.from({ length: R }, () => Array<number | null>(C).fill(null));
   const state: GridCellState[][] = walls.map((row) => row.map((w) => (w ? 'wall' : 'open')));
@@ -205,9 +193,9 @@ function trace(input: GridInput): Step<GridView>[] {
       [L.loop, L.front, L.pop, L.reached, L.farthest],
       `เอา ${pos(r, c)} ออกจากหัวคิว (dist = ${dist[r][c]}) นับเป็นช่องที่ไปถึงได้ reached = ${reached}, farthest = ${farthest}`,
     );
-    for (let d = 0; d < dr.length; d++) {
-      const nr = r + dr[d];
-      const nc = c + dc[d];
+    for (let d = 0; d < DR.length; d++) {
+      const nr = r + DR[d];
+      const nc = c + DC[d];
       if (nr < 0 || nr >= R || nc < 0 || nc >= C) continue;
       if (walls[nr][nc] || dist[nr][nc] !== null) continue;
       dist[nr][nc] = (dist[r][c] as number) + 1;
@@ -230,24 +218,13 @@ function trace(input: GridInput): Step<GridView>[] {
 
 const bfsGrid: AlgorithmModule<GridInput, GridView> = {
   code,
-  codeFor: (options) => buildCode(options.neighbours === '8'),
   inputFormat:
     'Rows of the grid, 1 to 15 rows of 1 to 15 cells: "." open, "#" wall, "S" start (one or more). An optional first line "R C" (as in the lesson) must match the grid.',
-  options: [
-    {
-      key: 'neighbours',
-      label: 'Neighbours',
-      choices: [
-        { value: '4', label: '4 directions (up, down, left, right)' },
-        { value: '8', label: '8 directions (adds diagonals)' },
-      ],
-      defaultValue: '4',
-    },
-  ],
+  options: [],
   examples: [
     { name: 'Lesson sample (4 x 5)', input: '4 5\nS..#.\n.#.#.\n.#...\n...#.' },
     { name: 'Walls with a gap', input: 'S...#...\n.##.#.#.\n.#..#.#.\n.#.##.#.\n...#...#' },
-    { name: 'Diagonals (8 directions)', input: 'S.#.\n.#..\n#..#\n..#.', options: { neighbours: '8' } },
+    { name: 'Walled corridor', input: 'S.#.\n.#..\n#..#\n..#.' },
     { name: 'Two sources', input: 'S....\n.###.\n.#.#.\n.###.\n....S' },
   ],
   parse,
