@@ -1,0 +1,244 @@
+import styles from './BufferRenderer.module.css';
+
+/** spare = past mSize (it may still hold a stale value), read / write = the two ends of the copy this step. */
+export type CellState = 'used' | 'spare' | 'read' | 'write';
+
+export interface BufferCell {
+  value: number | null;
+  state: CellState;
+}
+
+/** A pointer label under (or, on a ring, outside) the cell at `index`. */
+export interface BufferMark {
+  name: string;
+  index: number;
+}
+
+export interface BufferPanel {
+  /** The C++ name of the array, e.g. "mData" or "arr". */
+  name: string;
+  /** Short remark next to the name, e.g. "delete[]-ed". */
+  note?: string;
+  /** One cell per slot of the capacity. */
+  cells: BufferCell[];
+  /** Omit for a panel without pointers; the room for them is reserved so the drawing does not jump. */
+  marks?: BufferMark[];
+}
+
+export interface BufferView {
+  /** Grid wraps a row every GRID_COLS cells; ring puts the slots on a circle (slot 0 at the top, clockwise). */
+  layout: 'grid' | 'ring';
+  panels: BufferPanel[];
+  /** Counters drawn along the top, e.g. mSize and mCap. */
+  facts: { label: string; value: number }[];
+  /** A temporary copy held outside the array (`value` in insert); null when the code has none. */
+  held: { label: string; value: number | null } | null;
+  /** The operation being traced, e.g. "push 7". */
+  op: string;
+}
+
+export const GRID_COLS = 8;
+/** Largest capacity the wave's modules allow; the layout is sized for it. */
+export const MAX_CAP = 16;
+
+const PAD = 12;
+const PITCH = 44;
+const CELL_W = 40;
+const CELL_H = 36;
+const VALUE_FONT = 15;
+const INDEX_FONT = 13;
+const MARK_FONT = 13;
+const MARK_LINES = 2;
+const NAME_FONT = 13;
+const FACT_FONT = 14;
+const HEAD_H = 34;
+const NAME_H = 22;
+const ROW_H = CELL_H + INDEX_FONT + 4 + MARK_LINES * (MARK_FONT + 2) + 10;
+const HELD = { w: 96, h: 40 };
+/** Ring geometry: slot circle radius, minimum ring radius, room around a ring for pointer labels. */
+const RING_CELL = 17;
+const RING_PITCH = 42;
+const RING_FONT = 13;
+const RING_MIN_R = 56;
+const RING_SIDE = 46;
+const RING_TOP = 50;
+const RING_GAP = 8;
+const DISPLAY_SCALE = 1.1;
+const MIN_SCALE = 0.85;
+const GLYPH = 0.6;
+
+const ringRadius = (cap: number): number => Math.max(RING_MIN_R, Math.ceil((cap * RING_PITCH) / (2 * Math.PI)));
+const ringWidth = (cap: number): number => 2 * (ringRadius(cap) + RING_SIDE);
+const ringHeight = (cap: number): number => 2 * ringRadius(cap) + RING_TOP * 2 + NAME_H;
+
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+function layoutPanels(view: BufferView): { boxes: Box[]; W: number; H: number } {
+  const factsW = 14 * 9 * Math.max(1, view.facts.length) + 2 * PAD;
+  if (view.layout === 'ring') {
+    let x = PAD;
+    let tallest = 0;
+    const boxes = view.panels.map((p) => {
+      const w = ringWidth(p.cells.length);
+      const h = ringHeight(p.cells.length);
+      const box = { x, y: HEAD_H, w, h };
+      x += w + RING_GAP;
+      tallest = Math.max(tallest, h);
+      return box;
+    });
+    return { boxes, W: Math.max(x - RING_GAP + PAD, factsW, 300), H: HEAD_H + tallest + PAD };
+  }
+  let y = HEAD_H;
+  const boxes = view.panels.map((p) => {
+    const rows = Math.ceil(p.cells.length / GRID_COLS);
+    const h = NAME_H + rows * ROW_H;
+    const box = { x: PAD, y, w: GRID_COLS * PITCH, h };
+    y += h + 4;
+    return box;
+  });
+  return { boxes, W: 2 * PAD + GRID_COLS * PITCH, H: y + PAD - 4 };
+}
+
+function GridPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
+  const rows = Math.ceil(panel.cells.length / GRID_COLS);
+  return (
+    <g data-testid="buffer-panel" data-name={panel.name}>
+      <text x={box.x} y={box.y + NAME_H / 2} className={styles.panelName} fontSize={NAME_FONT} dominantBaseline="central">
+        {panel.name}
+        {panel.note ? <tspan className={styles.panelNote} dx={8}>{panel.note}</tspan> : null}
+      </text>
+      {Array.from({ length: rows }, (_, r) => {
+        const top = box.y + NAME_H + r * ROW_H;
+        return panel.cells.slice(r * GRID_COLS, (r + 1) * GRID_COLS).map((cell, c) => {
+          const i = r * GRID_COLS + c;
+          const x = box.x + c * PITCH;
+          const text = cell.value === null ? '' : String(cell.value);
+          const here = (panel.marks ?? []).filter((m) => m.index === i);
+          return (
+            <g key={i} className={`${styles.cell} ${styles[`cell_${cell.state}`]}`} data-testid="buffer-cell" data-state={cell.state} data-index={i}>
+              <rect x={x + 2} y={top + 2} width={CELL_W - 2} height={CELL_H - 4} rx={4} />
+              <text x={x + 2 + (CELL_W - 2) / 2} y={top + CELL_H / 2} className={styles.cellValue} fontSize={VALUE_FONT} textAnchor="middle" dominantBaseline="central">
+                {text}
+              </text>
+              <text x={x + 2 + (CELL_W - 2) / 2} y={top + CELL_H + INDEX_FONT - 2} className={styles.cellIndex} fontSize={INDEX_FONT} textAnchor="middle">
+                {i}
+              </text>
+              {here.map((m, k) => (
+                <text
+                  key={m.name}
+                  x={x + 2 + (CELL_W - 2) / 2}
+                  y={top + CELL_H + INDEX_FONT + 4 + MARK_FONT / 2 + 2 + k * (MARK_FONT + 2)}
+                  className={styles.mark}
+                  fontSize={MARK_FONT}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  data-testid="buffer-mark"
+                  data-name={m.name}
+                >
+                  {m.name}
+                </text>
+              ))}
+            </g>
+          );
+        });
+      })}
+    </g>
+  );
+}
+
+function RingPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
+  const cap = panel.cells.length;
+  const R = ringRadius(cap);
+  const cx = box.x + box.w / 2;
+  const cy = box.y + NAME_H + RING_TOP + R;
+  const at = (i: number, radius: number) => {
+    const a = (2 * Math.PI * i) / cap - Math.PI / 2;
+    return { x: cx + radius * Math.cos(a), y: cy + radius * Math.sin(a) };
+  };
+  return (
+    <g data-testid="buffer-panel" data-name={panel.name}>
+      <text x={cx} y={box.y + NAME_H / 2} className={styles.panelName} fontSize={NAME_FONT} textAnchor="middle" dominantBaseline="central">
+        {panel.name}
+        {panel.note ? <tspan className={styles.panelNote} dx={8}>{panel.note}</tspan> : null}
+      </text>
+      <circle cx={cx} cy={cy} r={R} fill="none" stroke="var(--viz-muted)" strokeWidth={1} strokeDasharray="1 5" />
+      {panel.cells.map((cell, i) => {
+        const p = at(i, R);
+        const label = at(i, Math.max(R - 30, 12));
+        const here = (panel.marks ?? []).filter((m) => m.index === i);
+        const text = cell.value === null ? '' : String(cell.value);
+        return (
+          <g key={i} className={`${styles.cell} ${styles[`cell_${cell.state}`]}`} data-testid="buffer-cell" data-state={cell.state} data-index={i}>
+            <circle cx={p.x} cy={p.y} r={RING_CELL} />
+            <text x={p.x} y={p.y} className={styles.cellValue} fontSize={RING_FONT} textAnchor="middle" dominantBaseline="central">
+              {text}
+            </text>
+            <text x={label.x} y={label.y} className={styles.cellIndex} fontSize={INDEX_FONT} textAnchor="middle" dominantBaseline="central">
+              {i}
+            </text>
+            {here.map((m, k) => {
+              const t = at(i, R + RING_CELL + 12 + k * (MARK_FONT + 1));
+              return (
+                <text key={m.name} x={t.x} y={t.y} className={styles.mark} fontSize={MARK_FONT} textAnchor="middle" dominantBaseline="central" data-testid="buffer-mark" data-name={m.name}>
+                  {m.name}
+                </text>
+              );
+            })}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+export default function BufferRenderer({ view }: { view: BufferView }) {
+  const { boxes, W, H } = layoutPanels(view);
+  const heldState = view.held && view.held.value !== null ? 'held' : 'empty';
+  const heldX = W - PAD - HELD.w;
+  const main = view.panels[0];
+  const label = `${main ? `${main.name}, ` : ''}${view.facts.map((f) => `${f.label} ${f.value}`).join(', ')}: ${view.op}`;
+  return (
+    <div className={styles.root}>
+      <svg
+        className={styles.svg}
+        viewBox={`0 0 ${W} ${H}`}
+        width={W * DISPLAY_SCALE}
+        height={H * DISPLAY_SCALE}
+        style={{ minWidth: `${Math.round(W * MIN_SCALE)}px` }}
+        role="img"
+        aria-label={label}
+      >
+        <text x={PAD} y={HEAD_H / 2 + 2} fontSize={FACT_FONT} dominantBaseline="central" data-testid="buffer-facts">
+          {view.facts.map((f, i) => (
+            <tspan key={f.label} className={styles.fact} dx={i === 0 ? 0 : 14}>
+              <tspan className={styles.factLabel}>{f.label} = </tspan>
+              {f.value}
+            </tspan>
+          ))}
+        </text>
+        {view.held ? (
+          <g className={`${styles.held} ${styles[`held_${heldState}`]}`} data-testid="buffer-held" data-state={heldState}>
+            <rect x={heldX} y={2} width={HELD.w} height={HELD.h - 6} rx={6} />
+            <text x={heldX + 8} y={2 + (HELD.h - 6) / 2} className={styles.heldLabel} fontSize={NAME_FONT} dominantBaseline="central">
+              {view.held.label}
+            </text>
+            <text x={heldX + HELD.w - 8} y={2 + (HELD.h - 6) / 2} className={styles.heldValue} fontSize={VALUE_FONT} textAnchor="end" dominantBaseline="central" data-testid="buffer-held-value">
+              {view.held.value ?? ''}
+            </text>
+          </g>
+        ) : null}
+        {view.panels.map((p, i) =>
+          view.layout === 'ring' ? <RingPanel key={`${p.name}${i}`} panel={p} box={boxes[i]} /> : <GridPanel key={`${p.name}${i}`} panel={p} box={boxes[i]} />,
+        )}
+      </svg>
+    </div>
+  );
+}
+
+/** Average glyph width as a fraction of the font size; exported so a test can check values fit their cells. */
+export const GLYPH_WIDTH = GLYPH;
