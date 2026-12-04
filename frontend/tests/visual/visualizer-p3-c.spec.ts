@@ -7,7 +7,7 @@ import { mockStudentApi } from './fixtures';
  * No screenshots. `P3_PROBE=1` only prints the measurements (a before/after tool), without asserting.
  */
 
-test.use({ baseURL: process.env.P3_BASE_URL ?? 'http://127.0.0.1:3243', reducedMotion: 'no-preference' });
+test.use({ reducedMotion: 'no-preference' });
 
 const PROBE = process.env.P3_PROBE === '1';
 
