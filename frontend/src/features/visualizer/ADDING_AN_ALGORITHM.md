@@ -97,8 +97,47 @@ that line, named as the code names them. Do not repeat what the canvas already d
 Reuse Array, Grid, Table, Graph or Tree when they fit. A new family (recursion tree, DSU forest, segment tree,
 string with pattern, number line, intervals) gets its own file. It must: carry state in `data-state` (or a
 class) as a non-colour cue (outline width, dashes, a label), colour only through `--viz-*` tokens, gate any
-transition on `prefers-reduced-motion`, and fit the canvas: in the wide layout the canvas is a size
-container, so size the drawing with `100cqw` / `100cqh` (see `GraphRenderer.module.css`).
+transition on `prefers-reduced-motion`, and size itself to the canvas as below.
+
+## Size and motion (`motion/`)
+
+The Viewer measures the canvas and wraps every renderer in a `MotionLayer`. A renderer needs no animation code:
+it sizes itself from the canvas and puts attributes on what moves. Copy `PointerRowRenderer` (HTML) or
+`GraphRenderer` / `TreeRenderer` (SVG).
+
+**Fill.** At the default example the drawing covers at least ~60% of the canvas width or height, with no page
+side scroll, at 1440 x 900, 1280 x 800 and 390 x 844. Rendered text stays between 11px and ~28px; nothing grows
+past 2.25x (1.25x on a phone). A large input shrinks to the 11px floor, then the canvas scrolls.
+
+| Tool | Use it for |
+|---|---|
+| `useCanvasSize()` | `{ width, height, scale, phone }`: the canvas content box in CSS px. `phone`: the height follows the drawing, so only the width binds. Outside a Viewer (renderer tests) it is unmeasured (`width` 0) and every fit is 1. |
+| `var(--viz-scale, 1)` | Set on the canvas: `clamp(1, min(w / 520, h / 360), 2.25)`, on phones `clamp(1, w / 360, 1.25)`. Enough for a small CSS drawing: `width: calc(2.5rem * var(--viz-scale, 1))`. It does not know your drawing's size, so it rarely reaches the fill goal on a wide, short canvas. |
+| `useFitScale(naturalW, naturalH, { min, max, insetX, insetY, axis })` | The scale that makes a drawing of that natural size (CSS px at scale 1) the largest that fits. Set it on your root as `--viz-fit` and write every size as `calc(2.75rem * var(--viz-fit, 1))`. Compute the natural size from what is constant for the whole trace (n, rows x cols, the labels), never from the step, or the drawing would change size between steps; reserve room for things that come and go (a ghost cell, a "not found" line). `insetX` / `insetY` are the px you leave free (unscaled padding). `axis: 'width'` for a part of a taller drawing. |
+| `textScaleBounds(smallestPx, largestPx)` | `{ min, max }` that keep your smallest font at 11px or more and your largest at 28px or less. Pass it as the bounds. Text that must not shrink: use `max(1, fit)` for it (`--viz-fit-text` in PointerRowRenderer). |
+| `<FitSvg viewWidth viewHeight fit={{ ...textScaleBounds(14, 15), insetX, insetY }}>` | An `<svg>` with that viewBox at the largest size that fits (`preserveAspectRatio="xMidYMid meet"`); below `fit.min` it keeps the minimum and the canvas scrolls. Replaces `width: 100%` / `max-height: 100cqh` CSS. |
+
+**Motion.** Between two consecutive steps (Next, Prev, Play) the layer compares every keyed element's box with the
+previous step's: what moved slides from its old box (a size change stretches with it), new keys fade and grow in,
+and a key whose value changed pulses once. Jumps (slider, First, Last, Examples, new input), a resize and
+`prefers-reduced-motion` show the step as is. Duration: `min(320ms, 0.45 x BASE_STEP_MS / speed)`. Animations use
+the Web Animations API with no fill, so the final frame of a step is identical with or without motion.
+
+| Attribute | Meaning |
+|---|---|
+| `data-motion-key="ptr-i"` | The identity of something across steps. Key what moves (a pointer label, a marker, a value that travels) and what should pulse. The same key in the next step, wherever it is in the DOM, is the same thing: a pointer rendered under another cell slides there. |
+| `data-motion-value={String(v)}` | On a keyed element: when it changes and the element stayed in place, it pulses once (a distance, a filled cell, a node's state). |
+| `data-motion-scope={id}` | On a container: prefixes the keys inside it, so two parts of a drawing (two rows, a var block) can use the same key names. `useId()` is fine: it is stable from step to step. |
+
+Rules (the layer warns once in the console in dev when one is broken):
+
+- Keys are unique within a drawing (use a scope for repeated parts).
+- Keyed elements never nest: key the leaves (a `<g>` around a circle and its id, the label beside it), not their parent.
+- On SVG, key an element without a `transform` attribute (wrap it in a `<g>`): the motion uses the CSS transform.
+- Choose keys for the meaning you want: by position (`cell-3`, a cell that stays and pulses when written) or by
+  identity (`v-7#0`, the first value 7, which travels when the value moves to another slot, as in a heap sift).
+- Keep `data-state` and colour changes as CSS transitions gated on reduced motion; the layer only moves and pulses.
+- Do not key text that changes every step without moving (a readout): it would pulse on every step.
 
 ## Registry entry and illustration
 
