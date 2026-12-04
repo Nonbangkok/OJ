@@ -36,7 +36,6 @@ int main() {
       cur++;
       best = max(best, cur);        // จำนวนเพิ่มได้เฉพาะตอนมีช่วงเริ่ม
     } else {
-      states[intervals.findIndex((p, k) => states[k] === 'active' && p.r === e.x)] = 'done';
       cur--;
     }
   }

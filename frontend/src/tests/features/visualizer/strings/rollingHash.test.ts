@@ -11,7 +11,8 @@ const ok = (text: string) => {
 };
 
 const MOD = (BigInt(1) << BigInt(61)) - BigInt(1);
-const BASE = BigInt(131);
+const RNG = '1234567890123456789';
+const BASE = BigInt(RNG) % (MOD - BigInt(1000)) + BigInt(500);
 /** Independent reference: H(s) = s_0 B^(k-1) + ... + s_(k-1) mod M, straight from the lesson's formula. */
 const refHash = (sub: string) => sub.split('').reduce((acc, ch) => (acc * BASE + BigInt(ch.charCodeAt(0))) % MOD, BigInt(0));
 
@@ -22,7 +23,7 @@ describe('rolling hash module', () => {
   });
 
   it('accepts CRLF, trailing spaces and blank lines', () => {
-    expect(ok('3 1 \r\nabc  \r\n1 1 2 2 \r\n\r\n')).toEqual({ s: 'abc', queries: [{ l1: 1, r1: 1, l2: 2, r2: 2 }] });
+    expect(ok('3 1 \r\nabc  \r\n1 1 2 2 \r\n\r\n')).toEqual({ rng: RNG, s: 'abc', queries: [{ l1: 1, r1: 1, l2: 2, r2: 2 }] });
   });
 
   it('names the line of each violation', () => {
@@ -56,7 +57,7 @@ describe('rolling hash module', () => {
         const r2 = l2 + Math.floor(rnd() * (n - l2 + 1));
         return { l1, r1, l2, r2 };
       });
-      const steps = rollingHash.trace({ s, queries });
+      const steps = rollingHash.trace({ rng: RNG, s, queries });
       expect(steps.length).toBeLessThan(VISUALIZER.MAX_STEPS);
       const answers = steps.filter((st) => textOf(st.line).includes('cout << (same ? "Yes" : "No")')).map((st) => st.vars.answer);
       expect(answers).toEqual(queries.map((x) => (s.slice(x.l1 - 1, x.r1) === s.slice(x.l2 - 1, x.r2) ? 'Yes' : 'No')));
@@ -71,13 +72,28 @@ describe('rolling hash module', () => {
     }
   });
 
-  it('prefix hashes use the lesson modulus 2^61 - 1 and a fixed base 131', () => {
+  it('prefix hashes use the lesson modulus 2^61 - 1 and the base drawn from rng()', () => {
     const steps = rollingHash.trace(ok('3 1\nabc\n1 1 2 2'));
     const lastBuild = steps.filter((st) => textOf(st.line).includes('pw[i + 1] = mulmod(pw[i], base);')).pop();
     expect(lastBuild?.view.table?.rows[3][1]).toBe(refHash('abc').toString());
-    expect(lastBuild?.view.table?.rows[3][2]).toBe((BASE ** BigInt(3)).toString());
+    expect(lastBuild?.view.table?.rows[3][2]).toBe((BASE ** BigInt(3) % MOD).toString());
     expect(rollingHash.code).toContain('(1ULL << 61) - 1');
-    expect(rollingHash.code).toContain('ull base = 131;');
+    expect(rollingHash.code).toContain('ull base = rng() % (MOD - 1000) + 500;');
+    expect(BASE).toBeGreaterThan(MOD / BigInt(2)); // large enough that the hashes wrap mod 2^61 - 1
+    const first = steps.find((st) => textOf(st.line).includes('ull base = '));
+    expect(first?.narration).toContain(`สมมติ rng() ได้ ${RNG} จึง base = rng() % (MOD - 1000) + 500 = ${BASE}`);
+  });
+
+  it('takes the value of rng() from the option and rejects a value above 2^64 - 1', () => {
+    const base = (rng: string) => {
+      const r = rollingHash.parse('1 1\na\n1 1 1 1', { rng });
+      return 'value' in r ? r.value.rng : 'error';
+    };
+    expect(base('12345')).toBe('12345');
+    expect(base('18446744073709551616')).toBe('error');
+    expect(base('-1')).toBe('error');
+    const small = rollingHash.trace({ rng: '12345', s: 'ab', queries: [{ l1: 1, r1: 1, l2: 2, r2: 2 }] });
+    expect(small.some((st) => st.narration.includes('base = rng() % (MOD - 1000) + 500 = 12845'))).toBe(true);
   });
 
   it('lights the statement each step depicts', () => {
@@ -105,6 +121,6 @@ describe('rolling hash module', () => {
 
   it('stays under MAX_STEPS at the limit', () => {
     const q = { l1: 1, r1: 12, l2: 1, r2: 12 };
-    expect(rollingHash.trace({ s: 'z'.repeat(12), queries: [q, q, q] }).length).toBeLessThan(VISUALIZER.MAX_STEPS);
+    expect(rollingHash.trace({ rng: RNG, s: 'z'.repeat(12), queries: [q, q, q] }).length).toBeLessThan(VISUALIZER.MAX_STEPS);
   });
 });

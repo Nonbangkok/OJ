@@ -1,4 +1,4 @@
-import type { AlgorithmModule, ParseError, Step } from '../../types';
+import type { AlgorithmModule, Options, ParseError, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { parseIntStrict, splitLines, tokens } from '../../parseUtil';
 import { arrayVar } from '../../varShapes';
@@ -11,17 +11,20 @@ export interface HashQuery {
   r2: number;
 }
 export interface RollingHashInput {
+  /** What `rng()` returns, an unsigned 64-bit value in decimal (the lesson draws it at random each run). */
+  rng: string;
   s: string;
   queries: HashQuery[];
 }
 
 export const MAX_LEN = 12;
 export const MAX_QUERIES = 3;
-/** The lesson draws a random base each run; the visualizer fixes one so the numbers are the same every time. */
-export const BASE = 131;
+/** What `rng()` returns by default: big enough that base = rng % (MOD - 1000) + 500 is large and the hashes wrap mod 2^61 - 1. */
+export const DEFAULT_RNG = '1234567890123456789';
+const U64_MAX = (BigInt(1) << BigInt(64)) - BigInt(1);
 
 // Copied from CP-Author/lessons/intermediate/10-strings/string-algorithms.md ("Template: ถามว่า substring สองชิ้นเท่ากันไหม").
-// One change: the `ull base = rng() % ...` line is replaced by a fixed base (BASE) so every run shows the same numbers.
+// No change to the code. The program draws its base from rng(); the visualizer lets you choose the value rng() returns (Options).
 const code = String.raw`#include <bits/stdc++.h>
 using namespace std;
 
@@ -55,7 +58,7 @@ int main() {
   string s;
   cin >> n >> q >> s;
   mt19937_64 rng(chrono::steady_clock::now().time_since_epoch().count());
-  ull base = 131;                           // visualizer: base ตรึงไว้ (ในบทสุ่มทุกครั้งที่รัน)
+  ull base = rng() % (MOD - 1000) + 500;     // base สุ่มทุกครั้งที่รัน กันเคสที่ออกแบบมาชน
   Hasher hs(s, base);
   while (q--) {
     int l1, r1, l2, r2;                      // นับจาก 1 รวมปลาย
@@ -100,7 +103,8 @@ const mulmod = (a: bigint, b: bigint): bigint => {
   return r >= M ? r - M : r;
 };
 
-function parse(text: string) {
+function parse(text: string, options: Options) {
+  const rngText = options.rng ?? DEFAULT_RNG;
   const lines = splitLines(text);
   const errors: ParseError[] = [];
   let n: number | null = null;
@@ -142,13 +146,15 @@ function parse(text: string) {
     if (lines.length > 2 + q) errors.push({ line: 3 + q, message: `Only ${q} query lines are expected; remove line ${3 + q}.` });
   }
   if (errors.length > 0 || s === null) return { ok: false as const, errors };
-  return { ok: true as const, value: { s, queries } };
+  const rngValue = /^\d+$/.test(rngText) ? BigInt(rngText) : BigInt(-1);
+  if (rngValue < BigInt(0) || rngValue > U64_MAX) return { ok: false as const, errors: [{ line: 0, message: 'rng() must be an unsigned 64-bit integer.' }] };
+  return { ok: true as const, value: { rng: rngValue.toString(), s, queries } };
 }
 
-function trace({ s, queries }: RollingHashInput): Step<StringView>[] {
+function trace({ rng, s, queries }: RollingHashInput): Step<StringView>[] {
   const chars = s.split('');
   const n = chars.length;
-  const base = BigInt(BASE);
+  const base = BigInt(rng) % (M - BigInt(1000)) + BigInt(500);
   const h: bigint[] = Array(n + 1).fill(BigInt(0));
   const pw: bigint[] = Array(n + 1).fill(BigInt(1));
   let built = -1; // table rows 0..built are filled
@@ -179,10 +185,14 @@ function trace({ s, queries }: RollingHashInput): Step<StringView>[] {
     steps.push({ line, narration, vars: vars(extra), view: view() });
 
   push([L.read], `อ่าน n = ${n}, q = ${queries.length} และสตริง s = "${s}"`, { n, q: queries.length });
-  push([L.mod, L.base], `ใช้ MOD = 2^61 - 1 = ${M.toString()} (จำนวนเฉพาะ) และ base = ${BASE} (ในบทสุ่มทุกรอบ ที่นี่ตรึงไว้ให้เลขเหมือนเดิมทุกครั้ง)`, { base: BASE });
+  push(
+    [L.mod, L.base],
+    `ใช้ MOD = 2^61 - 1 = ${M.toString()} (จำนวนเฉพาะ) สมมติ rng() ได้ ${rng} จึง base = rng() % (MOD - 1000) + 500 = ${base}`,
+    { rng, base: base.toString() },
+  );
   built = 0;
   current = 0;
-  push([L.build, L.ctor], 'สร้าง Hasher: h[i] = hash ของ s[0..i) กับ pw[i] = base^i เริ่มที่ h[0] = 0 (สตริงว่าง) และ pw[0] = 1', { base: BASE });
+  push([L.build, L.ctor], 'สร้าง Hasher: h[i] = hash ของ s[0..i) กับ pw[i] = base^i เริ่มที่ h[0] = 0 (สตริงว่าง) และ pw[0] = 1', { base: base.toString() });
   for (let i = 0; i < n; i++) {
     h[i + 1] = (mulmod(h[i], base) + BigInt(chars[i].charCodeAt(0))) % M;
     pw[i + 1] = mulmod(pw[i], base);
@@ -191,8 +201,8 @@ function trace({ s, queries }: RollingHashInput): Step<StringView>[] {
     states = chars.map((_, q) => (q === i ? 'current' : q < i ? 'match' : 'plain'));
     push(
       [L.buildLoop, L.setH, L.setPw],
-      `i = ${i}: s[${i}] = '${chars[i]}' (รหัส ${chars[i].charCodeAt(0)}) จึงได้ h[${i + 1}] = (h[${i}] * ${BASE} + ${chars[i].charCodeAt(0)}) mod MOD = ${h[i + 1]} และ pw[${i + 1}] = ${BASE}^${i + 1} = ${pw[i + 1]}`,
-      { base: BASE, i },
+      `i = ${i}: s[${i}] = '${chars[i]}' (รหัส ${chars[i].charCodeAt(0)}) จึงได้ h[${i + 1}] = (h[${i}] * base + ${chars[i].charCodeAt(0)}) mod MOD = ${h[i + 1]} และ pw[${i + 1}] = base^${i + 1} mod MOD = ${pw[i + 1]}`,
+      { base: base.toString(), i },
     );
   }
   for (const { l1, r1, l2, r2 } of queries) {
@@ -237,8 +247,19 @@ function trace({ s, queries }: RollingHashInput): Step<StringView>[] {
 
 const rollingHash: AlgorithmModule<RollingHashInput, StringView> = {
   code,
-  inputFormat: `Line 1: n and q (n = length of s, 1 to ${MAX_LEN}; q = 1 to ${MAX_QUERIES}). Line 2: s (n lowercase letters). Then q lines "l1 r1 l2 r2" (1-based, inclusive): are s[l1..r1] and s[l2..r2] equal?`,
-  options: [],
+  inputFormat: `Line 1: n and q (n = length of s, 1 to ${MAX_LEN}; q = 1 to ${MAX_QUERIES}). Line 2: s (n lowercase letters). Then q lines "l1 r1 l2 r2" (1-based, inclusive): are s[l1..r1] and s[l2..r2] equal? The option sets the value rng() returns, which fixes the base.`,
+  options: [
+    {
+      key: 'rng',
+      label: 'rng() returns',
+      choices: [
+        { value: DEFAULT_RNG, label: '1234567890123456789 (large: the hashes wrap mod 2^61 - 1)' },
+        { value: '12345', label: '12345 (small base: no wrapping for short strings)' },
+        { value: U64_MAX.toString(), label: '2^64 - 1 (the largest value rng() can return)' },
+      ],
+      defaultValue: DEFAULT_RNG,
+    },
+  ],
   examples: [
     { name: 'The lesson example', input: '11 3\nabracadabra\n1 4 8 11\n1 3 8 10\n2 2 4 4' },
     { name: 'Repeats and different lengths', input: '8 3\nabababab\n1 4 5 8\n1 3 2 4\n1 2 1 3' },
