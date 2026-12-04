@@ -51,7 +51,7 @@ export function layoutIntervals(view: IntervalsView): Box[] {
   clashAt.forEach((i) => {
     const a = rows[i];
     const b = rows[i + 1];
-    if (a && b) boxes.push({ id: `overlap-${i}`, x0: scale(b.s, axisMax), y0: rowTop(i) + 3, x1: scale(a.e, axisMax), y1: rowTop(i + 1) + 21 });
+    if (a && b) boxes.push({ id: `overlap-${i}`, x0: scale(b.s, axisMax), y0: rowTop(i) + 3, x1: scale(Math.min(a.e, b.e), axisMax), y1: rowTop(i + 1) + 21 });
   });
   if (active !== null) {
     boxes.push({ id: 'pointer-i', x0: 4, y0: rowTop(active) + 6, x1: 4 + 7.4, y1: rowTop(active) + 20 });
@@ -106,7 +106,7 @@ export default function IntervalsRenderer({ view }: { view: IntervalsView }) {
               data-state="clash"
               x={x0}
               y={rowTop(i) + 3}
-              width={Math.max(2, scale(a.e, axisMax) - x0)}
+              width={Math.max(2, scale(Math.min(a.e, b.e), axisMax) - x0)}
               height={rowTop(i + 1) + 21 - (rowTop(i) + 3)}
               rx={3}
             />

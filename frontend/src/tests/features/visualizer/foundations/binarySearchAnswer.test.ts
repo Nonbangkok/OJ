@@ -54,12 +54,15 @@ describe('binary search on the answer module', () => {
       expect(last.view.answer).toBe(smallestT(t, m));
       expect(steps.length).toBeLessThan(VISUALIZER.MAX_STEPS);
       for (const p of last.view.history) expect(p.ok).toBe(t.reduce((s, q) => s + Math.floor(p.value / q), 0) >= m);
-      // lo and hi only move inward, and ok(lo) stays false and ok(hi) true.
+      // lo and hi only move inward; ok(lo) stays false and ok(hi) true (lo = 0 is never probed, hi starts at min t * m).
+      const okAt = (T: number) => t.reduce((q, w) => q + Math.floor(T / w), 0) >= m;
       let lo = 0;
       let hi = Infinity;
       for (const s of steps.slice(1)) {
         expect(s.view.lo).toBeGreaterThanOrEqual(lo);
         expect(s.view.hi).toBeLessThanOrEqual(hi);
+        if (s.view.lo > 0) expect(okAt(s.view.lo)).toBe(false);
+        expect(okAt(s.view.hi)).toBe(true);
         lo = s.view.lo;
         hi = s.view.hi;
       }
@@ -99,13 +102,30 @@ describe('binary search on the answer module', () => {
     expect(count('long long made = 0;')).toBe(4);
     expect(count('made += T / ti;')).toBeGreaterThanOrEqual(10);
     expect(count('return false;')).toBe(2);
-    expect(count('if (ok(mid)) hi = mid;')).toBe(4);
+    expect(count('if (ok(mid)) hi = mid;')).toBe(8); // the ok() call step and the decision step
     expect(count('else lo = mid;')).toBe(2);
     expect(count("cout << hi")).toBe(1);
     for (const s of steps) {
       expect(s.line.length).toBeGreaterThan(0);
       for (const l of s.line) expect(l >= 1 && l <= codeLines.length).toBe(true);
     }
+  });
+
+  it('highlights the machine being read, even when several machines share the same t', () => {
+    const steps = answerSearch.trace({ t: [3, 3, 3, 25], m: 30 });
+    const reading = steps.filter((s) => litText(s.line).includes('made += T / ti;'));
+    expect(reading.length).toBeGreaterThan(0);
+    for (const s of reading) {
+      const cur = s.view.check?.rows.findIndex((r) => r.state === 'current');
+      const hl = (s.vars.t as { highlight?: number[] }).highlight;
+      expect(hl).toEqual([cur]);
+    }
+  });
+
+  it('lights the ok(mid) call line on the call step', () => {
+    const steps = answerSearch.trace({ t: [2, 3, 7], m: 10 });
+    const call = steps.find((s) => litText(s.line).includes('long long made = 0;'));
+    expect(litText(call?.line ?? [])).toContain('if (ok(mid)) hi = mid;');
   });
 
   it('handles the smallest range (hi = lo + 1 at the start) without probing', () => {

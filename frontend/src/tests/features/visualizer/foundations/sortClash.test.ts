@@ -101,6 +101,11 @@ describe('sort, then check neighbours (meeting clash) module', () => {
     expect(sortClash.trace({ meetings: [{ s: 1, e: 5 }, { s: 5, e: 8 }] }).pop()?.vars.clash).toBe(false);
   });
 
+  it('records a nested pair as a clash', () => {
+    const last = sortClash.trace({ meetings: [{ s: 0, e: 50 }, { s: 10, e: 20 }] }).pop();
+    expect(last?.vars.clash).toBe(true);
+  });
+
   it('handles one meeting and the limit of twelve', () => {
     expect(sortClash.trace({ meetings: [{ s: 1, e: 2 }] }).length).toBe(5);
     const twelve = Array.from({ length: 12 }, (_, i) => ({ s: i * 8, e: i * 8 + 8 }));

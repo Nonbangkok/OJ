@@ -97,6 +97,7 @@ function trace({ t, m }: AnswerSearchInput): Step<AnswerSearchView>[] {
   let T: number | null = null;
   let made: number | null = null;
   let ti: number | null = null;
+  let at: number | null = null;
 
   const view = (): AnswerSearchView => ({
     max,
@@ -111,7 +112,7 @@ function trace({ t, m }: AnswerSearchInput): Step<AnswerSearchView>[] {
     steps.push({
       line,
       narration,
-      vars: { n, m, t: arrayVar(t, { highlight: ti === null ? [] : [t.indexOf(ti)] }), lo, hi, mid, T, made, ti },
+      vars: { n, m, t: arrayVar(t, { highlight: at === null ? [] : [at] }), lo, hi, mid, T, made, ti },
       view: view(),
     });
   const rowsFor = (upTo: number, state: CheckRow['state'], T0: number, skippedFrom: number | null): CheckRow[] =>
@@ -131,10 +132,11 @@ function trace({ t, m }: AnswerSearchInput): Step<AnswerSearchView>[] {
     T = mid;
     made = 0;
     check = { T: mid, rows: rowsFor(-1, 'pending', mid, null), total: 0, goal: m, verdict: null };
-    push([L.okFn, L.made0], `เรียก ok(${mid}) ถามว่า ${mid} วินาทีผลิตได้ครบ ${m} ชิ้นไหม เริ่มนับ made = 0`);
+    push([L.okFn, L.made0, L.yes], `เรียก ok(${mid}) ถามว่า ${mid} วินาทีผลิตได้ครบ ${m} ชิ้นไหม เริ่มนับ made = 0`);
     let verdict = false;
     for (let i = 0; i < n; i++) {
       ti = t[i];
+      at = i;
       made += Math.floor(mid / ti);
       const early = made >= m;
       check = {
@@ -156,6 +158,7 @@ function trace({ t, m }: AnswerSearchInput): Step<AnswerSearchView>[] {
       }
     }
     ti = null;
+    at = null;
     if (!verdict) {
       check = { T: mid, rows: rowsFor(n - 1, 'done', mid, null), total: made, goal: m, verdict: false };
       push([L.no], `ดูครบทุกเครื่องแล้ว made = ${made} ยังน้อยกว่า M = ${m} จึง return false`);

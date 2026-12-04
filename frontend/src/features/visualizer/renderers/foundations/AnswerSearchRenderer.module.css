@@ -145,11 +145,3 @@
 .check tfoot tr[data-verdict='false'] td {
   color: var(--viz-result);
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .zoneUnknown,
-  .zoneFalse,
-  .zoneTrue {
-    transition: x1 0.2s ease, x2 0.2s ease;
-  }
-}

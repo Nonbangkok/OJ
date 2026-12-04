@@ -47,4 +47,17 @@ describe('IntervalsRenderer', () => {
       expect(b.y1).toBeLessThanOrEqual(VIEW_BOX.height(12));
     }
   });
+
+  it('ends the overlap band at the inner bar for nested meetings', () => {
+    const nested = view({ rows: [{ id: 1, s: 0, e: 50 }, { id: 2, s: 10, e: 20 }], axisMax: 50, active: 0, clashAt: [0] });
+    const boxes = layoutIntervals(nested);
+    const band = boxes.find((b) => b.id === 'overlap-0');
+    const inner = boxes.find((b) => b.id === 'bar-1');
+    expect(band && inner && band.x1 <= inner.x1 + 0.001 && band.x0 >= inner.x0 - 0.001).toBe(true);
+    const { container } = render(<IntervalsRenderer view={nested} />);
+    const rect = container.querySelector('[data-testid="overlap"]');
+    const bar = container.querySelectorAll('[data-testid="interval-bar"]')[1];
+    const end = (el: Element) => Number(el.getAttribute('x')) + Number(el.getAttribute('width'));
+    expect(end(rect as Element)).toBeLessThanOrEqual(end(bar) + 0.001);
+  });
 });

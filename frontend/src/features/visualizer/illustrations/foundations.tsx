@@ -53,7 +53,7 @@ function Pointer({ i, count, y, label, color }: { i: number; count: number; y: n
   return (
     <g style={{ color }}>
       <path d={`M${cx} ${y} l-4 6 h8 z`} fill="currentColor" />
-      <text x={cx} y={y + 17} textAnchor="middle" fontSize="10" fill="currentColor">{label}</text>
+      <text x={cx} y={y + 17} textAnchor="middle" fontSize="11" fill="currentColor">{label}</text>
     </g>
   );
 }
