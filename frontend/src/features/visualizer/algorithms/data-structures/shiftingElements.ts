@@ -177,7 +177,7 @@ const L = (() => {
 function parse(text: string) {
   const lines = splitLines(text);
   if (lines.length === 0) {
-    return { ok: false as const, errors: [{ line: 1, message: `Line 1 is the starting vector: 1 to ${LIMITS.init} integers.` }] };
+    return { ok: false as const, errors: [{ line: 1, message: `Expected the starting vector: 1 to ${LIMITS.init} integers.` }] };
   }
   const errors: ParseError[] = [];
   const first = tokens(lines[0]);
@@ -185,7 +185,7 @@ function parse(text: string) {
   if (first.length < 1 || first.length > LIMITS.init || init.some((v) => v === null)) {
     errors.push({
       line: 1,
-      message: `Line 1 must be 1 to ${LIMITS.init} integers from ${LIMITS.value.min} to ${LIMITS.value.max}, separated by spaces.`,
+      message: `Must be 1 to ${LIMITS.init} integers from ${LIMITS.value.min} to ${LIMITS.value.max}, separated by spaces.`,
     });
   }
   const ops: ShiftingInput['ops'] = [];

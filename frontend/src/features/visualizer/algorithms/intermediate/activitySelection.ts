@@ -61,7 +61,7 @@ function parse(text: string) {
     return t.length === 1 ? parseIntStrict(t[0], LIMITS.n) : null;
   })();
   if (n === null) {
-    errors.push({ line: lines.length === 0 ? 0 : 1, message: `Line 1 must be the number of activities, an integer from ${LIMITS.n.min} to ${LIMITS.n.max}.` });
+    errors.push({ line: lines.length === 0 ? 0 : 1, message: `Enter the number of activities on the first line, an integer from ${LIMITS.n.min} to ${LIMITS.n.max}.` });
     return { ok: false as const, errors: byLine(errors) };
   }
   const acts: [number, number][] = [];

@@ -79,7 +79,7 @@ function parse(text: string) {
       const l = toks.length === 2 ? parseIntStrict(toks[0], { min: 0, max: MAX_X }) : null;
       const r = toks.length === 2 ? parseIntStrict(toks[1], { min: 0, max: MAX_X }) : null;
       if (l === null || r === null) {
-        errors.push({ line: lineNo, message: `Line ${lineNo} must be "l r": two integers between 0 and ${MAX_X}.` });
+        errors.push({ line: lineNo, message: `Must be "l r": two integers between 0 and ${MAX_X}.` });
       } else if (l > r) {
         errors.push({ line: lineNo, message: `l = ${l} must not be greater than r = ${r}.` });
       } else {

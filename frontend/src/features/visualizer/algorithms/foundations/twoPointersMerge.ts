@@ -67,7 +67,7 @@ function parse(text: string, _options: Options) {
   let n: number | null = null;
   let m: number | null = null;
   if (head.length !== 2) {
-    errors.push({ line: 1, message: 'Line 1 must be "n m" (two integers).' });
+    errors.push({ line: 1, message: 'Must be "n m" (two integers).' });
   } else {
     n = parseIntStrict(head[0], LIMITS.len);
     m = parseIntStrict(head[1], LIMITS.len);
@@ -84,7 +84,7 @@ function parse(text: string, _options: Options) {
     } else if (row.values) {
       rows[k] = row.values;
       if (expected !== null && row.values.length !== expected) {
-        errors.push({ line: lineNo, message: `Line ${lineNo} must hold exactly ${name === 'A' ? 'n' : 'm'} = ${expected} integers; it has ${row.values.length}.` });
+        errors.push({ line: lineNo, message: `Must hold exactly ${name === 'A' ? 'n' : 'm'} = ${expected} integers; it has ${row.values.length}.` });
       } else if (!isSorted(row.values)) {
         errors.push({ line: lineNo, message: `Array ${name} must be sorted in non-decreasing order.` });
         unsorted[k] = true;

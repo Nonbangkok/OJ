@@ -77,6 +77,10 @@ that line, named as the code names them. Do not repeat what the canvas already d
 - Parse rules, as in the MVP: CRLF and trailing blanks accepted (`splitLines`), integers through
   `parseIntStrict`, errors name the 1-based input line (`0` = the whole input), errors sorted with `byLine`,
   and an invalid input never replaces the current trace.
+- Error messages never name their own line: the input dialog already shows each one as `Line N: <message>`, so write
+  `Must hold n and q: ...`, `Found 3 values but n = 5.` or `Expected 2 lines, found 1.`, never `Line 2 must ...`. An
+  error about the whole input (`line: 0`, shown without a prefix, e.g. an empty input) says what to enter instead:
+  `Enter n on the first line, an integer from 1 to 12.` A catalog test (`parseMessages.test.ts`) enforces this.
 
 ## Tests (each algorithm)
 

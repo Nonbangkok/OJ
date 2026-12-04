@@ -111,7 +111,7 @@ function parse(text: string, options: Options) {
   let q: number | null = null;
   const head = lines.length > 0 ? tokens(lines[0]) : [];
   if (head.length !== 2) {
-    errors.push({ line: 1, message: `Line 1 must hold n and q: the string length (1 to ${MAX_LEN}) and the number of queries (1 to ${MAX_QUERIES}).` });
+    errors.push({ line: 1, message: `Must hold n and q: the string length (1 to ${MAX_LEN}) and the number of queries (1 to ${MAX_QUERIES}).` });
   } else {
     n = parseIntStrict(head[0], { min: 1, max: MAX_LEN });
     q = parseIntStrict(head[1], { min: 1, max: MAX_QUERIES });
@@ -121,7 +121,7 @@ function parse(text: string, options: Options) {
   let s: string | null = null;
   if (n !== null && q !== null) {
     const toks = lines.length > 1 ? tokens(lines[1]) : [];
-    if (toks.length !== 1 || !/^[a-z]+$/.test(toks[0])) errors.push({ line: 2, message: 'Line 2 must hold the string s: one word of lowercase letters a to z.' });
+    if (toks.length !== 1 || !/^[a-z]+$/.test(toks[0])) errors.push({ line: 2, message: 'Must hold the string s: one word of lowercase letters a to z.' });
     else if (toks[0].length !== n) errors.push({ line: 2, message: `s has ${toks[0].length} letters but n = ${n}.` });
     else s = toks[0];
   }
@@ -136,7 +136,7 @@ function parse(text: string, options: Options) {
       const toks = tokens(lines[lineNo - 1]);
       const v = toks.length === 4 ? toks.map((t) => parseIntStrict(t, { min: 1, max: n as number })) : null;
       if (v === null || v.some((x) => x === null)) {
-        errors.push({ line: lineNo, message: `Line ${lineNo} must be "l1 r1 l2 r2": four integers between 1 and n = ${n}.` });
+        errors.push({ line: lineNo, message: `Must be "l1 r1 l2 r2": four integers between 1 and n = ${n}.` });
       } else if ((v[0] as number) > (v[1] as number) || (v[2] as number) > (v[3] as number)) {
         errors.push({ line: lineNo, message: 'Each range needs l <= r.' });
       } else {

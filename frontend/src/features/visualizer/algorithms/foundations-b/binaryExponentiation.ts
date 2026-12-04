@@ -163,7 +163,7 @@ function parse(text: string) {
   let b = 0;
   let m = 1;
   if (t.length !== 3) {
-    errors.push({ line: 1, message: 'Line 1 must hold three integers: a b m.' });
+    errors.push({ line: 1, message: 'Must hold three integers: a b m.' });
   } else {
     const bad = (name: string, why: string) => errors.push({ line: 1, message: `${name} ${why}` });
     if (/^\d+$/.test(t[0]) && BigInt(t[0]) <= MAX_A) a = BigInt(t[0]);

@@ -194,13 +194,13 @@ function parse(text: string, options: Options) {
   const max = options.order !== 'min';
   const lines = splitLines(text);
   if (lines.length === 0) {
-    return { ok: false as const, errors: [{ line: 1, message: `Line 1 is the array to heapify: 1 to ${LIMITS.n} integers.` }] };
+    return { ok: false as const, errors: [{ line: 1, message: `Expected the array to heapify: 1 to ${LIMITS.n} integers.` }] };
   }
   const errors: ParseError[] = [];
   const first = tokens(lines[0]);
   const init = first.map((t) => parseIntStrict(t, LIMITS.x));
   if (first.length < 1 || first.length > LIMITS.n || init.some((v) => v === null)) {
-    errors.push({ line: 1, message: `Line 1 must be 1 to ${LIMITS.n} integers from ${LIMITS.x.min} to ${LIMITS.x.max}, separated by spaces.` });
+    errors.push({ line: 1, message: `Must be 1 to ${LIMITS.n} integers from ${LIMITS.x.min} to ${LIMITS.x.max}, separated by spaces.` });
   }
   const ops: HeapOpsInput['ops'] = [];
   lines.slice(1).forEach((line, k) => {

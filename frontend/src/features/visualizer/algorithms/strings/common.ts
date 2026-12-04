@@ -5,7 +5,7 @@ import { parseIntStrict, tokens } from '../../parseUtil';
 export function parseCount(lines: string[], lineNo: number, noun: string, min: number, max: number, errors: ParseError[]): number | null {
   const toks = lineNo <= lines.length ? tokens(lines[lineNo - 1]) : [];
   if (toks.length !== 1) {
-    errors.push({ line: lineNo, message: `Line ${lineNo} must hold ${noun}: one integer between ${min} and ${max}.` });
+    errors.push({ line: lineNo, message: `Must hold ${noun}: one integer between ${min} and ${max}.` });
     return null;
   }
   const v = parseIntStrict(toks[0], { min, max });
@@ -20,7 +20,7 @@ export function parseCount(lines: string[], lineNo: number, noun: string, min: n
 export function parseValues(lines: string[], lineNo: number, count: number, lo: number, hi: number, errors: ParseError[]): number[] | null {
   const toks = lineNo <= lines.length ? tokens(lines[lineNo - 1]) : [];
   if (toks.length !== count) {
-    errors.push({ line: lineNo, message: `Line ${lineNo} must list exactly ${count} integers, found ${toks.length}.` });
+    errors.push({ line: lineNo, message: `Must list exactly ${count} integers, found ${toks.length}.` });
     return null;
   }
   const nums = toks.map((t) => parseIntStrict(t, { min: lo, max: hi }));
@@ -55,7 +55,7 @@ export function parseIntervalLines(
     const toks = tokens(lines[lineNo - 1]);
     const l = toks.length === 2 ? parseIntStrict(toks[0], { min: 0, max: maxX }) : null;
     const r = toks.length === 2 ? parseIntStrict(toks[1], { min: 0, max: maxX }) : null;
-    if (l === null || r === null) errors.push({ line: lineNo, message: `Line ${lineNo} must be "l r": two integers between 0 and ${maxX}.` });
+    if (l === null || r === null) errors.push({ line: lineNo, message: `Must be "l r": two integers between 0 and ${maxX}.` });
     else if (strict ? l >= r : l > r) errors.push({ line: lineNo, message: `l = ${l} must be ${strict ? 'less than' : 'at most'} r = ${r}.` });
     else out.push({ l, r });
   }

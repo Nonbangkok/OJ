@@ -45,7 +45,7 @@ function parse(text: string, _options: Options) {
   const head = lines.length > 0 ? tokens(lines[0]) : [];
   let n: number | null = null;
   if (head.length !== 1) {
-    errors.push({ line: 1, message: 'Line 1 must be n, the number of meetings (one integer).' });
+    errors.push({ line: 1, message: 'Must be n, the number of meetings (one integer).' });
   } else {
     n = parseIntStrict(head[0], LIMITS.n);
     if (n === null) errors.push({ line: 1, message: `n must be an integer between ${LIMITS.n.min} and ${LIMITS.n.max}.` });

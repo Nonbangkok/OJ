@@ -54,7 +54,7 @@ function parse(text: string) {
   let k: number | null = null;
   const toks = lines.length > 0 ? tokens(lines[0]) : [];
   if (toks.length !== 2) {
-    errors.push({ line: 1, message: `Line 1 must hold n and k: two integers, 1 <= k <= n <= ${MAX_N}.` });
+    errors.push({ line: 1, message: `Must hold n and k: two integers, 1 <= k <= n <= ${MAX_N}.` });
   } else {
     n = parseIntStrict(toks[0], { min: 1, max: MAX_N });
     if (n === null) errors.push({ line: 1, message: `n must be an integer between 1 and ${MAX_N}, got "${toks[0]}".` });

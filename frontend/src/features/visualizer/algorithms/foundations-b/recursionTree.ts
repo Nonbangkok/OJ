@@ -256,18 +256,18 @@ function parse(text: string, options: Options) {
 
   const head = lines.length > 0 ? tokens(lines[0]) : [];
   const parsed = head.length === 1 ? parseIntStrict(head[0], { min, max }) : null;
-  if (parsed === null) errors.push({ line: 1, message: `Line 1 must be one integer n between ${min} and ${max}.` });
+  if (parsed === null) errors.push({ line: 1, message: `Must be one integer n between ${min} and ${max}.` });
   else n = parsed;
 
   if (fn === 'subsets') {
     if (lines.length < 2 || tokens(lines[1]).length === 0) {
-      errors.push({ line: 2, message: `Line 2 must list the ${parsed === null ? 'n' : n} items of the array.` });
+      errors.push({ line: 2, message: `Must list the ${parsed === null ? 'n' : n} items of the array.` });
     } else {
       const toks = tokens(lines[1]);
       const nums = toks.map((t) => parseIntStrict(t, { min: -MAX_ABS, max: MAX_ABS }));
       const bad = nums.findIndex((v) => v === null);
       if (bad !== -1) errors.push({ line: 2, message: `"${toks[bad]}" is not an integer between -${MAX_ABS} and ${MAX_ABS}.` });
-      else if (parsed !== null && toks.length !== n) errors.push({ line: 2, message: `Line 2 has ${toks.length} items but n = ${n}.` });
+      else if (parsed !== null && toks.length !== n) errors.push({ line: 2, message: `Found ${toks.length} items but n = ${n}.` });
       else a = nums as number[];
     }
   }

@@ -66,7 +66,7 @@ const L = (() => {
 
 function parse(text: string) {
   const lines = splitLines(text);
-  if (lines.length === 0) return { ok: false as const, errors: [{ line: 0, message: 'Line 1 must be "target fuel n".' }] };
+  if (lines.length === 0) return { ok: false as const, errors: [{ line: 0, message: 'Enter "target fuel n" on the first line.' }] };
   const t0 = tokens(lines[0]);
   const target = t0.length === 3 ? parseIntStrict(t0[0], LIMITS.target) : null;
   const fuel = t0.length === 3 ? parseIntStrict(t0[1], LIMITS.fuel) : null;
@@ -74,7 +74,7 @@ function parse(text: string) {
   if (target === null || fuel === null || n === null) {
     return {
       ok: false as const,
-      errors: [{ line: 1, message: `Line 1 must be "target fuel n": target ${LIMITS.target.min} to ${LIMITS.target.max}, fuel ${LIMITS.fuel.min} to ${LIMITS.fuel.max}, n ${LIMITS.n.min} to ${LIMITS.n.max}.` }],
+      errors: [{ line: 1, message: `Must be "target fuel n": target ${LIMITS.target.min} to ${LIMITS.target.max}, fuel ${LIMITS.fuel.min} to ${LIMITS.fuel.max}, n ${LIMITS.n.min} to ${LIMITS.n.max}.` }],
     };
   }
   const errors: ParseError[] = [];

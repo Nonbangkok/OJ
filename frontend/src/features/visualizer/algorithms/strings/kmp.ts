@@ -78,7 +78,7 @@ function parse(text: string) {
   const word = (lineNo: number, noun: string, max: number): string | null => {
     const toks = lineNo <= lines.length ? tokens(lines[lineNo - 1]) : [];
     if (toks.length !== 1) {
-      errors.push({ line: lineNo, message: `Line ${lineNo} must hold the ${noun}: one word of 1 to ${max} lowercase letters.` });
+      errors.push({ line: lineNo, message: `Must hold the ${noun}: one word of 1 to ${max} lowercase letters.` });
       return null;
     }
     if (!/^[a-z]+$/.test(toks[0])) {

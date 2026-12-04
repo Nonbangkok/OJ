@@ -64,7 +64,7 @@ function parse(text: string) {
   const errors: ParseError[] = [];
   const toks = lines.length > 0 ? tokens(lines[0]) : [];
   let s: string | null = null;
-  if (toks.length !== 1) errors.push({ line: 1, message: `Line 1 must hold the string: one word of 1 to ${MAX_LEN} lowercase letters.` });
+  if (toks.length !== 1) errors.push({ line: 1, message: `Must hold the string: one word of 1 to ${MAX_LEN} lowercase letters.` });
   else if (!/^[a-z]+$/.test(toks[0])) errors.push({ line: 1, message: 'The string may only use the letters a to z (no spaces or capitals).' });
   else if (toks[0].length > MAX_LEN) errors.push({ line: 1, message: `The string has ${toks[0].length} letters; at most ${MAX_LEN} are allowed.` });
   else s = toks[0];

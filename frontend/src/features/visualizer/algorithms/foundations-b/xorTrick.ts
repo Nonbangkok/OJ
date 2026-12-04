@@ -87,16 +87,16 @@ function parse(text: string) {
   const errors: ParseError[] = [];
   const head = lines.length > 0 ? tokens(lines[0]) : [];
   const n = head.length === 1 ? parseIntStrict(head[0], { min: 1, max: MAX_N }) : null;
-  if (n === null) errors.push({ line: 1, message: `Line 1 must be one integer n between 1 and ${MAX_N}.` });
+  if (n === null) errors.push({ line: 1, message: `Must be one integer n between 1 and ${MAX_N}.` });
   let values: number[] = [];
   if (lines.length < 2) {
-    errors.push({ line: 2, message: 'Line 2 must list the n values.' });
+    errors.push({ line: 2, message: 'Must list the n values.' });
   } else {
     const toks = tokens(lines[1]);
     const nums = toks.map((t) => parseIntStrict(t, { min: 0, max: MAX_V }));
     const bad = nums.findIndex((v) => v === null);
     if (bad !== -1) errors.push({ line: 2, message: `"${toks[bad]}" is not an integer between 0 and ${MAX_V}.` });
-    else if (n !== null && toks.length !== n) errors.push({ line: 2, message: `Line 2 has ${toks.length} values but n = ${n}.` });
+    else if (n !== null && toks.length !== n) errors.push({ line: 2, message: `Found ${toks.length} values but n = ${n}.` });
     else values = nums as number[];
   }
   if (lines.length > 2) errors.push({ line: 3, message: 'Only two lines are expected: n, then the values.' });

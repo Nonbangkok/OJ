@@ -51,10 +51,10 @@ const letter = (i: number): string => String.fromCharCode(65 + i);
 function parse(text: string) {
   const lines = splitLines(text);
   const errors: ParseError[] = [];
-  if (lines.length === 0) return { ok: false as const, errors: [{ line: 0, message: `Line 1 must be the number of jobs, ${LIMITS.n.min} to ${LIMITS.n.max}.` }] };
+  if (lines.length === 0) return { ok: false as const, errors: [{ line: 0, message: `Enter the number of jobs on the first line, ${LIMITS.n.min} to ${LIMITS.n.max}.` }] };
   const t0 = tokens(lines[0]);
   const n = t0.length === 1 ? parseIntStrict(t0[0], LIMITS.n) : null;
-  if (n === null) return { ok: false as const, errors: [{ line: 1, message: `Line 1 must be the number of jobs, an integer from ${LIMITS.n.min} to ${LIMITS.n.max}.` }] };
+  if (n === null) return { ok: false as const, errors: [{ line: 1, message: `Must be the number of jobs, an integer from ${LIMITS.n.min} to ${LIMITS.n.max}.` }] };
   const jobs: [number, number][] = [];
   for (let i = 1; i < lines.length; i++) {
     if (i > n) {

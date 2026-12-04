@@ -400,7 +400,7 @@ function trace(input: ContainerInput): Step<ContainerView>[] {
 function parseNumbers(lines: string[], lineNo: number, n: number, min: number, max: number, errors: ParseError[]): number[] {
   const toks = lines.length >= lineNo ? tokens(lines[lineNo - 1]) : [];
   if (lines.length < lineNo) {
-    errors.push({ line: lineNo, message: `Line ${lineNo} must list the ${n} values.` });
+    errors.push({ line: lineNo, message: `Must list the ${n} values.` });
     return [];
   }
   const nums = toks.map((t) => parseIntStrict(t, { min, max }));
@@ -410,7 +410,7 @@ function parseNumbers(lines: string[], lineNo: number, n: number, min: number, m
     return [];
   }
   if (toks.length !== n) {
-    errors.push({ line: lineNo, message: `Line ${lineNo} has ${toks.length} values but ${n} are expected.` });
+    errors.push({ line: lineNo, message: `Found ${toks.length} values but ${n} are expected.` });
     return [];
   }
   return nums as number[];
@@ -427,7 +427,7 @@ function parse(text: string, options: Options) {
     const n = head.length === 2 ? parseIntStrict(head[0], { min: 1, max: LIMITS.ROOMS_N }) : null;
     const q = head.length === 2 ? parseIntStrict(head[1], { min: 1, max: LIMITS.ROOMS_Q }) : null;
     if (n === null || q === null) {
-      errors.push({ line: 1, message: `Line 1 must hold n and q: n from 1 to ${LIMITS.ROOMS_N} rooms, q from 1 to ${LIMITS.ROOMS_Q} events.` });
+      errors.push({ line: 1, message: `Must hold n and q: n from 1 to ${LIMITS.ROOMS_N} rooms, q from 1 to ${LIMITS.ROOMS_Q} events.` });
       return { ok: false as const, errors };
     }
     const queries: { t: number; x: number }[] = [];
@@ -436,7 +436,7 @@ function parse(text: string, options: Options) {
       const toks = lines.length >= lineNo ? tokens(lines[lineNo - 1]) : [];
       const t = toks.length === 2 ? parseIntStrict(toks[0], { min: 1, max: 2 }) : null;
       const x = toks.length === 2 ? parseIntStrict(toks[1], { min: 1, max: LIMITS.VALUE }) : null;
-      if (t === null || x === null) errors.push({ line: lineNo, message: `Line ${lineNo} must be an event "t x": t is 1 (ask for a room) or 2 (return one), x is 1 to ${LIMITS.VALUE}.` });
+      if (t === null || x === null) errors.push({ line: lineNo, message: `Must be an event "t x": t is 1 (ask for a room) or 2 (return one), x is 1 to ${LIMITS.VALUE}.` });
       else queries.push({ t, x });
     }
     if (lines.length > 1 + q) errors.push({ line: 2 + q, message: `Only ${q} event lines are expected after line 1.` });
@@ -448,7 +448,7 @@ function parse(text: string, options: Options) {
   const min = program === 'count' ? 1 : 2;
   const n = head.length === 1 ? parseIntStrict(head[0], { min, max }) : null;
   if (n === null) {
-    errors.push({ line: 1, message: `Line 1 must be one integer n between ${min} and ${max}.` });
+    errors.push({ line: 1, message: `Must be one integer n between ${min} and ${max}.` });
     return { ok: false as const, errors };
   }
   const values = program === 'count'
