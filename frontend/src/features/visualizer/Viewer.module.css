@@ -3,7 +3,7 @@
  * breakpoints are container queries on .page, not viewport media queries:
  *   phone (< 768px viewport)  canvas, narration, player, then folded Code and Variables;
  *   medium                    canvas (at most about half the viewport tall), narration and player
- *                             full width; Code and Variables below, side by side from 52rem;
+ *                             full width; Code (full width, so long lines rarely scroll) above Variables;
  *   wide (>= 68rem)           the stage (canvas, narration, player) left, Code over Variables right,
  *                             filling the viewport height that is left; the code column is as wide
  *                             as the code, up to 48rem (about 80 columns of 14px code).
@@ -142,13 +142,6 @@
   }
 }
 
-@container viz-viewer (min-width: 52rem) {
-  .side {
-    grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
-    align-items: start;
-  }
-}
-
 @container viz-viewer (min-width: 68rem) {
   .layout {
     /* The code column is as wide as the code (up to 48rem, about 80 columns); the stage takes the rest. */
@@ -191,9 +184,13 @@
     min-height: 0;
   }
 
-  .code > div {
-    max-height: none;
-    min-height: 0;
+  /* Only where ::details-content exists (Chromium 131+, Safari 18.4+, Firefox 143+): without it the slot is a
+     plain block, and an unbounded box would grow over Variables, so older engines keep the medium box. */
+  @supports selector(::details-content) {
+    .code > div {
+      max-height: none;
+      min-height: 0;
+    }
   }
 
   /* The code sizes the column; the variables (which change every step) must not, or it would jitter. */
