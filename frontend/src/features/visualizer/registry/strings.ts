@@ -1,5 +1,5 @@
 import type { VisualizerEntry } from '../types';
-import { MonotonicStackIllustration } from '../illustrations/strings';
+import { MonotonicQueueIllustration, MonotonicStackIllustration } from '../illustrations/strings';
 
 /**
  * Wave W5 intermediate-b (Intermediate): monotonic stack and queue (monotonic-stack-queue), sweep line (sweep-line), KMP, Z-function and rolling hash (string-algorithms).
@@ -24,5 +24,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(N)',
     Illustration: MonotonicStackIllustration,
     load: () => import('../algorithms/strings/monotonicStack'),
+  },
+  {
+    slug: 'monotonic-queue',
+    name: 'Monotonic queue (sliding window maximum)',
+    nameTh: 'โมโนโทนิกคิว (ค่ามากสุดในหน้าต่าง)',
+    tags: ['monotonic queue', 'deque', 'ดีคิว', 'sliding window maximum', 'sliding window', 'หน้าต่างเลื่อน', 'ค่ามากสุด', 'pop_back', 'pop_front'],
+    track: 'intermediate',
+    order: 811,
+    lessonSlug: 'monotonic-stack-queue',
+    summaryTh: 'หาค่ามากสุดของทุกหน้าต่างยาว K ด้วย deque ของดัชนีที่ค่าลดลงเรื่อย ๆ',
+    howItWorksTh:
+      'ถ้ามี j < i และ a[j] <= a[i] แล้ว a[j] ไม่มีวันเป็นค่ามากสุดของหน้าต่างไหนอีกเลย เพราะ i มาทีหลังและออกทีหลัง '
+      + 'เราเลยเก็บ deque ของดัชนีที่ค่า a[] ลดลงอย่างเคร่งครัดจากหน้าไปหลัง ตัวใหม่ i เข้าทางหลัง: pop_back ทุกตัวที่ค่า <= a[i] ก่อน แล้ว push_back(i) '
+      + 'ตัวหน้าสุดหมดอายุเมื่อดัชนีหลุดหน้าต่าง [i-k+1, i] ก็ pop_front ค่ามากสุดของหน้าต่างคือ a[dq.front()] เสมอ '
+      + 'ทุกดัชนีเข้า deque ครั้งเดียวและออกได้ครั้งเดียว (ไม่ทางหน้าก็ทางหลัง) รวมแล้ว O(N)',
+    complexity: 'O(N)',
+    Illustration: MonotonicQueueIllustration,
+    load: () => import('../algorithms/strings/monotonicQueue'),
   },
 ];
