@@ -1,4 +1,4 @@
-import { DynamicArrayIllustration } from '../illustrations/data-structures';
+import { DynamicArrayIllustration, ShiftingElementsIllustration } from '../illustrations/data-structures';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -25,5 +25,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'push_back amortized O(1)',
     Illustration: DynamicArrayIllustration,
     load: () => import('../algorithms/data-structures/dynamicArray'),
+  },
+  {
+    slug: 'shifting-elements',
+    name: 'Insert & erase by shifting',
+    nameTh: 'แทรกและลบด้วยการเลื่อนข้อมูล',
+    tags: ['vector', 'insert', 'erase', 'shift', 'shifting', 'two pointers', 'remove', 'in-place', 'เลื่อนข้อมูล', 'แทรก', 'ลบ', 'สองพอยน์เตอร์', 'CP::vector'],
+    track: 'data-structures',
+    order: 220,
+    lessonSlug: 'shifting-elements',
+    summaryTh: 'สมาชิกใน vector ต้องเรียงติดกัน จะแทรกหรือลบตรงกลางก็ต้องเลื่อนตัวที่เหลือไปเปิดช่องหรืออุดรู',
+    howItWorksTh:
+      'ใน CP::vector ของจริงต้องอยู่ที่ดัชนี 0 ถึง mSize - 1 ติดกัน ห้ามมีรู เลยต้องเลื่อนข้อมูลทุกครั้งที่ลบหรือแทรกตรงกลาง '
+      + 'ลบที่ pos: ให้ทุกตัวทางขวาขยับมาซ้ายหนึ่งช่อง โดยเดินลูปจากซ้ายไปขวา (mData[i] = mData[i + 1]) แล้วลด mSize ถ้าเดินกลับทิศจะเขียนทับตัวที่ยังไม่ได้ย้าย '
+      + 'แทรก x ที่ pos: copy x เก็บใน value ก่อน (เผื่อ x ชี้เข้าอาเรย์ตัวเอง) ensureCapacity(mSize + 1) ขอที่ก่อน แล้วเลื่อนทุกตัวตั้งแต่ pos ไปทางขวา โดยเดินจากขวาไปซ้าย เริ่มจากตัวท้ายสุด จากนั้นวาง value ลง mData[pos] แล้วเพิ่ม mSize '
+      + 'ทั้งสองอย่างใช้ O(mSize - pos) ถ้าต้องลบหลายตัวให้ใช้สองพอยน์เตอร์ r อ่านทุกตัว w ชี้ช่องถัดไปที่จะเขียน ตัวที่เก็บไว้ถูกเขียนลง w ตัวที่ทิ้งก็ข้ามไป ทุกตัวถูกอ่านครั้งเดียว รวมเป็น O(n) ไม่ว่าจะลบกี่ตัว',
+    complexity: 'O(n) per insert / erase',
+    Illustration: ShiftingElementsIllustration,
+    load: () => import('../algorithms/data-structures/shiftingElements'),
   },
 ];

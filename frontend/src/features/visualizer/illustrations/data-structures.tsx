@@ -57,3 +57,26 @@ export function DynamicArrayIllustration() {
     </svg>
   );
 }
+
+/** An insert opening a gap: each element moves one slot to the right, last one first. */
+export function ShiftingElementsIllustration() {
+  const size = 22;
+  const pitch = size + 4;
+  const x0 = 14;
+  const cx = (i: number) => x0 + i * pitch + size / 2;
+  const row: { v?: number; k: Kind }[] = [{ v: 10, k: 'used' }, { v: 20, k: 'used' }, { v: 30, k: 'read' }, { v: 30, k: 'write' }, { v: 40, k: 'spare' }, { k: 'spare' }, { k: 'spare' }];
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <Row x={x0} y={38} size={size} gap={4} cells={row} />
+      <g style={{ color: 'var(--viz-current)' }}>
+        <path d={`M${cx(2)} 30 q${pitch / 2} -16 ${pitch} 0`} fill="none" stroke="currentColor" strokeWidth={1.8} />
+        <path d={`M${cx(3) - 4} 25 l4 6 l3 -7 z`} fill="currentColor" />
+      </g>
+      <g fontSize="10" textAnchor="middle" style={{ fill: 'var(--viz-frontier)' }}>
+        <text x={cx(2)} y={78}>pos</text>
+        <text x={cx(3)} y={90}>i</text>
+      </g>
+      <text x={x0} y={16} fontSize="10" style={{ fill: 'var(--text-muted)' }}>mData[i] = mData[i - 1]</text>
+    </svg>
+  );
+}
