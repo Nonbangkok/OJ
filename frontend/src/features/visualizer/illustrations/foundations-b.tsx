@@ -68,3 +68,26 @@ export function BinaryExponentiationIllustration() {
     </svg>
   );
 }
+
+/** A mask (101) as a row of bits with the items it picks under it: the set bits are the items in the subset. Same tokens as BitsRenderer.module.css. */
+export function BitmaskIllustration() {
+  const bits = [1, 0, 1];
+  const items = ['C', 'B', 'A'];
+  const CELL = 30;
+  const x = (i: number) => 52 + i * (CELL + 10);
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <text x={44} y={36} textAnchor="end" fontSize="12" fontWeight="700" style={{ fill: 'var(--text-primary)' }}>mask</text>
+      <g fontSize="13" textAnchor="middle">
+        {bits.map((bit, i) => (
+          <g key={i} style={{ color: bit === 1 ? 'var(--viz-current)' : 'var(--viz-muted)' }}>
+            <rect x={x(i)} y={16} width={CELL} height={CELL} rx={5} fill={bit === 1 ? 'var(--viz-highlight-bg)' : 'none'} stroke="currentColor" strokeWidth={bit === 1 ? 2 : 1.5} />
+            <text x={x(i) + CELL / 2} y={36} fontWeight="700" fill="currentColor">{bit}</text>
+            <rect x={x(i) + 3} y={58} width={CELL - 6} height={24} rx={12} fill="none" stroke={bit === 1 ? 'var(--viz-visited)' : 'var(--viz-muted)'} strokeWidth={bit === 1 ? 2 : 1.5} strokeDasharray={bit === 1 ? undefined : '3 3'} />
+            <text x={x(i) + CELL / 2} y={75} fontWeight="700" style={{ fill: bit === 1 ? 'var(--viz-visited)' : 'var(--viz-muted)' }}>{items[i]}</text>
+          </g>
+        ))}
+      </g>
+    </svg>
+  );
+}

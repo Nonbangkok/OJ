@@ -1,4 +1,4 @@
-import { BinaryExponentiationIllustration, RecursionIllustration } from '../illustrations/foundations-b';
+import { BinaryExponentiationIllustration, BitmaskIllustration, RecursionIllustration } from '../illustrations/foundations-b';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -40,5 +40,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(log b)',
     Illustration: BinaryExponentiationIllustration,
     load: () => import('../algorithms/foundations-b/binaryExponentiation'),
+  },
+  {
+    slug: 'bitmask-subsets',
+    name: 'Bitmask subsets',
+    nameTh: 'ไล่เซตย่อยด้วยบิตมาสก์ (bitmask)',
+    tags: ['bitmask', 'bit mask', 'mask', 'subsets', 'subset enumeration', 'bit manipulation', 'popcount', 'ctz', 'บิตมาสก์', 'มาสก์', 'เซตย่อย', 'บิต', 'ไล่ทุกเซตย่อย'],
+    track: 'foundations',
+    order: 620,
+    lessonSlug: 'bitmasks',
+    summaryTh: 'ใช้จำนวนเต็มตัวเดียวแทนเซต แล้วไล่ mask 0 ถึง 2^n - 1 เพื่อไล่เซตย่อยทุกชุด',
+    howItWorksTh:
+      'ถ้ามีของ n ชิ้น ให้บิตที่ i ของ mask เป็น 1 แปลว่าเลือกชิ้นที่ i เซตย่อยทั้ง 2^n ชุดก็คือ mask 0, 1, 2, ..., 2^n - 1 พอดี ไล่ด้วยลูปเดียว '
+      + 'แบบตรง ๆ ในแต่ละ mask เราเช็กทุกบิตด้วย (mask >> i) & 1 แล้วบวก w[i] เฉพาะบิตที่เปิดอยู่ ใช้ O(2^n · n) '
+      + 'แบบต่อยอดใช้ว่า mask & (mask - 1) คือ mask ที่ตัดบิตต่ำสุดออก และคำนวณมันไว้แล้ว เลยได้ sumOf[mask] = sumOf[mask & (mask - 1)] + w[low] ใน O(1) รวมเป็น O(2^n) '
+      + 'ท่านี้ใช้ได้เมื่อ n ราว 20 หรือน้อยกว่า',
+    complexity: 'O(2^n · n) direct, O(2^n) incremental',
+    Illustration: BitmaskIllustration,
+    load: () => import('../algorithms/foundations-b/bitmaskSubsets'),
   },
 ];
