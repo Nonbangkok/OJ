@@ -1,6 +1,83 @@
 /**
  * Catalog-card illustrations for wave W1 foundations-a (registry/foundations.ts). Static SVG, decorative
- * (aria-hidden), drawn with currentColor and --viz-* tokens; no emoji, no gradients.
- * See ../ADDING_AN_ALGORITHM.md. Drop the empty export below once the file exports an illustration.
+ * (aria-hidden), drawn with currentColor and --viz-* tokens; no emoji, no gradients. The tokens match the
+ * renderers in ../renderers/foundations/: current = --viz-current, result = --viz-result, ruled out = dashed.
+ * See ../ADDING_AN_ALGORITHM.md.
  */
-export {};
+
+const CELL = 22;
+const GAP = 4;
+
+/** x of cell i when `count` cells are centred in the 200-wide card. */
+const cellX = (i: number, count: number) => (200 - (count * CELL + (count - 1) * GAP)) / 2 + i * (CELL + GAP);
+
+type CellKind = 'idle' | 'out' | 'window' | 'result';
+
+interface RowProps {
+  values: number[];
+  y: number;
+  kind: (i: number) => CellKind;
+}
+
+/** A row of value cells; the kinds differ by dash style and stroke weight as well as colour. */
+function Row({ values, y, kind }: RowProps) {
+  return (
+    <g fontSize="11" textAnchor="middle">
+      {values.map((v, i) => {
+        const k = kind(i);
+        const color = k === 'result' ? 'var(--viz-result)' : k === 'window' ? 'var(--viz-current)' : 'var(--viz-muted)';
+        return (
+          <g key={i} opacity={k === 'out' ? 0.45 : 1} style={{ color }}>
+            <rect
+              x={cellX(i, values.length)}
+              y={y}
+              width={CELL}
+              height={CELL}
+              rx={4}
+              fill={k === 'window' ? 'var(--viz-highlight-bg)' : 'none'}
+              stroke="currentColor"
+              strokeWidth={k === 'result' ? 3 : 1.5}
+              strokeDasharray={k === 'out' ? '3 2' : undefined}
+            />
+            <text x={cellX(i, values.length) + CELL / 2} y={y + 15} style={{ fill: 'var(--text-primary)' }}>{v}</text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** A small marker under cell i: a triangle and a label. */
+function Pointer({ i, count, y, label, color }: { i: number; count: number; y: number; label: string; color: string }) {
+  const cx = cellX(i, count) + CELL / 2;
+  return (
+    <g style={{ color }}>
+      <path d={`M${cx} ${y} l-4 6 h8 z`} fill="currentColor" />
+      <text x={cx} y={y + 17} textAnchor="middle" fontSize="10" fill="currentColor">{label}</text>
+    </g>
+  );
+}
+
+const Frame = ({ children }: { children: React.ReactNode }) => (
+  <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+    {children}
+  </svg>
+);
+
+/** Two pointers from both ends: the ruled-out cells are dashed and the pair that sums to X is thick. */
+export function TwoPointersIllustration() {
+  const values = [1, 3, 4, 6, 8, 11];
+  const l = 2;
+  const r = 3;
+  return (
+    <Frame>
+      <Row values={values} y={26} kind={(i) => (i === l || i === r ? 'result' : 'out')} />
+      <g fill="none" strokeWidth={1.5} style={{ color: 'var(--text-muted)' }} stroke="currentColor">
+        <path d={`M${cellX(0, 6) + CELL / 2} 18 h${cellX(l, 6) - cellX(0, 6) - 6} m-4 -3 l4 3 l-4 3`} />
+        <path d={`M${cellX(5, 6) + CELL / 2} 18 h-${cellX(5, 6) - cellX(r, 6) - 6} m4 -3 l-4 3 l4 3`} />
+      </g>
+      <Pointer i={l} count={6} y={56} label="l" color="var(--viz-visited)" />
+      <Pointer i={r} count={6} y={56} label="r" color="var(--viz-frontier)" />
+    </Frame>
+  );
+}
