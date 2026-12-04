@@ -22,9 +22,8 @@ const EXCEPTIONS: Record<string, string> = {
   'shifting-elements': 'methods copied from CP-Author header-problems; data-structures/verbatimSources.test.ts',
   'array-stack': 'methods copied from CP-Author header-problems; data-structures/verbatimSources.test.ts',
   'ring-buffer': 'methods copied from CP-Author header-problems; data-structures/verbatimSources.test.ts',
+  'binary-heap': 'lesson has only fixUp, so methods are copied from CP-Author header-problems lib; binaryHeap.test.ts checks each',
   'heap-operations': 'methods copied from CP-Author header-problems lib; data-structures/verbatimSources.test.ts',
-  // MVP (PR #62) modules that still show lines the lesson does not have; being made verbatim on this branch.
-  'binary-heap': 'PENDING: shows a cut-down heap that is not the lesson or library text',
 };
 
 function findLessonFiles(dir: string, out: Map<string, string>): Map<string, string> {

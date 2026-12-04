@@ -18,36 +18,71 @@ const LIMITS = {
   x: { min: -999, max: 999 },
 };
 
-// Copied from CP-Author/header-problems/lib/priority_queue.h (push, pop, fixUp, fixDown) and
-// CP-Author/lessons/data-structures/05-heap/binary-heap.md (fixUp with its comments), cut down to what a push/pop
-// run touches (a fixed 32-slot mData instead of the growing array). The Comp argument in main is the only line
-// the `order` option changes, so both variants have the same line count.
+// Copied verbatim from CP-Author/header-problems/lib/priority_queue.h (the same source the lesson's fixUp comes from):
+// the fields, expand, ensureCapacity, fixUp, fixDown, the default constructor, push and pop (the copy constructor,
+// destructor, operator=, empty / size / top are left out), each method under its own `// จาก lib/priority_queue.h`
+// line, shifted left one indent level because they sit directly in the class here. The lesson itself has only the
+// fixUp snippet (no complete program), so the library header is the source. Wrapper, not from the library: this top
+// comment, the `// จาก` comments, the `protected:` / `public:` labels placed around the copied members, and main.
+// The Comp argument in main is the only line the `order` option changes.
 const codeTemplate = String.raw`#include <bits/stdc++.h>
 using namespace std;
 
 namespace CP {
 template <typename T, typename Comp = std::less<T>>
-struct priority_queue {
-  T mData[32];           // ย่อจาก priority_queue.h: อาเรย์ขนาดคงที่ ไม่มี expand และไม่ throw
-  size_t mSize = 0;
+class priority_queue
+{
+protected:
+  T *mData;
+  size_t mCap;
+  size_t mSize;
   Comp mLess;
 
-  void fixUp(size_t idx) {
+  // จาก lib/priority_queue.h
+  void expand(size_t capacity)
+  {
+    T *arr = new T[capacity]();
+    for (size_t i = 0; i < mSize; i++)
+    {
+      arr[i] = mData[i];
+    }
+    delete[] mData;
+    mData = arr;
+    mCap = capacity;
+  }
+
+  // จาก lib/priority_queue.h
+  void ensureCapacity(size_t capacity)
+  {
+    if (capacity > mCap)
+    {
+      size_t s = (capacity > 2 * mCap) ? capacity : 2 * mCap;
+      expand(s);
+    }
+  }
+
+  // จาก lib/priority_queue.h
+  void fixUp(size_t idx)
+  {
     T tmp = mData[idx];
-    while (idx > 0) {
+    while (idx > 0)
+    {
       size_t p = (idx - 1) / 2;
       if (mLess(tmp, mData[p]))
-        break;               // พ่อสำคัญกว่าแล้ว หยุด
-      mData[idx] = mData[p]; // ดึงพ่อลงมา
+        break;
+      mData[idx] = mData[p];
       idx = p;
     }
     mData[idx] = tmp;
   }
 
-  void fixDown(size_t idx) {
+  // จาก lib/priority_queue.h
+  void fixDown(size_t idx)
+  {
     T tmp = mData[idx];
     size_t c;
-    while ((c = 2 * idx + 1) < mSize) {
+    while ((c = 2 * idx + 1) < mSize)
+    {
       if (c + 1 < mSize && mLess(mData[c], mData[c + 1]))
         c++;
       if (mLess(mData[c], tmp))
@@ -58,13 +93,25 @@ struct priority_queue {
     mData[idx] = tmp;
   }
 
-  void push(const T &element) {
+public:
+  // จาก lib/priority_queue.h (default constructor)
+  priority_queue(const Comp &c = Comp())
+      : mData(new T[1]()), mCap(1), mSize(0), mLess(c) {}
+
+  // จาก lib/priority_queue.h
+  void push(const T &element)
+  {
+    ensureCapacity(mSize + 1);
     mData[mSize] = element;
     mSize++;
     fixUp(mSize - 1);
   }
 
-  void pop() {
+  // จาก lib/priority_queue.h
+  void pop()
+  {
+    if (mSize == 0)
+      throw std::out_of_range("index out of range");
     mData[0] = mData[mSize - 1];
     mSize--;
     fixDown(0);
@@ -105,6 +152,9 @@ const L = (() => {
   const mainFn = lineOf('int main()');
   return {
     decl: lineOf('pq;', mainFn),
+    ctor: lineOf(': mData(new T[1]()), mCap(1), mSize(0), mLess(c) {}'),
+    ensure: lineOf('ensureCapacity(mSize + 1);', push),
+    popGuard: lineOf('if (mSize == 0)', pop),
     // fixUp
     upTmp: lineOf('T tmp = mData[idx];', fixUp),
     upWhile: lineOf('while (idx > 0)', fixUp),
@@ -199,6 +249,7 @@ function trace(input: HeapInput): Step<HeapView>[] {
 
   const data: (number | null)[] = Array<number | null>(peak).fill(null);
   let size = 0;
+  let cap = 1; // mCap: the constructor gives 1, ensureCapacity doubles it (or jumps to the size asked for)
   let gap: number | null = null;
   let tmp: number | null = null;
   const steps: Step<HeapView>[] = [];
@@ -216,6 +267,7 @@ function trace(input: HeapInput): Step<HeapView>[] {
       vars: {
         ...extra,
         mSize: size,
+        mCap: cap,
         // The gap (an empty slot) draws as a dash; idx and the parent p / child c point at their cells.
         mData: arrayVar(data.slice(0, size), {
           marks: Object.fromEntries((['idx', 'p', 'c'] as const).map((k) => [k, typeof extra[k] === 'number' ? extra[k] : null])),
@@ -226,19 +278,23 @@ function trace(input: HeapInput): Step<HeapView>[] {
     });
 
   emit(
-    [L.decl],
-    `เริ่มจากฮีปว่าง mSize = 0 ใช้ Comp = ${orderTh} ${max ? 'ตัวที่ใหญ่สุดสำคัญที่สุดและอยู่ที่ราก' : 'ตัวที่เล็กสุดสำคัญที่สุดและอยู่ที่ราก'} การเทียบทุกครั้งผ่าน mLess(a, b) ซึ่งจริงเมื่อ a สำคัญน้อยกว่า b`,
+    [L.decl, L.ctor],
+    `เริ่มจากฮีปว่าง mSize = 0 mCap = 1 (constructor จองอาเรย์ไว้ 1 ช่อง) ใช้ Comp = ${orderTh} ${max ? 'ตัวที่ใหญ่สุดสำคัญที่สุดและอยู่ที่ราก' : 'ตัวที่เล็กสุดสำคัญที่สุดและอยู่ที่ราก'} การเทียบทุกครั้งผ่าน mLess(a, b) ซึ่งจริงเมื่อ a สำคัญน้อยกว่า b`,
     'start',
   );
 
   for (const op of ops) {
     if (op.kind === 'push') {
       const opText = `push ${op.x}`;
+      const need = size + 1;
+      const grew = need > cap;
+      const oldCap = cap;
+      if (grew) cap = Math.max(need, 2 * cap);
       data[size] = op.x;
       size++;
       emit(
-        [L.mainPush, L.mainPushCall, L.pushStore, L.pushSize],
-        `${opText}: ใส่ ${op.x} ไว้ท้ายอาเรย์ที่ดัชนี ${size - 1} (mSize เป็น ${size}) ยังเป็นต้นไม้เต็มทุกชั้นอยู่ แต่ ${op.x} อาจสำคัญกว่าพ่อ จึงต้องลอยขึ้นด้วย fixUp`,
+        [L.mainPush, L.mainPushCall, L.ensure, L.pushStore, L.pushSize],
+        `${opText}: ensureCapacity(${need}) ${grew ? `เห็นว่า ${need} มากกว่า mCap = ${oldCap} จึง expand เป็น mCap = ${cap}` : `เห็นว่า ${need} ไม่เกิน mCap = ${cap} อาเรย์พอแล้ว`} แล้วใส่ ${op.x} ไว้ท้ายอาเรย์ที่ดัชนี ${size - 1} (mSize เป็น ${size}) ยังเป็นต้นไม้เต็มทุกชั้นอยู่ แต่ ${op.x} อาจสำคัญกว่าพ่อ จึงต้องลอยขึ้นด้วย fixUp`,
         opText,
         { x: op.x },
       );
@@ -312,7 +368,7 @@ function trace(input: HeapInput): Step<HeapView>[] {
       if (size === 0) {
         data[0] = null;
         emit(
-          [L.mainPopCall, L.popMove, L.popSize, L.popCall],
+          [L.mainPopCall, L.popGuard, L.popMove, L.popSize, L.popCall],
           `pop: ราก (${top}) ออกไป และมันเป็นตัวสุดท้ายด้วย mSize เหลือ 0 ฮีปว่าง ไม่มีปุ่มให้จมลง`,
           opText,
           { popped: top },
@@ -320,8 +376,8 @@ function trace(input: HeapInput): Step<HeapView>[] {
         continue;
       }
       emit(
-        [L.mainPopCall, L.popMove, L.popSize],
-        `pop: ราก (${top}) ออกไป ย้ายตัวท้ายสุด (${last}) มาวางที่ราก แล้วลด mSize เหลือ ${size} รากใหม่อาจไม่ใช่ตัวที่สำคัญที่สุด ต้องจมลงด้วย fixDown`,
+        [L.mainPopCall, L.popGuard, L.popMove, L.popSize],
+        `pop: mSize ไม่ใช่ 0 จึงไม่ throw ราก (${top}) ออกไป ย้ายตัวท้ายสุด (${last}) มาวางที่ราก แล้วลด mSize เหลือ ${size} รากใหม่อาจไม่ใช่ตัวที่สำคัญที่สุด ต้องจมลงด้วย fixDown`,
         opText,
         { popped: top },
       );
