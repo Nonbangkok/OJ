@@ -1,4 +1,4 @@
-import { FibMemoIllustration, MinCostStonesIllustration, LisIllustration, CoinChangeIllustration } from '../illustrations/dp-search';
+import { FibMemoIllustration, MinCostStonesIllustration, LisIllustration, CoinChangeIllustration, WorkdaysIllustration } from '../illustrations/dp-search';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -79,5 +79,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(m·X)',
     Illustration: CoinChangeIllustration,
     load: () => import('../algorithms/dp-search/coinChange'),
+  },
+  {
+    slug: 'no-three-workdays',
+    name: 'No three consecutive workdays',
+    nameTh: 'ห้ามทำงานสามวันติด',
+    tags: ['no three consecutive', 'workdays', 'state', 'dp state', 'extra dimension', 'rolling array', 'dp', 'dynamic programming', 'ห้ามทำงานสามวันติด', 'หลาย state', 'เพิ่มมิติ', 'เก็บแถวเดียว'],
+    track: 'intermediate',
+    order: 416,
+    lessonSlug: 'dp-basics',
+    summaryTh: 'dp ที่ต้องจำมากกว่าตำแหน่ง: dp[i][k] คือเงินมากสุดเมื่อทำงานติดกันมาแล้ว k วัน (k = 0, 1, 2)',
+    howItWorksTh:
+      'แค่ "เงินมากสุดของ i วันแรก" ไม่พอ เพราะไม่รู้ว่าพรุ่งนี้ทำงานได้ไหม จึงเพิ่มมิติ k = ทำงานติดกันมาแล้วกี่วัน (0, 1 หรือ 2) '
+      + 'วันนี้พัก (k = 0) มาจาก state ไหนของเมื่อวานก็ได้ จึงเอา max ของทั้งสาม ทำงานวันแรกของช่วง (k = 1) ต้องพักเมื่อวาน '
+      + 'ทำงานวันที่สองติดกัน (k = 2) ต้องเมื่อวานเป็น k = 1 state ที่เป็นไปไม่ได้ใช้ NEG (ในตารางเขียน -) '
+      + 'ผังนี้เติมทีละช่องของคอลัมน์ใหม่ nd จากช่องสีม่วงของคอลัมน์เก่า แล้วเขียนทับ dp = nd ตอนจบวัน ใช้แค่คอลัมน์เดียวจึงลดหน่วยความจำเหลือ O(1) ได้ คำตอบคือ max ของสามช่องสุดท้าย',
+    complexity: 'O(n)',
+    Illustration: WorkdaysIllustration,
+    load: () => import('../algorithms/dp-search/noThreeWorkdays'),
   },
 ];

@@ -118,3 +118,35 @@ export function CoinChangeIllustration() {
     </Svg>
   );
 }
+
+/** The 3-state table: rows k = 0, 1, 2 over the days; the newest column (blue) reads the one before it (violet). */
+export function WorkdaysIllustration() {
+  const cols = [
+    ['0', '-', '-'],
+    ['0', '5', '-'],
+    ['5', '5', '10'],
+    ['10', '10', '10'],
+    ['10', '11', '11'],
+  ];
+  const x = (c: number) => 38 + c * 31;
+  const y = (k: number) => 16 + k * 24;
+  return (
+    <Svg>
+      {['0', '1', '2'].map((label, k) => (
+        <text key={label} x={14} y={y(k) + 15} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-muted)' }}>{`k${label}`}</text>
+      ))}
+      {cols.map((col, c) =>
+        col.map((v, k) => {
+          const color = c === 4 ? 'var(--viz-current)' : c === 3 ? 'var(--viz-read)' : 'var(--viz-muted)';
+          return (
+            <g key={`${c}${k}`} style={{ color }}>
+              <rect x={x(c) - 13} y={y(k)} width={26} height={20} rx={4} fill="none" stroke="currentColor" strokeWidth={c >= 3 ? 3 : 1.5} strokeDasharray={v === '-' ? '3 2' : undefined} />
+              <text x={x(c)} y={y(k) + 14} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-primary)' }}>{v}</text>
+            </g>
+          );
+        }),
+      )}
+      <text x={196} y={y(1) + 14} textAnchor="end" fontSize="10" style={{ fill: 'var(--text-muted)' }}>nd</text>
+    </Svg>
+  );
+}
