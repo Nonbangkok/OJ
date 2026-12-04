@@ -1,15 +1,12 @@
-/* Cells shrink (down to 1.375rem) so the grid fits the canvas: its width, and its height when the canvas is a size container. */
+/* Cell size follows --viz-fit (set by the component to fill the canvas), text --viz-fit-text (never below 1). */
 .root {
   overflow: auto;
   padding: 1.25rem 0.5rem;
-  --viz-grid-cell: clamp(
-    1.375rem,
-    min(calc((100cqw - 1rem) / var(--viz-grid-cols, 1) - 2px), calc((100cqh - 2.5rem) / var(--viz-grid-rows, 1) - 2px)),
-    2.25rem
-  );
+  --viz-grid-cell: max(1.375rem, calc(2.25rem * var(--viz-fit, 1)));
 }
 
 .grid {
+  position: relative;
   display: grid;
   gap: 2px;
   width: max-content;
@@ -24,8 +21,8 @@
   justify-content: center;
   box-sizing: border-box;
   border: 2px solid var(--viz-muted);
-  border-radius: 4px;
-  font-size: 0.8125rem;
+  border-radius: calc(4px * var(--viz-fit-text, 1));
+  font-size: calc(0.8125rem * var(--viz-fit-text, 1));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
@@ -57,12 +54,15 @@
   box-shadow: inset 0 0 0 2px var(--viz-current);
 }
 
-/* An outer ring, so a probed cell differs from the current one by shape too. */
+/* An outer ring over the probed cell (placed by grid row and column), so it differs from the current one by shape too. */
 .probe {
-  border-color: var(--viz-read);
-  border-width: 3px;
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--viz-read);
+  border-radius: calc(6px * var(--viz-fit-text, 1));
   outline: 2px solid var(--viz-read);
   outline-offset: 1px;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {

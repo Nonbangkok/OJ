@@ -67,13 +67,23 @@ describe('DistMatrixRenderer', () => {
     expect(container.querySelectorAll('td')).toHaveLength(64);
   });
 
+  it('keys cells by position and carries their value, and the k headers by position', () => {
+    const { container } = render(<DistMatrixRenderer view={view()} />);
+    const cell = screen.getAllByTestId('dist-cell')[2];
+    expect(cell.getAttribute('data-motion-key')).toBe('cell-0-2');
+    expect(cell.getAttribute('data-motion-value')).toBe('∞');
+    expect(screen.getAllByTestId('dist-col-label')[1].getAttribute('data-motion-value')).toBe('k');
+    const keys = Array.from(container.querySelectorAll('[data-motion-key]')).map((el) => el.getAttribute('data-motion-key'));
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
   it('has CSS that matches CELL_REM / GAP_REM, and a 3-digit value (693) fits the cell', () => {
     const css = readFileSync(join(__dirname, '../../../../features/visualizer/renderers/graphs/DistMatrixRenderer.module.css'), 'utf8');
     const cell = /\.cell\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
     const table = /\.table\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
-    expect(parseFloat(/min-width:\s*([\d.]+)rem/.exec(cell)?.[1] ?? 'NaN')).toBe(CELL_REM);
+    expect(parseFloat(/min-width:\s*calc\(([\d.]+)rem/.exec(cell)?.[1] ?? 'NaN')).toBe(CELL_REM);
     expect(parseFloat(/border-spacing:\s*([\d.]+)rem/.exec(table)?.[1] ?? 'NaN')).toBe(GAP_REM);
-    const fontRem = parseFloat(/font-size:\s*([\d.]+)rem/.exec(cell)?.[1] ?? 'NaN');
+    const fontRem = parseFloat(/font-size:\s*calc\(([\d.]+)rem/.exec(cell)?.[1] ?? 'NaN');
     const border = 2 / 16; // 2px each side, in rem
     // three tabular digits are about 0.62em each; they must fit inside the cell's content box
     expect(3 * 0.62 * fontRem).toBeLessThanOrEqual(CELL_REM - 2 * border);

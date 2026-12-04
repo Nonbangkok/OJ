@@ -5,12 +5,8 @@
   overflow: auto;
 }
 
-/* Drawn near 1:1 from its own width; shrinks with the canvas down to an inline min-width, then scrolls sideways; height never shrinks it (the .root scrolls vertically). */
+/* FitSvg sizes the drawing to the canvas (RootedTreeRenderer's FIT bounds); a bigger tree scrolls in .root. */
 .svg {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  margin: 0 auto;
   font-variant-numeric: tabular-nums;
 }
 

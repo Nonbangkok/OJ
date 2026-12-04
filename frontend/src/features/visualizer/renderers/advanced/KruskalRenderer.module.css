@@ -1,30 +1,73 @@
+/*
+ * Sizes come from kruskalLayout (KruskalRenderer.tsx) as inline width / height on the three parts, so the graph
+ * and the forest fit their own boxes. "free" is the natural flow of a phone, whose canvas height follows the drawing.
+ */
 .root {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 0.25rem;
-  padding: 0.25rem 0 0.5rem;
+  padding: 0.25rem 0;
+  box-sizing: border-box;
 }
 
-/*
- * A size container of its own, so GraphRenderer's cqh cap fits this box rather than the whole canvas.
- * Free-flowing canvas (phone): a height of its own.
- */
+.side {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.free {
+  align-items: stretch;
+}
+
+.graphBox,
+.forestSlot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* A box too small for its drawing (the readable minimum) scrolls inside, never clips. */
+  overflow: auto;
+  box-sizing: border-box;
+}
+
 .graphBox {
-  container-type: size;
-  height: clamp(14rem, 62vw, 24rem);
-  /* The drawing (380 tall in a 400-wide box) must not shrink below about 0.8, or its 14px weights fall under 11px; the canvas scrolls instead. */
-  min-height: 21rem;
+  flex: none;
+  max-width: 100%;
+}
+
+.rest {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.free .rest {
+  width: 100%;
+}
+
+.forestSlot {
+  flex: none;
 }
 
 .list {
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
   justify-content: center;
   gap: 0.25rem;
   margin: 0;
   padding: 0 0.5rem;
   list-style: none;
-  max-height: 7rem;
   overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.free .list {
+  max-height: 7rem;
 }
 
 .chip {
@@ -73,60 +116,5 @@
 @media (prefers-reduced-motion: no-preference) {
   .chip {
     transition: border-color 0.2s ease, color 0.2s ease;
-  }
-}
-
-/*
- * Canvas with a definite height (a size container: medium and wide layouts): the three parts share it.
- * The graph takes what the forest (fixed height) and the edge list (capped, scrolls) leave, with no
- * minimum, so the stack can never be taller than the canvas.
- */
-@container (min-height: 12rem) {
-  .root {
-    height: 100cqh;
-    grid-template-rows: minmax(0, 1fr) auto auto;
-    padding: 0.125rem 0;
-    box-sizing: border-box;
-  }
-
-  .graphBox {
-    height: auto;
-  }
-
-  .list {
-    /* Three whole rows of chips (about 28px each). */
-    max-height: min(5.75rem, 22cqh);
-  }
-}
-
-/*
- * A wide, short canvas (the medium layout): the edge list becomes a scrolling column beside the graph
- * instead of a band under it, so the graph keeps most of the height and its labels stay legible.
- */
-@container (min-width: 36rem) and (min-height: 12rem) {
-  .root {
-    grid-template-columns: minmax(0, 1fr) 9.5rem;
-    grid-template-rows: minmax(0, 1fr) auto;
-    column-gap: 0.5rem;
-  }
-
-  .list {
-    grid-column: 2;
-    grid-row: 1;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    align-items: stretch;
-    max-height: none;
-    min-height: 0;
-    padding: 0.25rem 0.5rem 0.25rem 0;
-  }
-
-  .chip {
-    flex: none;
-  }
-
-  .forestSlot {
-    grid-column: 1 / -1;
   }
 }

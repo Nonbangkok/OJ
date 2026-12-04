@@ -1,3 +1,4 @@
+/* Sizes follow --viz-fit, which the component sets so the table fills the canvas. */
 .root {
   overflow: auto;
   padding: 1rem 0.5rem;
@@ -13,7 +14,7 @@
 .corner,
 .label,
 .rowLabel {
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--viz-fit-text, 1));
   font-weight: 600;
   color: var(--text-muted);
   padding: 0.125rem 0.25rem;
@@ -36,15 +37,15 @@
 }
 
 .cell {
-  min-width: 2.25rem;
-  height: 2rem;
+  min-width: calc(2.25rem * var(--viz-fit, 1));
+  height: calc(2rem * var(--viz-fit, 1));
   box-sizing: border-box;
   text-align: center;
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem * var(--viz-fit-text, 1));
   font-weight: 600;
   color: var(--text-primary);
   border: 2px solid var(--viz-muted);
-  border-radius: 4px;
+  border-radius: calc(4px * var(--viz-fit, 1));
   background: var(--background-primary);
 }
 

@@ -3,6 +3,7 @@ import { join } from 'path';
 import { render, screen } from '@testing-library/react';
 import RootedTreeRenderer, { nearestDelta, type RootedTreeView } from '../../../../features/visualizer/renderers/graphs/RootedTreeRenderer';
 import { BOTTOM, LEVEL, R, SLOT, TOP, layoutRootedTree } from '../../../../features/visualizer/renderers/graphs/rootedTreeLayout';
+import { CanvasSizeContext, type CanvasSize } from '../../../../features/visualizer/motion';
 import { mulberry32 } from '../../../../features/visualizer/rng';
 
 /** parent[v] for v = 1..n, index 0 unused. */
@@ -107,20 +108,45 @@ describe('RootedTreeRenderer on-screen scale', () => {
 
   it('never shrinks a deep chain with the canvas height: no max-height on the svg, the root scrolls instead', () => {
     expect(rule('.svg')).not.toMatch(/max-height/);
-    expect(rule('.svg')).not.toMatch(/(^|[^-])height:(?!\s*auto)/);
     expect(rule('.root')).toMatch(/overflow:\s*auto/);
   });
 
-  it('draws a 10-node chain at 1.25x with a >= 0.85x floor, so 13px labels stay >= 11px on screen', () => {
+  it('sizes the drawing to the canvas: text between 11px and 28px, growing with a roomy canvas, a deep chain scrolling at the floor', () => {
     const chain = fromParents(...Array.from({ length: 9 }, (_, i) => i + 1));
-    render(<RootedTreeRenderer view={view(chain)} />);
-    const svg = screen.getByRole('img');
     const g = layoutRootedTree(chain);
-    expect(Number(svg.getAttribute('height'))).toBeCloseTo(g.H * 1.25);
-    expect(Number(svg.getAttribute('width'))).toBeCloseTo(g.W * 1.25);
-    const minW = parseFloat((svg as unknown as HTMLElement).style.minWidth);
-    expect(minW / g.W).toBeGreaterThanOrEqual(0.85 - 0.01);
-    expect(13 * (minW / g.W)).toBeGreaterThanOrEqual(11);
+    const drawn = (canvas: CanvasSize) => {
+      const { container, unmount } = render(
+        <CanvasSizeContext value={canvas}>
+          <RootedTreeRenderer view={view(chain)} />
+        </CanvasSizeContext>,
+      );
+      const svg = container.querySelector('svg') as SVGSVGElement;
+      const scale = Number(svg.getAttribute('data-fit-scale'));
+      expect(Number(svg.getAttribute('width'))).toBe(Math.round(g.W * scale));
+      expect(Number(svg.getAttribute('height'))).toBe(Math.round(g.H * scale));
+      unmount();
+      return scale;
+    };
+    const roomy = drawn({ width: 1000, height: 1400, phone: false, scale: 2.25 });
+    expect(roomy).toBeGreaterThan(1.25);
+    expect(14 * roomy).toBeLessThanOrEqual(28);
+    // A canvas the chain cannot fit: the floor keeps 13px labels at 11px and the root scrolls.
+    const tight = drawn({ width: 556, height: 300, phone: false, scale: 1 });
+    expect(tight).toBeCloseTo(11 / 13, 2);
+    expect(13 * tight).toBeGreaterThanOrEqual(11 - 1e-9);
+  });
+
+  it('keys nodes, edges, labels and tags once each, tags by their text so they travel', () => {
+    const tree = fromParents(1, 1, 3);
+    const v = view(tree, {
+      nodes: view(tree).nodes.map((nd) => ({ ...nd, tag: nd.id === 2 ? 'u' : nd.id === 4 ? 'lca' : '' })),
+    });
+    const { container } = render(<RootedTreeRenderer view={v} />);
+    const keys = Array.from(container.querySelectorAll('[data-motion-key]')).map((el) => el.getAttribute('data-motion-key'));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toEqual(expect.arrayContaining(['node-1', 'edge-2', 'label-3', 'tag-u', 'tag-lca']));
+    expect(container.querySelector('[data-motion-key] [data-motion-key]')).toBeNull();
+    expect(container.querySelector('[data-motion-key="node-2"]')?.getAttribute('data-motion-value')).toBe('idle');
   });
 });
 
