@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, type FocusEvent } from 'react';
 import { Pause, Play, SkipBack, SkipForward, CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { VISUALIZER } from '../../../config/constants';
 import { SegmentedControl } from '../../../components/ui/SegmentedControl';
@@ -11,13 +12,32 @@ export function PlayerBar({ player, total }: { player: Player; total: number }) 
   const index = Math.min(player.index, lastIndex);
   const atStart = index === 0;
   const atEnd = index === lastIndex;
+  const playRef = useRef<HTMLButtonElement | null>(null);
+  const firstRef = useRef<HTMLButtonElement | null>(null);
+  const prevRef = useRef<HTMLButtonElement | null>(null);
+  const nextRef = useRef<HTMLButtonElement | null>(null);
+  const lastRef = useRef<HTMLButtonElement | null>(null);
+
+  // A focused button that just became disabled would drop keyboard focus to the page; hand it to Play.
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    const stranded = (atStart && (focused === firstRef.current || focused === prevRef.current))
+      || (atEnd && (focused === nextRef.current || focused === lastRef.current));
+    if (stranded) playRef.current?.focus();
+  }, [atStart, atEnd]);
+  // Some browsers blur a button as it is disabled, before the effect above sees it focused.
+  const onTransportBlur = (event: FocusEvent<HTMLButtonElement>) => {
+    if (event.currentTarget.disabled && event.relatedTarget === null) playRef.current?.focus();
+  };
+
   return (
     <div className={styles.player}>
       {/* data-viz-transport: Space on these controls toggles play (Viewer's shortcut handler). */}
       <div className={styles.transport} data-viz-transport="">
-        <button type="button" className={styles.iconBtn} aria-label="First" disabled={atStart} onClick={player.first}><SkipBack aria-hidden="true" /></button>
-        <button type="button" className={styles.iconBtn} aria-label="Previous" disabled={atStart} onClick={player.prev}><CaretLeft aria-hidden="true" /></button>
+        <button ref={firstRef} type="button" className={styles.iconBtn} aria-label="First" disabled={atStart} onClick={player.first} onBlur={onTransportBlur}><SkipBack aria-hidden="true" /></button>
+        <button ref={prevRef} type="button" className={styles.iconBtn} aria-label="Previous" disabled={atStart} onClick={player.prev} onBlur={onTransportBlur}><CaretLeft aria-hidden="true" /></button>
         <button
+          ref={playRef}
           type="button"
           className={`${styles.iconBtn} ${styles.playBtn}`}
           aria-label={player.playing ? 'Pause' : 'Play'}
@@ -25,8 +45,8 @@ export function PlayerBar({ player, total }: { player: Player; total: number }) 
         >
           {player.playing ? <Pause weight="fill" aria-hidden="true" /> : <Play weight="fill" aria-hidden="true" />}
         </button>
-        <button type="button" className={styles.iconBtn} aria-label="Next" disabled={atEnd} onClick={player.next}><CaretRight aria-hidden="true" /></button>
-        <button type="button" className={styles.iconBtn} aria-label="Last" disabled={atEnd} onClick={player.last}><SkipForward aria-hidden="true" /></button>
+        <button ref={nextRef} type="button" className={styles.iconBtn} aria-label="Next" disabled={atEnd} onClick={player.next} onBlur={onTransportBlur}><CaretRight aria-hidden="true" /></button>
+        <button ref={lastRef} type="button" className={styles.iconBtn} aria-label="Last" disabled={atEnd} onClick={player.last} onBlur={onTransportBlur}><SkipForward aria-hidden="true" /></button>
       </div>
       <input
         type="range"

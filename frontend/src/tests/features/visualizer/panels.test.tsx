@@ -145,6 +145,28 @@ describe('PlayerBar', () => {
     expect(state()).toEqual([true, true, true, true]);
   });
 
+  it.each([
+    ['Next', 8, 9],
+    ['Last', 8, 9],
+    ['Previous', 1, 0],
+    ['First', 1, 0],
+  ])('hands focus to Play when the focused %s button is disabled at the end it moves to', (name, from, to) => {
+    const { rerender } = render(<PlayerBar player={makePlayer({ index: from })} total={10} />);
+    screen.getByRole('button', { name }).focus();
+    rerender(<PlayerBar player={makePlayer({ index: to })} total={10} />);
+    expect(screen.getByRole('button', { name: 'Play' })).toHaveFocus();
+  });
+
+  it('leaves focus alone when the focused button stays enabled, or another control has it', () => {
+    const { rerender } = render(<PlayerBar player={makePlayer({ index: 3 })} total={10} />);
+    screen.getByRole('button', { name: 'Next' }).focus();
+    rerender(<PlayerBar player={makePlayer({ index: 4 })} total={10} />);
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+    screen.getByRole('slider', { name: 'Step' }).focus();
+    rerender(<PlayerBar player={makePlayer({ index: 9 })} total={10} />);
+    expect(screen.getByRole('slider', { name: 'Step' })).toHaveFocus();
+  });
+
   it('flips Play to Pause while playing, scrubs and sets speed', () => {
     const player = makePlayer({ playing: true });
     render(<PlayerBar player={player} total={10} />);

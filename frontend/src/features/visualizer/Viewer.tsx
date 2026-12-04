@@ -102,44 +102,50 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
   return (
     <>
       <div className={styles.layout}>
-        <div className={styles.canvas} aria-label="Visualization" role="region">
-          {step ? <Renderer view={step.view} /> : <InlineError message="This input could not be traced." />}
-        </div>
-        <details className={`${styles.panel} ${styles.code}`} open={panelsOpen}>
-          <summary id={codeTitleId} className={styles.panelTitle}>Code</summary>
-          <CodePanel code={code} lines={step?.line ?? []} labelledBy={codeTitleId} />
-        </details>
-        <details className={`${styles.panel} ${styles.vars}`} open={panelsOpen}>
-          <summary id={varsTitleId} className={styles.panelTitle}>Variables</summary>
-          <VariablesPanel vars={step?.vars ?? {}} labelledBy={varsTitleId} />
-        </details>
-        <div className={styles.narration}>
-          <Narration index={player.index} total={steps.length} text={step?.narration ?? ''} playing={player.playing} />
-        </div>
-        <div className={styles.controls}>
-          <PlayerBar player={player} total={steps.length} />
-          <div className={styles.inputActions}>
-            <ActionMenu
-              label="Examples"
-              trigger="text"
-              triggerContent="Examples"
-              items={module.examples.map((example, i) => ({
-                key: String(i),
-                label: example.name,
-                onClick: () => apply(example.input, withDefaults(module, example.options)),
-              }))}
-            />
-            <Button
-              variant="secondary"
-              size="compact"
-              onClick={() => {
-                player.pause();
-                setEditing(true);
-              }}
-            >
-              Edit input
-            </Button>
+        <div className={styles.stage}>
+          <div className={styles.canvas} aria-label="Visualization" role="region">
+            {step ? <Renderer view={step.view} /> : <InlineError message="This input could not be traced." />}
           </div>
+          <div className={styles.narration}>
+            <Narration index={player.index} total={steps.length} text={step?.narration ?? ''} playing={player.playing} />
+          </div>
+          <div className={styles.controls}>
+            <PlayerBar player={player} total={steps.length} />
+            <div className={styles.inputActions}>
+              <ActionMenu
+                label="Examples"
+                trigger="text"
+                triggerContent="Examples"
+                items={module.examples.map((example, i) => ({
+                  key: String(i),
+                  label: example.name,
+                  onClick: () => apply(example.input, withDefaults(module, example.options)),
+                }))}
+              />
+              <Button
+                variant="secondary"
+                size="compact"
+                onClick={() => {
+                  player.pause();
+                  setEditing(true);
+                }}
+              >
+                Edit input
+              </Button>
+            </div>
+          </div>
+        </div>
+        <div className={styles.side}>
+          <details className={`${styles.panel} ${styles.code}`} open={panelsOpen}>
+            <summary id={codeTitleId} className={styles.panelTitle}>Code</summary>
+            <CodePanel code={code} lines={step?.line ?? []} labelledBy={codeTitleId} />
+          </details>
+          <details className={`${styles.panel} ${styles.vars}`} open={panelsOpen}>
+            <summary id={varsTitleId} className={styles.panelTitle}>Variables</summary>
+            <div className={styles.varsBody}>
+              <VariablesPanel vars={step?.vars ?? {}} labelledBy={varsTitleId} />
+            </div>
+          </details>
         </div>
       </div>
       <InputDialog
@@ -181,7 +187,7 @@ export function Viewer({ entry }: { entry: VisualizerEntry }) {
   };
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-full-width="">
       <header className={styles.header}>
         <div className={styles.titleRow}>
           <Link to={VISUALIZER_PATH} className={styles.back}>

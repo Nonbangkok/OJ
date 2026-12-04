@@ -1,34 +1,48 @@
 .code {
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
-  font-size: 0.8125rem;
-  line-height: 1.55;
+  font-size: 0.875rem;
+  line-height: 1.6;
   background: var(--background-secondary);
   border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 8px 0;
   overflow: auto;
   max-height: 100%;
+  /* One column as wide as the longest line (or the box): every line, lit or not, spans it when scrolled. */
+  display: grid;
+  align-content: start;
 }
 
 .codeLine {
+  box-sizing: border-box;
   display: flex;
   gap: 12px;
-  padding: 0 12px 0 0;
-  border-left: 3px solid transparent;
+  padding: 0 8px 0 0;
+  border-left: 4px solid transparent;
 }
 
 .codeLineActive {
-  background: var(--tint-neutral-bg);
+  background: var(--viz-code-lit-bg);
   border-left-color: var(--viz-current);
+}
+
+/* Comments keep ≥ 4.5:1 on the tint (--code-comment alone drops under it in the light theme). */
+.codeLineActive :global(.hljs-comment) {
+  color: var(--code-meta);
 }
 
 .codeNo {
   flex: none;
-  width: 2.5em;
+  width: 2em;
   text-align: right;
   color: var(--text-faint);
   user-select: none;
+}
+
+.codeLineActive .codeNo {
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 .codeText {

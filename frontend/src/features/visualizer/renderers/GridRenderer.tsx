@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import styles from './GridRenderer.module.css';
 
 export type GridCellState = 'open' | 'wall' | 'frontier' | 'visited' | 'current';
@@ -16,7 +17,7 @@ export interface GridView {
 export default function GridRenderer({ view }: { view: GridView }) {
   const { rows, cols, walls, dist, state, probe } = view;
   return (
-    <div className={styles.root}>
+    <div className={styles.root} style={{ '--viz-grid-cols': cols, '--viz-grid-rows': rows } as CSSProperties}>
       <div
         className={styles.grid}
         role="img"

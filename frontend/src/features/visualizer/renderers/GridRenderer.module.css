@@ -1,7 +1,12 @@
+/* Cells shrink (down to 1.375rem) so a large grid fits the canvas: its width, and its height when the canvas is a size container. */
 .root {
   overflow: auto;
   padding: 1.25rem 0.5rem;
-  --viz-grid-cell: 2.25rem;
+  --viz-grid-cell: clamp(
+    1.375rem,
+    min(calc((100cqw - 1rem) / var(--viz-grid-cols, 1) - 2px), calc((100cqh - 2.5rem) / var(--viz-grid-rows, 1) - 2px)),
+    2.25rem
+  );
 }
 
 .grid {

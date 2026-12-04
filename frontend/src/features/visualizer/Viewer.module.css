@@ -1,4 +1,15 @@
+/*
+ * Layout by the width the viewer actually gets (the sidebar can be wide, a rail or hidden), so the
+ * breakpoints are container queries on .page, not viewport media queries:
+ *   phone (< 768px viewport)  canvas, narration, player, then folded Code and Variables;
+ *   medium                    canvas (at most about half the viewport tall), narration and player
+ *                             full width; Code and Variables below, side by side from 52rem;
+ *   wide (>= 68rem)           the stage (canvas, narration, player) left, Code over Variables right,
+ *                             filling the viewport height that is left; the code column is as wide
+ *                             as the code, up to 48rem (about 80 columns of 14px code).
+ */
 .page {
+  container: viz-viewer / inline-size;
   display: grid;
   gap: 16px;
 }
@@ -55,18 +66,19 @@
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 26rem);
-  grid-template-areas:
-    'canvas code'
-    'canvas vars'
-    'narration narration'
-    'controls controls';
-  grid-template-rows: auto 1fr auto auto;
   gap: 12px;
 }
 
+.stage,
+.side {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  align-content: start;
+}
+
 .canvas {
-  grid-area: canvas;
+  container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -87,17 +99,13 @@
   min-width: 0;
 }
 
-.code {
-  grid-area: code;
-}
-
-/* CodePanel's own box scrolls; cap it so the first screen stays on the visualization. */
+/* CodePanel's own box scrolls; below the wide layout it gets a box of its own height. */
 .code > div {
-  max-height: 22rem;
+  max-height: clamp(16rem, 60dvh, 36rem);
 }
 
-.vars {
-  grid-area: vars;
+.varsBody {
+  min-width: 0;
 }
 
 .panelTitle {
@@ -110,12 +118,7 @@
   cursor: pointer;
 }
 
-.narration {
-  grid-area: narration;
-}
-
 .controls {
-  grid-area: controls;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -129,11 +132,85 @@
   gap: 8px;
 }
 
+/* Medium: a canvas of fixed height (a size container, so graph, tree and grid drawings fit it), so
+   the narration and player stay near the first screen. */
+@media (min-width: 768px) {
+  .canvas {
+    container-type: size;
+    height: clamp(14rem, 50dvh, 36rem);
+  }
+}
+
+@container viz-viewer (min-width: 52rem) {
+  .side {
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
+    align-items: start;
+  }
+}
+
+@container viz-viewer (min-width: 68rem) {
+  .layout {
+    /* The code column is as wide as the code (up to 48rem, about 80 columns); the stage takes the rest. */
+    grid-template-columns: minmax(26rem, 1fr) fit-content(48rem);
+    /* The first screen holds the whole viewer: what is left under the header and the page padding. */
+    height: max(32rem, calc(100dvh - 7rem));
+  }
+
+  .stage {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    align-content: stretch;
+    min-height: 0;
+  }
+
+  .canvas {
+    /* Sized by the row, so renderers may fit their drawing to its height (cqh). */
+    container-type: size;
+    height: auto;
+    min-height: 12rem;
+  }
+
+  .side {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-content: stretch;
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  /* Code fills the column; its summary on top, the scrolling box below. */
+  .code {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .code::details-content {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .code > div {
+    max-height: none;
+    min-height: 0;
+  }
+
+  /* The code sizes the column; the variables (which change every step) must not, or it would jitter. */
+  .vars {
+    contain: inline-size;
+  }
+
+  /* Variables take what they need, up to about two fifths of the viewport, then scroll. */
+  .varsBody {
+    max-height: min(40dvh, 22rem);
+    overflow: auto;
+  }
+}
+
 .about {
   margin-top: 24px;
   padding-top: 16px;
   border-top: 1px solid var(--border-color);
-  max-width: 48rem;
 }
 
 .aboutTitle {
@@ -143,7 +220,9 @@
   color: var(--text-primary);
 }
 
+/* The prose keeps a reading width on the full-width page. */
 .aboutText {
+  max-width: 75ch;
   margin: 0 0 8px;
   line-height: 1.7;
   color: var(--text-secondary);
@@ -161,17 +240,6 @@
 }
 
 @media (max-width: 767px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'canvas'
-      'narration'
-      'controls'
-      'code'
-      'vars';
-    grid-template-rows: none;
-  }
-
   .canvas {
     min-height: 12rem;
   }
