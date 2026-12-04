@@ -1,0 +1,27 @@
+.root {
+  padding: 0.25rem 0.5rem;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  align-items: start;
+}
+
+.name {
+  margin: 0.75rem 0 0;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.readout {
+  min-height: 1.5rem;
+  text-align: center;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+}

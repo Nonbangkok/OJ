@@ -1,0 +1,88 @@
+.root {
+  padding: 0.75rem 0.5rem;
+}
+
+.caption {
+  margin: 0 0 0.25rem;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* Fills the canvas width; in the wide viewer the canvas is a size container, so the drawing also fits its height. */
+.svg {
+  display: block;
+  width: 100%;
+  max-height: min(80vh, calc(100cqh - 5rem));
+  margin: 0 auto;
+  /* 15 units in a 440-unit box is about 11.6px on the narrowest canvas (340px wide at a 390px viewport). */
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid {
+  stroke: var(--border-color);
+  stroke-width: 1;
+}
+
+.axis {
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+}
+
+.tick {
+  fill: var(--text-muted);
+}
+
+.label {
+  fill: var(--text-secondary);
+  font-weight: 600;
+}
+
+.pointer text {
+  fill: var(--viz-current);
+  font-weight: 700;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+}
+
+/* State is carried by outline weight and dashing as well as colour. */
+.bar {
+  fill: var(--viz-highlight-bg);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.bar[data-state='current'] {
+  stroke: var(--viz-current);
+  stroke-width: 3.5;
+}
+
+.bar[data-state='clash'] {
+  stroke: var(--viz-result);
+  stroke-width: 3;
+  stroke-dasharray: 5 3;
+}
+
+.overlap {
+  fill: none;
+  stroke: var(--viz-result);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+}
+
+.readout {
+  margin-top: 0.5rem;
+  min-height: 1.5rem;
+  text-align: center;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    transition: stroke 0.2s ease, stroke-width 0.2s ease;
+  }
+}
