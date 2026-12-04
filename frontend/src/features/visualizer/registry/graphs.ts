@@ -1,4 +1,4 @@
-import { BellmanFordIllustration, FloydWarshallIllustration, GraphBfsIllustration, GraphDfsIllustration, GraphDfsStackIllustration, TreeDfsIllustration } from '../illustrations/graphs';
+import { BellmanFordIllustration, FloydWarshallIllustration, GraphBfsIllustration, GraphDfsIllustration, GraphDfsStackIllustration, LcaIllustration, TreeDfsIllustration } from '../illustrations/graphs';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -7,6 +7,24 @@ import type { VisualizerEntry } from '../types';
  * How to add an entry: ../ADDING_AN_ALGORITHM.md.
  */
 export const entries: VisualizerEntry[] = [
+  {
+    slug: 'lca-binary-lifting',
+    name: 'LCA by binary lifting',
+    nameTh: 'LCA ด้วย binary lifting',
+    tags: ['lca', 'lowest common ancestor', 'binary lifting', 'บรรพบุรุษร่วม', 'tree', 'ต้นไม้', 'up table', 'ตารางกระโดด', 'ancestor', 'depth', 'ระยะทางบนต้นไม้'],
+    track: 'intermediate',
+    order: 720,
+    lessonSlug: 'lca',
+    summaryTh: 'หา lowest common ancestor ของสองจุดใน O(log N) ต่อคำถาม ด้วยตาราง up[k][v] ที่เก็บบรรพบุรุษชั้นที่ 2^k',
+    howItWorksTh:
+      'เก็บ up[k][v] = บรรพบุรุษชั้นที่ 2^k ของ v (ทะลุรากแล้วติดอยู่ที่ราก) แถว 0 คือ parent ส่วนแถวถัดไปได้จาก up[k][v] = up[k-1][ up[k-1][v] ] เพราะกระโดด 2^k ชั้นคือกระโดด 2^(k-1) ชั้นสองครั้ง '
+      + 'ตอบ LCA สองขั้น: (1) ทำให้ลึกเท่ากัน ให้ u เป็นตัวที่ลึกกว่า แล้วไล่บิตของ diff = depth_[u] - depth_[v] บิตไหนเป็น 1 ก็กระโดด u = up[k][u] ถ้าได้ u == v แปลว่า v เป็นบรรพบุรุษของ u ตอบ v เลย '
+      + '(2) ยกทั้งคู่ ไล่ k จากใหญ่ไปเล็ก ถ้า up[k][u] != up[k][v] (กระโดดแล้วยังไม่เจอกัน) ให้กระโดดทั้งคู่ ถ้าเท่ากันแปลว่ากระโดดไกลไป อย่ากระโดด จบลูปแล้ว u กับ v จะเป็นลูกของ LCA คนละกิ่งพอดี ตอบ up[0][u] '
+      + 'ระยะทางระหว่างสองจุดคือ depth_[u] + depth_[v] - 2 * depth_[lca] สร้างตารางใน O(N log N) แล้วตอบแต่ละคำถามใน O(log N)',
+    complexity: 'O(N log N + Q log N)',
+    Illustration: LcaIllustration,
+    load: () => import('../algorithms/graphs/lcaBinaryLifting'),
+  },
   {
     slug: 'tree-dfs',
     name: 'Rooting a tree (parent, depth, subtree size)',

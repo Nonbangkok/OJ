@@ -270,3 +270,43 @@ export function TreeDfsIllustration() {
     </Svg>
   );
 }
+
+/** LCA by binary lifting: u jumps up 2^k levels in one arc (purple); the lca is ringed in the result colour. */
+export function LcaIllustration() {
+  const p: Record<number, Pt> = {
+    1: { x: 100, y: 12 },
+    2: { x: 66, y: 34 },
+    3: { x: 134, y: 34 },
+    4: { x: 40, y: 58 },
+    5: { x: 92, y: 58 },
+    6: { x: 134, y: 58 },
+    7: { x: 92, y: 82 },
+  };
+  const edges: [number, number][] = [[1, 2], [1, 3], [2, 4], [2, 5], [3, 6], [5, 7]];
+  return (
+    <Svg>
+      {edges.map(([a, b]) => <Line key={`${a}-${b}`} a={p[a]} b={p[b]} />)}
+      <path
+        d={`M${p[7].x + 8} ${p[7].y - 6} C ${p[7].x + 34} ${p[7].y - 26} ${p[2].x + 26} ${p[2].y + 22} ${p[2].x + 9} ${p[2].y + 4}`}
+        fill="none"
+        stroke="var(--viz-read)"
+        strokeWidth={2.5}
+        strokeDasharray="5 3"
+      />
+      <text x={150} y={78} fontSize="11" fontWeight="700" style={{ fill: 'var(--viz-read)' }}>2^1</text>
+      <Node at={p[1]} label="1" tone="muted" />
+      <g style={{ color: 'var(--viz-result)' }}>
+        <circle cx={p[2].x} cy={p[2].y} r={R} fill="none" stroke="currentColor" strokeWidth={4} />
+        <text x={p[2].x} y={p[2].y + 4} textAnchor="middle" fontSize="11" fontWeight="700" style={{ fill: 'var(--text-primary)' }}>2</text>
+        <text x={p[2].x - R - 4} y={p[2].y + 4} textAnchor="end" fontSize="10" fontWeight="700" fill="currentColor">lca</text>
+      </g>
+      <Node at={p[3]} label="3" tone="muted" />
+      <Node at={p[4]} label="4" tone="current" />
+      <Node at={p[5]} label="5" tone="muted" />
+      <Node at={p[6]} label="6" tone="muted" />
+      <Node at={p[7]} label="7" tone="current" />
+      <text x={p[4].x - R - 2} y={p[4].y + 4} textAnchor="end" fontSize="10" fontWeight="700" style={{ fill: 'var(--viz-current)' }}>v</text>
+      <text x={p[7].x - R - 2} y={p[7].y + 4} textAnchor="end" fontSize="10" fontWeight="700" style={{ fill: 'var(--viz-current)' }}>u</text>
+    </Svg>
+  );
+}

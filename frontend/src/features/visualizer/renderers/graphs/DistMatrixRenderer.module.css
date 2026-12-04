@@ -65,7 +65,7 @@
 .cell_read {
   background: var(--viz-highlight-bg);
   border-color: var(--viz-read);
-  color: var(--viz-read);
+  color: var(--text-primary);
   border-width: 3px;
 }
 
