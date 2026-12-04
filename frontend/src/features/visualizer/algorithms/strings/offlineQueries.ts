@@ -128,6 +128,7 @@ function trace({ intervals, points }: OfflineQueriesInput): Step<SweepView>[] {
     states: [...states],
     counters: [{ label: 'cur', value: cur }],
     queries: points.slice(0, shownQ).map((x, id) => ({ x, id, answer: answer[id] })),
+    queryXs: points,
   });
   const vars = () => ({
     ...(started ? { cur, answer: arrayVar(answer.map((v) => v ?? 0)) } : {}),

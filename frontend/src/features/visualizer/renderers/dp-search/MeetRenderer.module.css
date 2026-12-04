@@ -1,5 +1,5 @@
 .root {
-  padding: 0.75rem 0.5rem 1rem;
+  padding: calc(0.75rem * var(--viz-fit, 1)) calc(0.5rem * var(--viz-fit, 1)) calc(1rem * var(--viz-fit, 1));
   overflow: auto;
   font-variant-numeric: tabular-nums;
 }
@@ -7,47 +7,47 @@
 .facts {
   display: flex;
   justify-content: center;
-  gap: 1.25rem;
-  margin: 0 0 0.5rem;
+  gap: calc(1.25rem * var(--viz-fit, 1));
+  margin: 0 0 calc(0.5rem * var(--viz-fit, 1));
 }
 
 .facts div {
   display: flex;
   align-items: baseline;
-  gap: 0.375rem;
+  gap: calc(0.375rem * var(--viz-fit, 1));
 }
 
 .facts dt {
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--viz-fit-text, 1));
   font-weight: 600;
   color: var(--text-muted);
 }
 
 .facts dd {
   margin: 0;
-  font-size: 1rem;
+  font-size: calc(1rem * var(--viz-fit-text, 1));
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .note {
-  margin: 0 0 0.75rem;
+  margin: 0 0 calc(0.75rem * var(--viz-fit, 1));
   text-align: center;
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem * var(--viz-fit-text, 1));
   font-weight: 600;
   color: var(--text-muted);
 }
 
 .half {
-  margin: 0 0 1rem;
+  margin: 0 0 calc(1rem * var(--viz-fit, 1));
 }
 
 .title {
   display: flex;
   align-items: baseline;
-  gap: 0.5rem;
-  margin: 0 0 0.25rem;
-  font-size: 0.875rem;
+  gap: calc(0.5rem * var(--viz-fit, 1));
+  margin: 0 0 calc(0.25rem * var(--viz-fit, 1));
+  font-size: calc(0.875rem * var(--viz-fit-text, 1));
 }
 
 .name {
@@ -61,32 +61,32 @@
 }
 
 .sumsLabel {
-  margin: 0 0 0.375rem;
-  font-size: 0.75rem;
+  margin: 0 0 calc(0.375rem * var(--viz-fit, 1));
+  font-size: calc(0.75rem * var(--viz-fit-text, 1));
   font-weight: 600;
   color: var(--text-muted);
 }
 
 .empty {
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--viz-fit-text, 1));
   color: var(--text-muted);
 }
 
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: calc(0.25rem * var(--viz-fit, 1));
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .chip {
-  min-width: 2.25rem;
-  padding: 0.125rem 0.375rem;
+  min-width: calc(2.25rem * var(--viz-fit, 1));
+  padding: calc(0.125rem * var(--viz-fit, 1)) calc(0.375rem * var(--viz-fit, 1));
   box-sizing: border-box;
   text-align: center;
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem * var(--viz-fit-text, 1));
   font-weight: 600;
   color: var(--text-primary);
   background: var(--background-primary);
@@ -105,7 +105,7 @@
   border-color: var(--viz-current);
   color: var(--viz-current);
   border-width: 4px;
-  padding: 0 0.25rem;
+  padding: 0 calc(0.25rem * var(--viz-fit, 1));
 }
 
 /* An s above cap is skipped: faded and struck through, not only a lighter colour. */
@@ -138,7 +138,7 @@
   border-color: var(--viz-result);
   color: var(--viz-result);
   border-width: 4px;
-  padding: 0 0.25rem;
+  padding: 0 calc(0.25rem * var(--viz-fit, 1));
   text-decoration: underline;
 }
 

@@ -110,6 +110,7 @@ function trace({ intervals }: MeetingRoomsInput): Step<SweepView>[] {
     counters: [{ label: 'opened', value: opened }],
     labels: room.map((r) => (r === 0 ? null : r)),
     sets: started ? [{ name: 'freeRooms', items: [...free] }] : [],
+    setSlots: 1,
   });
   const vars = () => ({
     ...(started ? { opened, room: arrayVar(room) } : {}),

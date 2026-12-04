@@ -1,4 +1,5 @@
 import type React from 'react';
+import { fillVars, useFill } from '../dp-search/fill';
 import styles from './StringRenderer.module.css';
 
 export type CharState = 'plain' | 'sep' | 'match' | 'mismatch' | 'current' | 'box' | 'rangeA' | 'rangeB' | 'rangeAB';
@@ -17,14 +18,31 @@ export interface StringView {
   table: { head: string[]; rows: string[][]; current: number | null; marked: number[] } | null;
 }
 
+/** Size at scale 1 (CSS px), matching StringRenderer.module.css: a 3.5rem name column, 2rem cells 2px apart, rows 4px apart. */
+const NAME_PX = 56;
+const COL_PX = 34;
+const ROW_PX = 36;
+const PAD_PX = 32;
+const TABLE_ROW_PX = 22;
+
 /** Character cells with indices, pointers, an aligned second string, filling arrays and an optional table. */
 export default function StringRenderer({ view }: { view: StringView }) {
   const { chars, charStates, pointers, overlay, rows, table } = view;
   const ghost = pointers.some((p) => p.index >= chars.length);
   const cols = chars.length + (ghost ? 1 : 0);
-  const grid = { gridTemplateColumns: `3.5rem repeat(${cols}, var(--cell))`, '--cols': cols } as React.CSSProperties;
+  // The scale holds for the whole trace: room for a pointer one past the end is always counted.
+  const lines = 2 + (pointers.length > 0 ? 1 : 0) + (overlay ? 1 : 0) + rows.length;
+  const natural = {
+    width: (chars.length + 1) * COL_PX,
+    height: PAD_PX + lines * ROW_PX + (table ? 12 + (table.rows.length + 1) * TABLE_ROW_PX : 0),
+  };
+  const options = { smallestPx: 12, largestPx: 16, minFit: 0.45 };
+  // The name column (s, pi, s[0..0]) grows with the text, never narrower than 3.5rem: it is counted as room that does not scale.
+  const first = useFill(natural, { ...options, insetX: NAME_PX + PAD_PX / 2 });
+  const scales = useFill(natural, { ...options, insetX: NAME_PX * Math.max(1, first.text) + PAD_PX / 2 });
+  const grid = { gridTemplateColumns: `calc(3.5rem * max(1, var(--viz-fit-text, 1))) repeat(${cols}, var(--cell))`, '--cols': cols } as React.CSSProperties;
   return (
-    <div className={styles.root} role="img" aria-label={`String of ${chars.length} characters`}>
+    <div className={styles.root} role="img" aria-label={`String of ${chars.length} characters`} style={fillVars(scales) as React.CSSProperties}>
       <div className={styles.grid} style={grid}>
         {pointers.length > 0 && (
           <>
@@ -32,7 +50,7 @@ export default function StringRenderer({ view }: { view: StringView }) {
             {Array.from({ length: cols }, (_, c) => (
               <span key={c} className={styles.pointers}>
                 {pointers.filter((p) => p.index === c).map((p) => (
-                  <b key={p.name} data-testid={`pointer-${p.name}`}>{p.name}</b>
+                  <b key={p.name} data-testid={`pointer-${p.name}`} data-motion-key={`ptr-${p.name}`}>{p.name}</b>
                 ))}
               </span>
             ))}
@@ -40,7 +58,16 @@ export default function StringRenderer({ view }: { view: StringView }) {
         )}
         <span className={styles.name}>s</span>
         {chars.map((ch, c) => (
-          <span key={c} className={styles.cell} data-testid="string-cell" data-state={charStates[c] ?? 'plain'}>{ch}</span>
+          <span
+            key={c}
+            className={styles.cell}
+            data-testid="string-cell"
+            data-state={charStates[c] ?? 'plain'}
+            data-motion-key={`char-${c}`}
+            data-motion-value={charStates[c] ?? 'plain'}
+          >
+            {ch}
+          </span>
         ))}
         {ghost && <span className={styles.ghost} />}
         <span className={styles.name} />
@@ -56,6 +83,8 @@ export default function StringRenderer({ view }: { view: StringView }) {
                 className={styles.cell}
                 data-testid="overlay-cell"
                 data-state={overlay.states[c] ?? 'plain'}
+                data-motion-key={`overlay-${c}`}
+                data-motion-value={overlay.states[c] ?? 'plain'}
                 style={{ gridColumn: overlay.offset + c + 2 }}
               >
                 {ch}
@@ -92,7 +121,10 @@ function RowCells({ row, cols }: { row: StringView['rows'][number]; cols: number
       {Array.from({ length: cols }, (_, c) => {
         const v = c < row.cells.length ? row.cells[c] : null;
         return (
-          <span key={c} className={styles.value} data-testid={`${row.name}-cell`} data-state={row.current === c ? 'current' : v === null ? 'empty' : 'set'}>
+          <span key={c} className={styles.value} data-testid={`${row.name}-cell`} data-state={row.current === c ? 'current' : v === null ? 'empty' : 'set'}
+            data-motion-key={`${row.name}-${c}`}
+            data-motion-value={v === null ? '' : String(v)}
+          >
             {v === null ? '' : v}
           </span>
         );

@@ -1,3 +1,4 @@
+import { FitSvg, textScaleBounds } from '../../motion';
 import styles from './CallTreeRenderer.module.css';
 
 /** hidden = not called yet (its place is kept so the drawing does not jump); open = waiting for its children. */
@@ -37,8 +38,9 @@ export const CELL_H = 28;
 const TOP = 6;
 const STRIP_GAP = 34;
 const FONT = 13;
-/** Never shrink below this; a narrower canvas scrolls sideways so text stays about 11px or more. */
-const MIN_SCALE = 0.9;
+/** The root's padding and the note line above the svg: canvas px that do not scale. */
+const INSET_X = 16;
+const INSET_Y = 24 + 22;
 
 export interface Layout {
   W: number;
@@ -102,12 +104,11 @@ export default function CallTreeRenderer({ view }: { view: CallTreeView }) {
           {note}
         </p>
       )}
-      <svg
+      <FitSvg
+        viewWidth={L.W}
+        viewHeight={L.H}
+        fit={{ ...textScaleBounds(FONT, FONT), insetX: INSET_X, insetY: note !== null ? INSET_Y : INSET_Y - 22 }}
         className={styles.svg}
-        viewBox={`0 0 ${L.W} ${L.H}`}
-        width={L.W * 1.15}
-        height={L.H * 1.15}
-        style={{ minWidth: `${Math.round(L.W * MIN_SCALE)}px`, minHeight: `${Math.round(L.H * MIN_SCALE)}px` }}
         role="img"
         aria-label={`Call tree with ${shown} ${shown === 1 ? 'call' : 'calls'}`}
         fontSize={FONT}
@@ -116,6 +117,7 @@ export default function CallTreeRenderer({ view }: { view: CallTreeView }) {
           n.parent !== null && n.state !== 'hidden' ? (
             <line
               key={`e${n.id}`}
+              data-motion-key={`edge-${n.id}`}
               className={`${styles.edge} ${n.state === 'hit' ? styles.edgeHit : ''}`}
               x1={L.x[n.parent]}
               y1={L.y[n.parent] + NODE_H}
@@ -126,7 +128,7 @@ export default function CallTreeRenderer({ view }: { view: CallTreeView }) {
         )}
         {nodes.map((n) =>
           n.state === 'hidden' ? null : (
-            <g key={`n${n.id}`} className={`${styles.node} ${styles[`node_${n.state}`]}`} data-testid="call-node" data-state={n.state} data-id={n.id}>
+            <g key={`n${n.id}`} className={`${styles.node} ${styles[`node_${n.state}`]}`} data-testid="call-node" data-state={n.state} data-id={n.id} data-motion-key={`call-${n.id}`} data-motion-value={`${n.state}:${n.value ?? ''}`}>
               <rect x={L.x[n.id] - NODE_W / 2} y={L.y[n.id]} width={NODE_W} height={NODE_H} rx={8} />
               <text className={styles.label} x={L.x[n.id]} y={L.y[n.id] + 16} textAnchor="middle">
                 {n.label}
@@ -143,7 +145,7 @@ export default function CallTreeRenderer({ view }: { view: CallTreeView }) {
               {strip.label}
             </text>
             {strip.cells.map((cell, i) => (
-              <g key={i} className={`${styles.cell} ${styles[`cell_${cell.state}`]}`} data-testid="strip-cell" data-state={cell.state}>
+              <g key={i} className={`${styles.cell} ${styles[`cell_${cell.state}`]}`} data-testid="strip-cell" data-state={cell.state} data-motion-key={`strip-${i}`} data-motion-value={`${cell.text}:${cell.state}`}>
                 <rect x={L.stripX + i * CELL_W + 1} y={L.stripTop} width={CELL_W - 2} height={CELL_H} rx={4} />
                 <text className={styles.cellText} x={L.stripX + i * CELL_W + CELL_W / 2} y={L.stripTop + CELL_H / 2} textAnchor="middle" dominantBaseline="central">
                   {cell.text}
@@ -161,6 +163,7 @@ export default function CallTreeRenderer({ view }: { view: CallTreeView }) {
             {strip.dividerBefore !== null && (
               <line
                 className={styles.divider}
+                data-motion-key="divider"
                 data-testid="strip-divider"
                 x1={L.stripX + strip.dividerBefore * CELL_W}
                 y1={L.stripTop - 6}
@@ -170,7 +173,7 @@ export default function CallTreeRenderer({ view }: { view: CallTreeView }) {
             )}
           </g>
         )}
-      </svg>
+      </FitSvg>
     </div>
   );
 }

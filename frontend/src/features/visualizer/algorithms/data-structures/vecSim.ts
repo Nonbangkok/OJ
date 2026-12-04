@@ -1,5 +1,5 @@
-import type { BufferCell, BufferMark, BufferPanel, CellState } from '../../renderers/data-structures/BufferRenderer';
-import type { VarValue } from '../../types';
+import { bufferLayoutSize, type BufferCell, type BufferMark, type BufferPanel, type BufferView, type CellState } from '../../renderers/data-structures/BufferRenderer';
+import type { Step, VarValue } from '../../types';
 import { arrayVar } from '../../varShapes';
 
 /** The array under a CP:: container: what `new T[cap]()` holds, with `null` for a slot never written (it reads as 0). */
@@ -7,6 +7,25 @@ export interface Vec {
   data: (number | null)[];
   size: number;
   cap: number;
+}
+
+/** View only: records on every step the largest drawing the trace needs, so the drawing's scale holds when the capacity grows. */
+export function withTraceSize(steps: Step<BufferView>[]): Step<BufferView>[] {
+  let width = 0;
+  let height = 0;
+  let sideWidth = 0;
+  let sideHeight = 0;
+  for (const step of steps) {
+    const size = bufferLayoutSize(step.view);
+    width = Math.max(width, size.width);
+    height = Math.max(height, size.height);
+    const next = bufferLayoutSize(step.view, true);
+    sideWidth = Math.max(sideWidth, next.width);
+    sideHeight = Math.max(sideHeight, next.height);
+  }
+  const side = steps.some((step) => step.view.layout === 'grid' && step.view.panels.length > 1) ? { width: sideWidth, height: sideHeight } : undefined;
+  for (const step of steps) step.view.size = { width, height, side };
+  return steps;
 }
 
 export const newVec = (): Vec => ({ data: [null], size: 0, cap: 1 });

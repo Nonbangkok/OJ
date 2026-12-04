@@ -1,3 +1,6 @@
+import type { CSSProperties } from 'react';
+import { FitSvg } from '../../motion';
+import { fillVars, useWrapFill } from '../dp-search/fill';
 import styles from './SweepRenderer.module.css';
 
 export interface SweepEvent {
@@ -33,6 +36,10 @@ export interface SweepView {
   sets?: { name: string; items: number[] }[];
   /** Query points on the axis; `answer` is null until the sweep reaches them. */
   queries?: { x: number; id: number; answer: number | null }[];
+  /** View only: where every query will stand (queries appear one by one), so the drawing's size and label rows hold for the whole trace. `id` indexes it. */
+  queryXs?: number[];
+  /** View only: how many sets the sweep will show (they appear once it starts), so room is kept for them. */
+  setSlots?: number;
 }
 
 const W = 360;
@@ -58,23 +65,74 @@ export function queryRows(centres: number[]): number[] {
   return rows;
 }
 
+/** Size at scale 1 (CSS px) of what is under the svg: counters, sets, and the wrapping event chips. */
+const COUNTERS_PX = 8 + 22;
+const SET_PX = 8 + 26;
+const EVENT_ROW_PX = 24 + 4;
+const EVENTS_MARGIN_PX = 8;
+const PAD_Y_PX = 24;
+const PAD_X_PX = 16;
+const EVENT_CHAR_PX = 8;
+const EVENT_PAD_PX = 18;
+
+/** The drawing's height at `fit` in a canvas `width` wide; Infinity when the svg alone is wider than the canvas. */
+export function sweepHeightAt(svgH: number, eventChars: number[], sets: number, fit: number, width: number): number {
+  if ((W + PAD_X_PX) * fit > width) return Infinity;
+  const inner = width - PAD_X_PX * fit;
+  let rows = eventChars.length > 0 ? 1 : 0;
+  let used = 0;
+  for (const chars of eventChars) {
+    const w = (chars * EVENT_CHAR_PX + EVENT_PAD_PX + 4) * fit;
+    if (used > 0 && used + w > inner) {
+      rows += 1;
+      used = 0;
+    }
+    used += w;
+  }
+  return (PAD_Y_PX + svgH + COUNTERS_PX + sets * SET_PX + (rows > 0 ? EVENTS_MARGIN_PX + rows * EVENT_ROW_PX : 0)) * fit;
+}
+
 /** Intervals as bars on a number line, event ticks on the axis, and the sweep line. */
 export default function SweepRenderer({ view }: { view: SweepView }) {
   const { intervals, shown, events, sorted, processed, sweepX, cur, best, states, counters, gap, labels, sets, queries } = view;
   const maxX = Math.max(10, ...intervals.map((p) => p.r)) + 1;
   const sx = (x: number) => PAD_L + (x * (W - PAD_L - PAD_R)) / maxX;
   const clampX = (x: number, half: number) => Math.min(Math.max(x, half), W - half);
-  const qRows = queryRows((queries ?? []).map((qr) => clampX(sx(qr.x), QLABEL / 2)));
-  const axisY = TOP + intervals.length * ROW + 14 + 16 * Math.max(0, ...qRows);
+  // Label rows come from every query when the view lists them, so the drawing does not change size as queries appear.
+  const layoutXs = view.queryXs ?? (queries ?? []).map((qr) => qr.x);
+  const layoutRows = queryRows(layoutXs.map((x) => clampX(sx(x), QLABEL / 2)));
+  const qRows = (queries ?? []).map((qr, qi) => layoutRows[view.queryXs ? qr.id : qi]);
+  const axisY = TOP + intervals.length * ROW + 14 + 16 * Math.max(0, ...layoutRows);
   const unit = (W - PAD_L - PAD_R) / maxX;
   const labelEvery = unit >= 20 ? 1 : unit >= 10 ? 2 : 5;
   const H = axisY + 34;
 
+  // The number of events is known from the intervals (two each) and the queries (one each).
+  const eventCount = Math.max(events.length, 2 * intervals.length + (view.queryXs?.length ?? 0));
+  const eventChars = Array.from({ length: eventCount }, (_, i) => (events[i] ? (events[i].label ?? `(${events[i].x},${events[i].type})`).length : 7));
+  const scales = useWrapFill((fit, width) => sweepHeightAt(H, eventChars, view.setSlots ?? (sets ?? []).length, fit, width), {
+    smallestPx: 13,
+    largestPx: 15,
+  });
+
+  // An event is told by its chip text; two with the same text look the same, so they are told by their order.
+  const eventKeys = events.map((e, i) => {
+    const text = e.label ?? `(${e.x},${e.type})`;
+    return `${text}#${events.slice(0, i).filter((o) => (o.label ?? `(${o.x},${o.type})`) === text).length}`;
+  });
+
   const stateOf = (idx: number): 'future' | 'active' | 'done' | 'unread' => (idx >= shown ? 'unread' : states[idx]);
 
   return (
-    <div className={styles.root}>
-      <svg className={styles.svg} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Sweep line over ${intervals.length} intervals`}>
+    <div className={styles.root} style={fillVars(scales) as CSSProperties}>
+      <FitSvg
+        viewWidth={W}
+        viewHeight={H}
+        fit={{ min: scales.fit, max: scales.fit }}
+        className={styles.svg}
+        role="img"
+        aria-label={`Sweep line over ${intervals.length} intervals`}
+      >
         {Array.from({ length: maxX + 1 }, (_, x) => (
           <g key={x}>
             <line x1={sx(x)} x2={sx(x)} y1={axisY} y2={axisY + 4} className={styles.tick} />
@@ -89,22 +147,22 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
           const state = stateOf(idx);
           return (
             <g key={idx} data-testid="sweep-interval" data-state={state === 'unread' ? 'future' : state} opacity={state === 'unread' ? 0.15 : 1}>
-              <line x1={sx(p.l)} x2={sx(p.r)} y1={y} y2={y} className={styles.bar} data-x2={sx(p.r)} data-y2={y} />
+              <line x1={sx(p.l)} x2={sx(p.r)} y1={y} y2={y} className={styles.bar} data-x2={sx(p.r)} data-y2={y} data-motion-key={`bar-${idx}`} data-motion-value={state} />
               <circle cx={sx(p.l)} cy={y} r={4} className={styles.end} />
               <circle cx={sx(p.r)} cy={y} r={4} className={styles.end} />
               <text x={sx(p.l) - 8} y={y + 4} textAnchor="end" className={styles.label}>{idx + 1}</text>
               {labels && labels[idx] !== null && labels[idx] !== undefined && idx < shown && (
-                <text x={sx(p.r) + 8} y={y + 4} className={styles.roomLabel} data-testid="sweep-label">{labels[idx]}</text>
+                <text x={sx(p.r) + 8} y={y + 4} className={styles.roomLabel} data-testid="sweep-label" data-motion-key={`room-${idx}`} data-motion-value={String(labels[idx])}>{labels[idx]}</text>
               )}
             </g>
           );
         })}
         {gap && gap[1] > gap[0] && (
-          <line x1={sx(gap[0])} x2={sx(gap[1])} y1={axisY} y2={axisY} className={styles.gap} data-testid="sweep-gap" data-x2={sx(gap[1])} data-y2={axisY} />
+          <line x1={sx(gap[0])} x2={sx(gap[1])} y1={axisY} y2={axisY} className={styles.gap} data-testid="sweep-gap" data-x2={sx(gap[1])} data-y2={axisY} data-motion-key="gap" />
         )}
         {(queries ?? []).map((qr, qi) => (
           <g key={qr.id} data-testid="sweep-query" data-state={qr.answer === null ? 'pending' : 'answered'}>
-            <path d={`M${sx(qr.x)} ${axisY - 7} l5 7 l-5 7 l-5 -7 z`} className={styles.query} />
+            <path d={`M${sx(qr.x)} ${axisY - 7} l5 7 l-5 7 l-5 -7 z`} className={styles.query} data-motion-key={`query-${qr.id}`} data-motion-value={qr.answer === null ? 'pending' : 'answered'} />
             <text
               x={clampX(sx(qr.x), QLABEL / 2)}
               y={axisY - 11 - 16 * qRows[qi]}
@@ -112,6 +170,8 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
               className={styles.queryLabel}
               data-testid="sweep-query-label"
               data-row={qRows[qi]}
+              data-motion-key={`query-label-${qr.id}`}
+              data-motion-value={String(qr.answer ?? '')}
               data-x={clampX(sx(qr.x), QLABEL / 2)}
             >
               {`q${qr.id}`}{qr.answer === null ? '' : `=${qr.answer}`}
@@ -120,11 +180,11 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
         ))}
         {sweepX !== null && (
           <g data-testid="sweep-position" data-x={sweepX}>
-            <line x1={sx(sweepX)} x2={sx(sweepX)} y1={TOP - 14} y2={axisY} className={styles.sweep} data-x2={sx(sweepX)} data-y2={axisY} />
-            <text x={clampX(sx(sweepX), 26)} y={TOP - 18} textAnchor="middle" className={styles.sweepLabel}>x = {sweepX}</text>
+            <line x1={sx(sweepX)} x2={sx(sweepX)} y1={TOP - 14} y2={axisY} className={styles.sweep} data-x2={sx(sweepX)} data-y2={axisY} data-motion-key="sweep-line" />
+            <text x={clampX(sx(sweepX), 26)} y={TOP - 18} textAnchor="middle" className={styles.sweepLabel} data-motion-key="sweep-label">x = {sweepX}</text>
           </g>
         )}
-      </svg>
+      </FitSvg>
       <div className={styles.counters} data-testid="sweep-counters">
         {(counters ?? [{ label: 'cur', value: cur }, { label: 'best', value: best }]).map((c) => (
           <span key={c.label}>{c.label} = {c.value}</span>
@@ -134,14 +194,23 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
         <div key={st.name} className={styles.set} data-testid="sweep-set">
           <span>{st.name}</span>
           {st.items.length === 0 && <i>empty</i>}
-          {st.items.map((it) => <b key={it}>{it}</b>)}
+          {st.items.map((it) => <b key={it} data-motion-key={`${st.name}-${it}`}>{it}</b>)}
         </div>
       ))}
       <ul className={styles.events} aria-label="Events (position, type)">
-        {events.map((e, i) => {
+        {eventKeys.map((key, i) => {
+          const e = events[i];
           const state = !sorted ? 'next' : i < processed ? 'done' : i === processed ? 'current' : 'next';
           return (
-            <li key={i} className={styles.event} data-testid="sweep-event" data-state={state} data-type={e.type}>
+            <li
+              key={key}
+              className={styles.event}
+              data-testid="sweep-event"
+              data-state={state}
+              data-type={e.type}
+              data-motion-key={`event-${key}`}
+              data-motion-value={state}
+            >
               {e.label ?? `(${e.x},${e.type})`}
             </li>
           );

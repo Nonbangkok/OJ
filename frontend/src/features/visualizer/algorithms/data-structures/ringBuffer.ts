@@ -3,7 +3,7 @@ import { lineFinder } from '../../codeLines';
 import { byLine, parseIntStrict, splitLines, tokens } from '../../parseUtil';
 import BufferRenderer, { MAX_CAP, type BufferCell, type BufferMark, type BufferPanel, type BufferView, type CellState } from '../../renderers/data-structures/BufferRenderer';
 import { arrayVar } from '../../varShapes';
-import { grownCap, marksAt } from './vecSim';
+import { grownCap, marksAt, withTraceSize } from './vecSim';
 
 export type { BufferView };
 
@@ -318,7 +318,7 @@ function trace({ ops }: RingInput): Step<BufferView>[] {
       );
     }
   }
-  return steps;
+  return withTraceSize(steps);
 }
 
 const ringBuffer: AlgorithmModule<RingInput, BufferView> = {

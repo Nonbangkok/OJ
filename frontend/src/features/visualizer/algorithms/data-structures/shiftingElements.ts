@@ -3,7 +3,7 @@ import { lineFinder } from '../../codeLines';
 import { byLine, parseIntStrict, splitLines, tokens } from '../../parseUtil';
 import BufferRenderer, { MAX_CAP, type BufferPanel, type BufferView } from '../../renderers/data-structures/BufferRenderer';
 import {
-  cellsOf, ENSURE_CODE, ensureCapacitySteps, findEnsureLines, grownCap, marksAt, standardVars, type Emit, type Vec,
+  cellsOf, ENSURE_CODE, ensureCapacitySteps, findEnsureLines, grownCap, marksAt, standardVars, withTraceSize, type Emit, type Vec,
 } from './vecSim';
 
 export type { BufferView };
@@ -408,7 +408,7 @@ function trace({ init, ops }: ShiftingInput): Step<BufferView>[] {
       );
     }
   }
-  return steps;
+  return withTraceSize(steps);
 }
 
 const shiftingElements: AlgorithmModule<ShiftingInput, BufferView> = {

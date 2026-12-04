@@ -4,7 +4,7 @@ import { byLine, parseIntStrict, splitLines, tokens } from '../../parseUtil';
 import BufferRenderer, { MAX_CAP, type BufferPanel, type BufferView } from '../../renderers/data-structures/BufferRenderer';
 import { arrayVar } from '../../varShapes';
 import {
-  cellsOf, ENSURE_CODE, ensureCapacitySteps, findEnsureLines, grownCap, marksAt, newVec, standardVars, type Emit, type Vec,
+  cellsOf, ENSURE_CODE, ensureCapacitySteps, findEnsureLines, grownCap, marksAt, newVec, standardVars, withTraceSize, type Emit, type Vec,
 } from './vecSim';
 
 export type { BufferView };
@@ -278,7 +278,7 @@ function trace({ ops }: DynamicArrayInput): Step<BufferView>[] {
       );
     }
   }
-  return steps;
+  return withTraceSize(steps);
 }
 
 const dynamicArray: AlgorithmModule<DynamicArrayInput, BufferView> = {

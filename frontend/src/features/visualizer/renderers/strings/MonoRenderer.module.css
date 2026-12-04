@@ -1,12 +1,12 @@
 .root {
   overflow-x: auto;
-  padding: 1rem 0.5rem;
+  padding: calc(1rem * var(--viz-fit, 1)) calc(0.5rem * var(--viz-fit, 1));
   color: var(--text-primary);
 }
 
 .row {
   display: flex;
-  gap: 0.25rem;
+  gap: calc(0.25rem * var(--viz-fit, 1));
   width: max-content;
   margin: 0 auto;
 }
@@ -15,16 +15,36 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 2.5rem;
+  min-width: calc(2.5rem * var(--viz-fit, 1));
 }
 
 .slot[data-window='out'] {
   opacity: 0.45;
 }
 
+.pointer {
+  display: inline-block;
+}
+
+/* The window [i-k+1, i] as a bar under the cells; its lane keeps the room whether or not a bar is drawn. */
+.windowLane {
+  position: relative;
+  width: calc(var(--mono-n, 1) * 2.75rem * var(--viz-fit, 1) - 0.25rem * var(--viz-fit, 1));
+  height: calc(0.375rem * var(--viz-fit, 1));
+  margin: calc(0.25rem * var(--viz-fit, 1)) auto 0;
+}
+
+.windowBar {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--viz-current);
+}
+
 .tag {
-  min-height: 1rem;
-  font-size: 0.75rem;
+  min-height: calc(1rem * var(--viz-fit, 1));
+  font-size: calc(0.75rem * var(--viz-fit-text, 1));
   font-weight: 700;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
@@ -32,8 +52,9 @@
 }
 
 .cell {
-  width: 2.5rem;
-  height: 2.5rem;
+  font-size: calc(1rem * var(--viz-fit-text, 1));
+  width: calc(2.5rem * var(--viz-fit, 1));
+  height: calc(2.5rem * var(--viz-fit, 1));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -62,18 +83,18 @@
 }
 
 .index {
-  margin-top: 0.125rem;
-  font-size: 0.75rem;
+  margin-top: calc(0.125rem * var(--viz-fit, 1));
+  font-size: calc(0.75rem * var(--viz-fit-text, 1));
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
 .answer {
-  margin-top: 0.25rem;
-  min-width: 2rem;
-  min-height: 1.5rem;
+  margin-top: calc(0.25rem * var(--viz-fit, 1));
+  min-width: calc(2rem * var(--viz-fit, 1));
+  min-height: calc(1.5rem * var(--viz-fit, 1));
   text-align: center;
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem * var(--viz-fit-text, 1));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   border-bottom: 2px solid var(--viz-muted);
@@ -86,8 +107,8 @@
 
 .rowLabel {
   text-align: center;
-  margin-top: 0.25rem;
-  font-size: 0.75rem;
+  margin-top: calc(0.25rem * var(--viz-fit, 1));
+  font-size: calc(0.75rem * var(--viz-fit-text, 1));
   color: var(--text-secondary);
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
@@ -98,25 +119,25 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: calc(0.375rem * var(--viz-fit, 1));
   justify-content: center;
-  margin-top: 0.75rem;
+  margin-top: calc(0.75rem * var(--viz-fit, 1));
 }
 
 .structName {
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
   font-weight: 700;
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem * var(--viz-fit-text, 1));
 }
 
 .end {
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--viz-fit-text, 1));
   color: var(--text-secondary);
 }
 
 .empty {
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--viz-fit-text, 1));
   color: var(--text-secondary);
   font-style: italic;
 }
@@ -125,8 +146,8 @@
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  min-width: 2rem;
-  padding: 0.125rem 0.375rem;
+  min-width: calc(2rem * var(--viz-fit, 1));
+  padding: calc(0.125rem * var(--viz-fit, 1)) calc(0.375rem * var(--viz-fit, 1));
   border: 2px solid var(--viz-frontier);
   border-radius: 6px;
   font-variant-numeric: tabular-nums;
@@ -137,18 +158,18 @@
 }
 
 .chip b {
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--viz-fit-text, 1));
 }
 
 .chip i {
   font-style: normal;
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--viz-fit-text, 1));
   color: var(--text-secondary);
 }
 
 .out {
-  min-width: 1.75rem;
-  padding: 0.125rem 0.375rem;
+  min-width: calc(1.75rem * var(--viz-fit, 1));
+  padding: calc(0.125rem * var(--viz-fit, 1)) calc(0.375rem * var(--viz-fit, 1));
   text-align: center;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
