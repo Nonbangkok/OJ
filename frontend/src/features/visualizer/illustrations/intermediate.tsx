@@ -42,3 +42,26 @@ export function GreedyIllustration() {
     </svg>
   );
 }
+
+/** Merge sort: the array splits into halves, then the halves merge into a sorted run (MergeSortRenderer.module.css). */
+export function MergeSortIllustration() {
+  const CELL = 20;
+  const cell = (x: number, y: number, v: number, color: string, w = 1.5) => (
+    <g key={`${x}-${y}`} style={{ color }}>
+      <rect x={x} y={y} width={CELL} height={CELL} rx={4} fill="none" stroke="currentColor" strokeWidth={w} />
+      <text x={x + CELL / 2} y={y + 14} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-primary)' }}>{v}</text>
+    </g>
+  );
+  const top = [5, 2, 4, 6, 1, 3];
+  const rowX = (i: number, gap = 0) => 36 + i * (CELL + 3) + (i >= 3 ? gap : 0);
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {top.map((v, i) => cell(rowX(i), 8, v, 'var(--viz-muted)'))}
+      <line x1={rowX(3) - 2} x2={rowX(3) - 2} y1={4} y2={32} stroke="var(--viz-read)" strokeWidth={2} strokeDasharray="4 3" />
+      {[2, 4, 5].map((v, i) => cell(rowX(i), 38, v, 'var(--viz-visited)'))}
+      {[1, 3, 6].map((v, i) => cell(rowX(i + 3, 8), 38, v, 'var(--viz-visited)'))}
+      <path d={`M${rowX(0) + 4} 62 v4 h${rowX(5) + CELL - rowX(0) - 8} v-4`} fill="none" stroke="var(--text-muted)" strokeWidth={1.5} />
+      {[1, 2, 3, 4, 5, 6].map((v, i) => cell(rowX(i), 70, v, 'var(--viz-visited)', 2.5))}
+    </svg>
+  );
+}

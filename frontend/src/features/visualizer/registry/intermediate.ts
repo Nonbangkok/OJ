@@ -1,4 +1,4 @@
-import { GreedyIllustration } from '../illustrations/intermediate';
+import { GreedyIllustration, MergeSortIllustration } from '../illustrations/intermediate';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -24,5 +24,24 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(n log n)',
     Illustration: GreedyIllustration,
     load: () => import('../algorithms/intermediate/activitySelection'),
+  },
+  {
+    slug: 'divide-and-conquer',
+    name: 'Merge sort (divide and conquer)',
+    nameTh: 'เมิร์จซอร์ต (แบ่งแล้วชนะ)',
+    tags: ['merge sort', 'เมิร์จซอร์ต', 'divide and conquer', 'แบ่งแยกแล้วเอาชนะ', 'divide', 'conquer', 'combine', 'recursion', 'เรียงลำดับ', 'sorting'],
+    track: 'intermediate',
+    order: 210,
+    lessonSlug: 'divide-and-conquer',
+    summaryTh: 'เรียงอาเรย์ด้วยการผ่าครึ่ง เรียงสองครึ่ง แล้วรวมสองครึ่งที่เรียงแล้วเข้าด้วยกัน',
+    howItWorksTh:
+      'Divide and conquer มีสามขั้น แบ่ง (divide) แก้ (conquer) และรวม (combine) mergeSort(l, r) เรียง a[l, r) โดยถ้า r - l <= 1 ก็เป็น base case '
+      + 'เรียงอยู่แล้ว ไม่งั้นแบ่งที่ m = (l + r) / 2 เรียกตัวเองกับครึ่งซ้ายและครึ่งขวา (แถบ calls ในภาพคือ recursion ที่ยังเปิดอยู่) '
+      + 'พอสองครึ่งเรียงแล้วก็ merge: มีตัวชี้ i ที่หัวครึ่งซ้าย j ที่หัวครึ่งขวา หยิบตัวที่น้อยกว่าใส่ buf[k++] ทีละตัว (เท่ากันหยิบซ้ายก่อน เลยเป็น stable) '
+      + 'ครึ่งไหนหมดก็ใส่ที่เหลือของอีกครึ่งต่อท้าย แล้วคัดลอก buf กลับเข้า a แท่งเขียวใต้อาเรย์คือช่วงที่เรียงแล้ว '
+      + 'ต้นไม้ recursion สูง log n ชั้น แต่ละชั้น merge รวมกัน O(n) จึงได้ O(n log n)',
+    complexity: 'O(n log n)',
+    Illustration: MergeSortIllustration,
+    load: () => import('../algorithms/intermediate/mergeSort'),
   },
 ];
