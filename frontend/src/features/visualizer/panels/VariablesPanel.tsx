@@ -23,6 +23,9 @@ interface Slot {
   changed?: boolean;
   /** A ghost slot (an index past the end, such as hi = n) or the "+k more" slot. */
   variant?: 'ghost' | 'more';
+  /** Step motion (MotionLayer): the slot's identity within its variable, and the value that pulses when it changes. */
+  motionKey: string;
+  motionValue?: string;
 }
 
 const on = (flag: boolean | undefined) => (flag ? 'true' : undefined);
@@ -31,7 +34,7 @@ function Cells({ slots, showMarks, showIndex }: { slots: Slot[]; showMarks: bool
   return (
     <div className={styles.cells} aria-hidden="true">
       {slots.map((slot) => (
-        <div key={slot.key} className={styles.slot}>
+        <div key={slot.key} className={styles.slot} data-motion-key={slot.motionKey} data-motion-value={slot.motionValue}>
           {showMarks && <span className={styles.slotMark}>{slot.marks?.join(' ') ?? ''}</span>}
           <span
             className={slot.variant === 'more' ? styles.more : styles.cell}
@@ -63,6 +66,8 @@ function ArrayCells({ shape, prev }: { shape: Extract<Shape, { kind: 'array' }>;
   const shown = Math.min(n, cap);
   const slots: Slot[] = shape.items.slice(0, shown).map((item, i) => ({
     key: String(i),
+    motionKey: String(i),
+    motionValue: formatScalar(item),
     text: formatScalar(item),
     marks: marks.get(i),
     index: i,
@@ -74,12 +79,13 @@ function ArrayCells({ shape, prev }: { shape: Extract<Shape, { kind: 'array' }>;
   if (n > shown) {
     slots.push({
       key: 'more',
+      motionKey: 'more',
       text: `+${n - shown} more`,
       marks: beyond.flatMap(([i, names]) => names.map((name) => `${name}=${i}`)),
       variant: 'more',
     });
   } else {
-    for (const [i, names] of beyond) slots.push({ key: `ghost-${i}`, text: '', marks: names, index: i, variant: 'ghost' });
+    for (const [i, names] of beyond) slots.push({ key: `ghost-${i}`, motionKey: `ghost-${i}`, text: '', marks: names, index: i, variant: 'ghost' });
   }
   if (slots.length === 0) return <span className={styles.empty}>empty</span>;
   return <Cells slots={slots} showMarks={marks.size > 0} showIndex />;
@@ -106,12 +112,19 @@ function ListCells({ shape, prev }: { shape: ListShape; prev?: Shape }) {
     return undefined;
   };
   const slots: Slot[] = [];
-  for (let i = start; i < end; i++) {
-    slots.push({ key: String(i), text: text(items[i]), marks: label(i), changed: changed.has(i) });
+  // An item keeps its identity while the container shifts (a queue pops its front, a stack pushes on
+  // top): it is keyed by its value and which occurrence of that value it is, so items slide instead of
+  // every cell changing.
+  const seen = new Map<string, number>();
+  for (let i = 0; i < end; i++) {
+    const t = text(items[i]);
+    const occurrence = seen.get(t) ?? 0;
+    seen.set(t, occurrence + 1);
+    if (i >= start) slots.push({ key: String(i), motionKey: `${t}#${occurrence}`, text: t, marks: label(i), changed: changed.has(i) });
   }
   const hidden = n - (end - start);
   if (hidden > 0) {
-    const more: Slot = { key: 'more', text: `+${hidden} more`, variant: 'more', marks: shape.kind === 'deque' ? ['back'] : undefined };
+    const more: Slot = { key: 'more', motionKey: 'more', text: `+${hidden} more`, variant: 'more', marks: shape.kind === 'deque' ? ['back'] : undefined };
     if (shape.kind === 'stack') slots.unshift(more);
     else slots.push(more);
   }
@@ -142,6 +155,8 @@ function MatrixCells({ shape, prev }: { shape: Extract<Shape, { kind: 'matrix' }
             <span
               key={`${r},${c}`}
               className={styles.cell}
+              data-motion-key={`${r},${c}`}
+              data-motion-value={c < row.length ? formatScalar(row[c]) : ''}
               data-highlight={on(lit.has(`${r},${c}`))}
               data-changed={on(changed.has(`${r},${c}`))}
             >
@@ -185,7 +200,7 @@ export function VariablesPanel({ vars, prev, labelledBy }: VariablesPanelProps) 
         const changed = prev !== undefined && !sameValue(before, value);
         if (shape.kind === 'scalar') {
           return (
-            <div key={name} className={styles.chip} data-var={name} data-changed={on(changed)}>
+            <div key={name} className={styles.chip} data-var={name} data-changed={on(changed)} data-motion-key={`chip:${name}`} data-motion-value={formatScalar(shape.value)}>
               <dt className={styles.varName}>{name}</dt>
               <dd className={styles.chipValue}>
                 {formatScalar(shape.value)}
@@ -195,7 +210,7 @@ export function VariablesPanel({ vars, prev, labelledBy }: VariablesPanelProps) 
           );
         }
         return (
-          <div key={name} className={styles.varBlock} data-var={name} data-kind={shape.kind} data-changed={on(changed)}>
+          <div key={name} className={styles.varBlock} data-var={name} data-kind={shape.kind} data-changed={on(changed)} data-motion-scope={name}>
             <dt className={styles.varName}>
               {changed && <span className={styles.changeDot} aria-hidden="true" />}
               {name}
