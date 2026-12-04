@@ -2,7 +2,7 @@ import type { AlgorithmModule, Options, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { arrayVar } from '../../varShapes';
 import { splitLines } from '../../parseUtil';
-import PointerRowRenderer, { type PointerRowView } from '../../renderers/foundations/PointerRowRenderer';
+import PointerRowRenderer, { withPointerRowReserve, type PointerRowView } from '../../renderers/foundations/PointerRowRenderer';
 import { parseArrayProblem } from './shared';
 
 export interface FixedWindowInput {
@@ -162,7 +162,7 @@ const slidingWindowFixed: AlgorithmModule<FixedWindowInput, FixedWindowView> = {
     { name: 'The window is the whole array', input: '4 4 10\n3 3 3 3' },
   ],
   parse,
-  trace,
+  trace: (input) => withPointerRowReserve(trace(input)),
   Renderer: PointerRowRenderer,
 };
 

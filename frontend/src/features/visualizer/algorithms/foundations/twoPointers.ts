@@ -2,7 +2,7 @@ import type { AlgorithmModule, Options, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { arrayVar } from '../../varShapes';
 import { splitLines } from '../../parseUtil';
-import PointerRowRenderer, { type PointerRowView } from '../../renderers/foundations/PointerRowRenderer';
+import PointerRowRenderer, { withPointerRowReserve, type PointerRowView } from '../../renderers/foundations/PointerRowRenderer';
 import { num, parseArrayProblem } from './shared';
 
 export interface TwoPointersInput {
@@ -167,7 +167,7 @@ const twoPointers: AlgorithmModule<TwoPointersInput, TwoPointersView> = {
     { name: 'No pair adds up to X', input: '8 50\n2 5 8 13 21 26 30 34' },
   ],
   parse,
-  trace,
+  trace: (input) => withPointerRowReserve(trace(input)),
   Renderer: PointerRowRenderer,
 };
 

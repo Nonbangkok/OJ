@@ -39,6 +39,23 @@ describe('JugRenderer', () => {
     expect(screen.queryByTestId('jug-moves')).toBeNull();
   });
 
+  it('keeps the room of the note, the moves, the longest queue and every layer on each step of the trace', () => {
+    const steps = waterJug.trace(parsed(waterJug, '3 5 4'));
+    const reserve = steps[0].view.reserve as { queue: number; layers: number };
+    expect(reserve.queue).toBe(Math.max(...steps.map((s) => s.view.queue.length)));
+    expect(reserve.layers).toBe(Math.max(...steps.map((s) => s.view.layers.length)));
+    expect(steps.every((s) => s.view.reserve === reserve)).toBe(true);
+    const first = steps[0].view as JugView;
+    const { container } = render(<JugRenderer view={first} />);
+    const hidden = Array.from(container.querySelectorAll<HTMLElement>('[aria-hidden="true"]'));
+    // The moves list (no expansion yet), spare queue chips and spare layer rows, all invisible and unkeyed.
+    expect(hidden.some((el) => el.tagName === 'UL' && el.style.visibility === 'hidden')).toBe(true);
+    expect(container.querySelectorAll('[data-testid="jug-layers"] tbody tr')).toHaveLength(reserve.layers);
+    expect(hidden.every((el) => el.tagName === 'P' || el.style.visibility === 'hidden')).toBe(true);
+    expect(hidden.some((el) => el.querySelector('[data-motion-key]') || el.hasAttribute('data-motion-key'))).toBe(false);
+    expect(screen.queryByTestId('jug-moves')).toBeNull();
+  });
+
   it('draws the largest allowed input (8 x 8 states) with a full layer table', () => {
     const input = parsed(waterJug, '7 7 14');
     const final = last(waterJug.trace(input)).view as JugView;

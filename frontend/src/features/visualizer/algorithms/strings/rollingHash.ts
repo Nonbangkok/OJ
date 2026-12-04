@@ -2,7 +2,7 @@ import type { AlgorithmModule, Options, ParseError, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { parseIntStrict, splitLines, tokens } from '../../parseUtil';
 import { arrayVar } from '../../varShapes';
-import StringRenderer, { type CharState, type StringView } from '../../renderers/strings/StringRenderer';
+import StringRenderer, { withStringReserve, type CharState, type StringView } from '../../renderers/strings/StringRenderer';
 
 export interface HashQuery {
   l1: number;
@@ -266,7 +266,7 @@ const rollingHash: AlgorithmModule<RollingHashInput, StringView> = {
     { name: 'Same start, different end', input: '6 2\naabaab\n1 3 4 6\n1 2 2 3' },
   ],
   parse,
-  trace,
+  trace: (input) => withStringReserve(trace(input)),
   Renderer: StringRenderer,
 };
 

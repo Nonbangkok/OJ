@@ -2,7 +2,7 @@ import type { AlgorithmModule, ParseError, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { splitLines } from '../../parseUtil';
 import { pairsVar } from '../../varShapes';
-import SweepRenderer, { type SweepEvent, type SweepView } from '../../renderers/strings/SweepRenderer';
+import SweepRenderer, { withSweepReserve, type SweepEvent, type SweepView } from '../../renderers/strings/SweepRenderer';
 import { extraLines, parseCount, parseIntervalLines } from './common';
 
 export interface CoveredLengthInput {
@@ -142,7 +142,7 @@ const coveredLength: AlgorithmModule<CoveredLengthInput, SweepView> = {
     { name: 'Touching intervals', input: '3\n1 3\n3 6\n6 8' },
   ],
   parse,
-  trace,
+  trace: (input) => withSweepReserve(trace(input)),
   Renderer: SweepRenderer,
 };
 

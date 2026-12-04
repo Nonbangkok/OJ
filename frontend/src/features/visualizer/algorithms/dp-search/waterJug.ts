@@ -102,7 +102,7 @@ function parse(text: string) {
 
 const pairText = (a: number, b: number) => `(${a},${b})`;
 
-function trace(input: WaterJugInput): Step<JugView>[] {
+function traceSteps(input: WaterJugInput): Step<JugView>[] {
   const { A, B, D } = input;
   const dist: (number | null)[][] = Array.from({ length: A + 1 }, () => Array<number | null>(B + 1).fill(null));
   const popped: boolean[][] = Array.from({ length: A + 1 }, () => Array<boolean>(B + 1).fill(false));
@@ -228,6 +228,17 @@ function trace(input: WaterJugInput): Step<JugView>[] {
     null,
     null,
   );
+  return steps;
+}
+
+/** The trace, with the room its longest queue and its most layers need given to every step (view only). */
+function trace(input: WaterJugInput): Step<JugView>[] {
+  const steps = traceSteps(input);
+  const reserve = {
+    queue: Math.max(0, ...steps.map((s) => s.view.queue.length)),
+    layers: Math.max(0, ...steps.map((s) => s.view.layers.length)),
+  };
+  for (const step of steps) step.view.reserve = reserve;
   return steps;
 }
 

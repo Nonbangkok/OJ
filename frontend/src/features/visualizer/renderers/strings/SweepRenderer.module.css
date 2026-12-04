@@ -112,8 +112,10 @@
   border-radius: 6px;
 }
 
+/* As tall as a chip (its 2px border), so a set keeps its height when it empties or fills. */
 .set i {
   color: var(--text-secondary);
+  border: 2px solid transparent;
 }
 
 .counters {
@@ -127,12 +129,16 @@
   font-size: calc(0.9375rem * var(--viz-fit-text, 1));
 }
 
+/* As wide as the svg (set inline) and filled from its left edge: a chip read later never moves the earlier ones. */
 .events {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  margin-inline: auto;
   gap: calc(0.25rem * var(--viz-fit, 1));
-  margin: calc(0.5rem * var(--viz-fit, 1)) 0 0;
+  margin-top: calc(0.5rem * var(--viz-fit, 1));
+  margin-bottom: 0;
   padding: 0;
   list-style: none;
 }
@@ -150,9 +156,11 @@
   opacity: 0.55;
 }
 
+/* The thicker border is paid for by a pixel less padding, so the chip keeps its size (and the chips after it their place). */
 .event[data-state='current'] {
   border-color: var(--viz-current);
   border-width: 3px;
+  padding: calc(0.0625rem * var(--viz-fit, 1) - 1px) calc(0.375rem * var(--viz-fit, 1) - 1px);
   color: var(--viz-current);
   font-weight: 700;
 }

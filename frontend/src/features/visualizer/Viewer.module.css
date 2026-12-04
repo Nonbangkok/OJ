@@ -173,8 +173,9 @@
     min-height: 12rem;
   }
 
-  /* The narration keeps room for three lines, so the canvas (which takes the height left over, and
-     which the drawing is fitted to) keeps its size from step to step. */
+  /* The narration keeps room for at least three lines (and for the trace's longest narrations, see Narration's
+     sizers), so the canvas (which takes the height left over, and which the drawing is fitted to) keeps its size
+     from step to step. */
   .narration p {
     min-height: 4.5em;
   }

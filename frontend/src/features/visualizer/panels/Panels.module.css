@@ -243,6 +243,23 @@
   line-height: 1.5;
 }
 
+/* The shown text and the sizers share one grid cell: the cell is as tall as the tallest. */
+.narrationBody {
+  display: grid;
+}
+
+.narrationBody > * {
+  grid-area: 1 / 1;
+}
+
+.narrationSizer {
+  visibility: hidden;
+}
+
+.narrationSizer::before {
+  content: attr(data-text);
+}
+
 .player {
   display: flex;
   flex-wrap: wrap;

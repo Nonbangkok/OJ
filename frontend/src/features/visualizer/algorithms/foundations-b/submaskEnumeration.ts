@@ -1,7 +1,7 @@
 import type { AlgorithmModule, ParseError, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { parseIntStrict, splitLines, tokens } from '../../parseUtil';
-import BitsRenderer, { type BitsView } from '../../renderers/foundations-b/BitsRenderer';
+import BitsRenderer, { withBitsReserve, type BitsView } from '../../renderers/foundations-b/BitsRenderer';
 
 export interface SubmaskInput {
   mask: number;
@@ -91,7 +91,7 @@ const submaskEnumeration: AlgorithmModule<SubmaskInput, BitsView> = {
     { name: 'mask = 0101: two bits, four submasks', input: '5' },
   ],
   parse,
-  trace,
+  trace: (input) => withBitsReserve(trace(input)),
   Renderer: BitsRenderer,
 };
 

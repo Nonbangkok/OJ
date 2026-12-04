@@ -1,7 +1,7 @@
 import type { AlgorithmModule, ParseError, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { parseIntStrict, splitLines, tokens } from '../../parseUtil';
-import BitsRenderer, { type BitsView } from '../../renderers/foundations-b/BitsRenderer';
+import BitsRenderer, { withBitsReserve, type BitsView } from '../../renderers/foundations-b/BitsRenderer';
 
 export interface BinExpInput {
   a: bigint;
@@ -191,7 +191,7 @@ const binaryExponentiation: AlgorithmModule<BinExpInput, BitsView> = {
     { name: 'A large exponent, 20 bits', input: '7 1000000 998244353' },
   ],
   parse,
-  trace,
+  trace: (input) => withBitsReserve(trace(input)),
   Renderer: BitsRenderer,
 };
 

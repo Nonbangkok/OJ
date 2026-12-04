@@ -31,6 +31,22 @@ export interface BitsView {
   boxes: BitBox[];
   /** One line under everything, e.g. the subset the mask stands for. */
   note: string;
+  /**
+   * View only (withBitsReserve): the most rows and boxes, and whether captions, any step of the trace shows. The
+   * drawing is laid out for them on every step, so it keeps its size and never re-centres.
+   */
+  reserve?: { rows: number; boxes: number; captions: boolean };
+}
+
+/** Gives every step of a trace the room of its fullest step (view only). */
+export function withBitsReserve<S extends { view: BitsView }>(steps: S[]): S[] {
+  const reserve = {
+    rows: Math.max(0, ...steps.map((s) => s.view.rows.length)),
+    boxes: Math.max(0, ...steps.map((s) => s.view.boxes.length)),
+    captions: steps.some((s) => s.view.captions !== null),
+  };
+  for (const step of steps) step.view.reserve = reserve;
+  return steps;
 }
 
 export const BITS = {
@@ -49,25 +65,29 @@ export const BITS = {
 } as const;
 
 /** Drawing size and the coordinates the renderer uses, shared with the bounds test. */
-export function bitsGeometry(view: Pick<BitsView, 'width' | 'rows' | 'captions' | 'boxes' | 'note'>) {
+export function bitsGeometry(view: Pick<BitsView, 'width' | 'rows' | 'captions' | 'boxes' | 'note' | 'reserve'>) {
   const col = BITS.CELL + BITS.GAP;
+  const rowCount = Math.max(view.rows.length, view.reserve?.rows ?? 0);
+  const boxCount = Math.max(view.boxes.length, view.reserve?.boxes ?? 0);
+  const hasCaptions = view.captions !== null || view.reserve?.captions === true;
   const bitsW = Math.max(1, view.width) * col - BITS.GAP;
   const rowsW = BITS.PAD + BITS.LABEL_W + bitsW + BITS.VALUE_W + BITS.PAD;
-  const boxesW = view.boxes.length * (BITS.BOX_W + BITS.BOX_GAP) - BITS.BOX_GAP + 2 * BITS.PAD;
+  const boxesW = boxCount * (BITS.BOX_W + BITS.BOX_GAP) - BITS.BOX_GAP + 2 * BITS.PAD;
   const W = Math.max(BITS.MIN_W, rowsW, boxesW);
   const x0 = (W - (BITS.LABEL_W + bitsW + BITS.VALUE_W)) / 2 + BITS.LABEL_W;
   const rowsTop = BITS.PAD + 18;
-  const rowsBottom = rowsTop + view.rows.length * BITS.ROW_H;
+  const rowsBottom = rowsTop + rowCount * BITS.ROW_H;
   const indexY = rowsBottom + 12;
   const captionY = indexY + 18;
-  const afterCols = view.captions ? captionY + 8 : indexY + 8;
+  const afterCols = hasCaptions ? captionY + 8 : indexY + 8;
   const boxesTop = afterCols + 16;
-  const boxesBottom = view.boxes.length > 0 ? boxesTop + BITS.BOX_H : afterCols;
+  const boxesBottom = boxCount > 0 ? boxesTop + BITS.BOX_H : afterCols;
   const noteY = boxesBottom + 22;
   const H = (view.note ? noteY + 10 : boxesBottom) + BITS.PAD;
   /** Left edge of the cell for bit position p (highest bit leftmost). */
   const cellX = (p: number) => x0 + (view.width - 1 - p) * col;
-  const boxX = (k: number) => (W - (view.boxes.length * (BITS.BOX_W + BITS.BOX_GAP) - BITS.BOX_GAP)) / 2 + k * (BITS.BOX_W + BITS.BOX_GAP);
+  // Boxes fill the reserved strip from its left end: one coming in later never moves the others.
+  const boxX = (k: number) => (W - (boxCount * (BITS.BOX_W + BITS.BOX_GAP) - BITS.BOX_GAP)) / 2 + k * (BITS.BOX_W + BITS.BOX_GAP);
   return { W, H, x0, bitsW, rowsTop, indexY, captionY, boxesTop, noteY, cellX, boxX, col };
 }
 

@@ -2,7 +2,7 @@ import type { AlgorithmModule, ParseError, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { splitLines } from '../../parseUtil';
 import { arrayVar, stackVar } from '../../varShapes';
-import MonoRenderer, { type MonoView } from '../../renderers/strings/MonoRenderer';
+import MonoRenderer, { withMonoReserve, type MonoView } from '../../renderers/strings/MonoRenderer';
 import { extraLines, parseCount, parseValues } from './common';
 
 export interface MonotonicStackInput {
@@ -130,7 +130,7 @@ const monotonicStack: AlgorithmModule<MonotonicStackInput, MonoView> = {
     { name: 'Equal values do not pop', input: '8\n3 3 3 5 3 3 5 5' },
   ],
   parse,
-  trace,
+  trace: (input) => withMonoReserve(trace(input)),
   Renderer: MonoRenderer,
 };
 

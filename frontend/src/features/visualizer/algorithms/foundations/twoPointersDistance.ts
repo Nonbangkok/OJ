@@ -2,7 +2,7 @@ import type { AlgorithmModule, Options, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { arrayVar } from '../../varShapes';
 import { splitLines } from '../../parseUtil';
-import PointerRowRenderer, { type PointerRowView } from '../../renderers/foundations/PointerRowRenderer';
+import PointerRowRenderer, { withPointerRowReserve, type PointerRowView } from '../../renderers/foundations/PointerRowRenderer';
 import { num, parseArrayProblem } from './shared';
 
 export interface SlowFastInput {
@@ -136,7 +136,7 @@ const twoPointersDistance: AlgorithmModule<SlowFastInput, SlowFastView> = {
     { name: 'Everything close together', input: '6 100\n3 5 8 13 21 34' },
   ],
   parse,
-  trace,
+  trace: (input) => withPointerRowReserve(trace(input)),
   Renderer: PointerRowRenderer,
 };
 

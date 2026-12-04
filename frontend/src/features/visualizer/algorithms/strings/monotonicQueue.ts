@@ -2,7 +2,7 @@ import type { AlgorithmModule, ParseError, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { parseIntStrict, splitLines, tokens } from '../../parseUtil';
 import { arrayVar, dequeVar } from '../../varShapes';
-import MonoRenderer, { type MonoView } from '../../renderers/strings/MonoRenderer';
+import MonoRenderer, { withMonoReserve, type MonoView } from '../../renderers/strings/MonoRenderer';
 import { extraLines, parseValues } from './common';
 
 export interface MonotonicQueueInput {
@@ -141,7 +141,7 @@ const monotonicQueue: AlgorithmModule<MonotonicQueueInput, MonoView> = {
     { name: 'Equal values', input: '8 3\n4 4 4 2 4 4 1 1' },
   ],
   parse,
-  trace,
+  trace: (input) => withMonoReserve(trace(input)),
   Renderer: MonoRenderer,
 };
 

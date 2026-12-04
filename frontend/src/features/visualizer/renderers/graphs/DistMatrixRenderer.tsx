@@ -66,7 +66,8 @@ export default function DistMatrixRenderer({ view }: { view: DistMatrixView }) {
       <table className={styles.table} aria-label={`Distance matrix of ${labels.length} nodes`}>
         <thead>
           <tr>
-            <th className={styles.corner} scope="col" />
+            {/* The label column is as wide as its longest label ("k=" and a name) on every step, so "k=" never widens the table. */}
+            <th className={styles.corner} scope="col" style={{ minWidth: Math.ceil(labelW * fit) }} />
             {labels.map((label, c) => (
               <th key={c} scope="col" className={`${styles.label} ${c === k ? styles.kLabel : ''}`} data-testid="dist-col-label" data-k={c === k ? 'true' : 'false'} data-motion-key={`col-${c}`} data-motion-value={c === k ? 'k' : ''}>
                 {c === k ? `k=${label}` : label}

@@ -16,6 +16,7 @@
 
 .eLine {
   display: flex;
+  line-height: 1.4;
   align-items: baseline;
   gap: calc(0.75rem * var(--viz-fit, 1));
   flex-wrap: wrap;
@@ -73,20 +74,26 @@
 
 .bit_current {
   border-color: var(--viz-current);
+  /* border-box: the 3px border does not change the bit's size. */
   border-width: 3px;
   color: var(--viz-current);
 }
 
+/* Its size (set inline) is the room of the fullest step; the matrices fill it from the top left. */
 .matrices {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
+  align-content: flex-start;
   gap: calc(1rem * var(--viz-fit, 1));
   max-width: 100%;
 }
 
+/* min-width: BLOCK_MIN_PX, the caption with its longest role word, so a block's width never depends on its role. */
 .block {
   margin: 0;
+  min-width: calc(5.25rem * var(--viz-fit, 1));
+  box-sizing: border-box;
   padding: calc(0.5rem * var(--viz-fit, 1)) calc(0.75rem * var(--viz-fit, 1));
   border: 2px solid var(--viz-muted);
   border-radius: 8px;
@@ -98,8 +105,10 @@
   border-color: var(--viz-read);
 }
 
+/* The thicker frame is paid for by 2px less padding: a block keeps its size whatever its role. */
 .block_written {
   border-width: 4px;
+  padding: calc(0.5rem * var(--viz-fit, 1) - 2px) calc(0.75rem * var(--viz-fit, 1) - 2px);
   border-color: var(--viz-current);
 }
 

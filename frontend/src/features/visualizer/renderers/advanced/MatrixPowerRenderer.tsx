@@ -40,6 +40,8 @@ const BLOCK_PAD_X_PX = 28;
 const BLOCK_PAD_Y_PX = 22;
 const CAPTION_PX = 24;
 const BLOCK_GAP_PX = 16;
+/** A block is at least as wide as its caption with the longest role word ("v written"), whatever its role. */
+const BLOCK_MIN_PX = 84;
 const BIT_W_PX = 22;
 const BIT_H_PX = 28;
 const BIT_GAP_PX = 2;
@@ -50,8 +52,29 @@ const PAD_X_PX = 24;
 const PAD_Y_PX = 32;
 const FIT_BOUNDS = textScaleBounds(12, 14);
 
-const blockWidth = (cols: number, digits: number): number => cols * (Math.max(CELL_MIN_PX, digits * DIGIT_PX + CELL_PAD_PX) + SPACING_PX) + BLOCK_PAD_X_PX;
+const blockWidth = (cols: number, digits: number): number =>
+  Math.max(BLOCK_MIN_PX, cols * (Math.max(CELL_MIN_PX, digits * DIGIT_PX + CELL_PAD_PX) + SPACING_PX) + BLOCK_PAD_X_PX);
 const blockHeight = (rows: number): number => rows * (CELL_H_PX + SPACING_PX) + SPACING_PX + BLOCK_PAD_Y_PX + CAPTION_PX;
+
+/**
+ * The room of the most matrices the trace draws at once at scale `s`, wrapping into rows like the flex layout: the
+ * widest row and the total height, in canvas px.
+ */
+function blocksAt(canvas: CanvasSize, reserve: MatrixReserve, s: number): { width: number; height: number } {
+  const widths = reserve.cols.map((c) => blockWidth(c, reserve.digits));
+  const content = (canvas.width - PAD_X_PX) / s;
+  let rows = 1;
+  let line = 0;
+  let widest = 0;
+  for (const w of widths) {
+    if (line > 0 && line + BLOCK_GAP_PX + w > content) {
+      rows++;
+      line = w;
+    } else line += (line > 0 ? BLOCK_GAP_PX : 0) + w;
+    widest = Math.max(widest, line);
+  }
+  return { width: Math.min(content, widest) * s, height: (rows * blockHeight(reserve.rows) + (rows - 1) * BLOCK_GAP_PX) * s };
+}
 
 /**
  * The scale at which the exponent, its bits and the matrices (wrapping into rows like the flex layout) are the largest
@@ -67,16 +90,7 @@ export function matrixPowerFit(canvas: CanvasSize, bitCount: number, reserve: Ma
     const content = (canvas.width - PAD_X_PX) / s;
     const perRow = Math.max(1, Math.floor((content + BIT_GAP_PX) / (BIT_W_PX + BIT_GAP_PX)));
     const bitRows = Math.max(1, Math.ceil(bitCount / perRow));
-    let rows = 1;
-    let line = 0;
-    for (const w of widths) {
-      if (line > 0 && line + BLOCK_GAP_PX + w > content) {
-        rows++;
-        line = w;
-      } else line += (line > 0 ? BLOCK_GAP_PX : 0) + w;
-    }
-    const blocks = rows * blockHeight(reserve.rows) + (rows - 1) * BLOCK_GAP_PX;
-    return (E_LINE_PX + E_BITS_GAP_PX + bitRows * BIT_H_PX + (bitRows - 1) * BIT_GAP_PX + SECTION_GAP_PX + blocks) * s + PAD_Y_PX;
+    return (E_LINE_PX + E_BITS_GAP_PX + bitRows * BIT_H_PX + (bitRows - 1) * BIT_GAP_PX + SECTION_GAP_PX) * s + blocksAt(canvas, reserve, s).height + PAD_Y_PX;
   };
   for (let s = byWidth; s > FIT_BOUNDS.min + 0.005; s = Math.round((s - 0.01) * 100) / 100) {
     if (heightAt(s) <= canvas.height) return s;
@@ -100,6 +114,10 @@ export default function MatrixPowerRenderer({ view }: { view: MatrixPowerView })
     rows: Math.max(1, ...matrices.map((m) => m.rows.length)),
   };
   const fit = matrixPowerFit(canvas, bits.length, reserve);
+  // The matrices keep the room of the most the trace ever draws at once (their rows as they wrap) and fill it from
+  // the left, so nothing moves when one comes or goes.
+  const room = canvas.width > 0 ? blocksAt(canvas, reserve, fit) : null;
+  const blocksRoom: CSSProperties | undefined = room ? { width: Math.floor(room.width), minHeight: Math.floor(room.height) } : undefined;
   const last = bits.length - 1;
   const bitState = (i: number): 'done' | 'current' | 'pending' => {
     const fromRight = last - i;
@@ -129,7 +147,7 @@ export default function MatrixPowerRenderer({ view }: { view: MatrixPowerView })
           ))}
         </ol>
       </div>
-      <div className={styles.matrices}>
+      <div className={styles.matrices} style={blocksRoom}>
         {matrices.map((m) => (
           <figure key={m.name} className={`${styles.block} ${styles[`block_${m.role}`]}`} data-testid="matrix-block" data-name={m.name} data-role={m.role}>
             <figcaption className={styles.caption}>

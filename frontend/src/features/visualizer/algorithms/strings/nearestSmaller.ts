@@ -2,7 +2,7 @@ import type { AlgorithmModule, ParseError, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { splitLines } from '../../parseUtil';
 import { arrayVar, stackVar } from '../../varShapes';
-import MonoRenderer, { type MonoView } from '../../renderers/strings/MonoRenderer';
+import MonoRenderer, { withMonoReserve, type MonoView } from '../../renderers/strings/MonoRenderer';
 import { extraLines, parseCount, parseValues } from './common';
 
 export interface NearestSmallerInput {
@@ -146,7 +146,7 @@ const nearestSmaller: AlgorithmModule<NearestSmallerInput, MonoView> = {
     { name: 'Decreasing: R is always the right neighbour', input: '6\n6 5 4 3 2 1' },
   ],
   parse,
-  trace,
+  trace: (input) => withMonoReserve(trace(input)),
   Renderer: MonoRenderer,
 };
 

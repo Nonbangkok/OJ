@@ -2,7 +2,7 @@ import type { AlgorithmModule, ParseError, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { parseIntStrict, splitLines, tokens } from '../../parseUtil';
 import { arrayVar } from '../../varShapes';
-import SweepRenderer, { type SweepEvent, type SweepView } from '../../renderers/strings/SweepRenderer';
+import SweepRenderer, { withSweepReserve, type SweepEvent, type SweepView } from '../../renderers/strings/SweepRenderer';
 import { parseIntervalLines } from './common';
 
 export interface OfflineQueriesInput {
@@ -182,7 +182,7 @@ const offlineQueries: AlgorithmModule<OfflineQueriesInput, SweepView> = {
     { name: 'Every point on an endpoint', input: '3 3\n2 5\n5 9\n9 9\n5 9 2' },
   ],
   parse,
-  trace,
+  trace: (input) => withSweepReserve(trace(input)),
   Renderer: SweepRenderer,
 };
 

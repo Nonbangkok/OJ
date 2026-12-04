@@ -32,22 +32,29 @@ export interface MeetView {
   note: string | null;
 }
 
-/** Size at scale 1 (CSS px), matching MeetRenderer.module.css; the chips wrap, so the height is worked out per scale. */
+/**
+ * Size at scale 1 (CSS px), matching MeetRenderer.module.css (which sets the line height and the chip's height): the
+ * chips wrap, so the height is worked out per scale.
+ */
 const CHIP_W = 40;
-const CHIP_ROW = 28;
-const GAP = 4;
+const CHIP_ROW = 29;
 const ROOT_PAD_Y = 28;
 const ROOT_PAD_X = 16;
-const HEAD = 34 + 34;
-const HALF_FIXED = 26 + 24 + 16;
+const GAP = 4;
+/** The facts line and the note line. */
+const HEAD = 29 + 29;
+/** A half's title, its sums label and its bottom margin. */
+const HALF_FIXED = 60;
 
 /** The drawing's height at `fit` in a canvas `width` wide: header, then each half's title and its wrapped chips. */
 export function meetHeightAt(counts: number[], fit: number, width: number): number {
-  const perRow = Math.max(1, Math.floor((width - 2 * ROOT_PAD_X * fit + GAP * fit) / ((CHIP_W + GAP) * fit)));
+  const perRow = Math.max(1, Math.floor((width - 2 * ROOT_PAD_X * fit + GAP * fit) / (CHIP_W * fit)));
   let height = (ROOT_PAD_Y + HEAD) * fit;
   for (const count of counts) height += (HALF_FIXED + Math.ceil(count / perRow) * CHIP_ROW) * fit;
   return height;
 }
+
+const hidden = { visibility: 'hidden' } as const;
 
 function Half({ half, letter }: { half: MeetHalf; letter: 'L' | 'R' }) {
   // A sum is told by its value; equal sums look the same, so they are told by their order. A sorted list keeps every chip's key.
@@ -67,8 +74,16 @@ function Half({ half, letter }: { half: MeetHalf; letter: 'L' | 'R' }) {
         {letter} = subset sums{half.sums !== null && ` (${half.sums.length})`}
         {half.sorted && ', sorted'}
       </div>
+      {/* Every half keeps the room of all its 2^k sums (invisible until built), so the drawing keeps its height. */}
       {half.sums === null ? (
-        <div className={styles.empty}>not built yet</div>
+        <div className={styles.unbuilt}>
+          <ul className={styles.chips} aria-hidden="true" style={hidden}>
+            {Array.from({ length: 2 ** half.weights.length }, (_, i) => (
+              <li key={i} className={styles.chip}>0</li>
+            ))}
+          </ul>
+          <div className={styles.empty}>not built yet</div>
+        </div>
       ) : (
         <ul className={styles.chips}>
           {half.sums.map((chip, i) => (
@@ -82,6 +97,9 @@ function Half({ half, letter }: { half: MeetHalf; letter: 'L' | 'R' }) {
             >
               {chip.text}
             </li>
+          ))}
+          {Array.from({ length: 2 ** half.weights.length - half.sums.length }, (_, i) => (
+            <li key={`spare-${i}`} className={styles.chip} aria-hidden="true" style={hidden}>0</li>
           ))}
         </ul>
       )}
@@ -110,10 +128,12 @@ export default function MeetRenderer({ view }: { view: MeetView }) {
           <dd data-testid="meet-best">{best ?? '-'}</dd>
         </div>
       </dl>
-      {note !== null && (
+      {note !== null ? (
         <p className={styles.note} data-testid="meet-note">
           {note}
         </p>
+      ) : (
+        <p className={styles.note} aria-hidden="true">{'\u00a0'}</p>
       )}
       <Half half={left} letter="L" />
       <Half half={right} letter="R" />

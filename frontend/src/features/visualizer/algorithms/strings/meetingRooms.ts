@@ -2,7 +2,7 @@ import type { AlgorithmModule, ParseError, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { splitLines } from '../../parseUtil';
 import { arrayVar } from '../../varShapes';
-import SweepRenderer, { type SweepEvent, type SweepView } from '../../renderers/strings/SweepRenderer';
+import SweepRenderer, { withSweepReserve, type SweepEvent, type SweepView } from '../../renderers/strings/SweepRenderer';
 import { extraLines, parseCount, parseIntervalLines } from './common';
 
 export interface MeetingRoomsInput {
@@ -162,7 +162,7 @@ const meetingRooms: AlgorithmModule<MeetingRoomsInput, SweepView> = {
     { name: 'Everyone at once', input: '4\n2 10\n2 10\n2 10\n2 10' },
   ],
   parse,
-  trace,
+  trace: (input) => withSweepReserve(trace(input)),
   Renderer: SweepRenderer,
 };
 

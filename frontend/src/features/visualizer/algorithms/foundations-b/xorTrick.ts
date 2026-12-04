@@ -1,7 +1,7 @@
 import type { AlgorithmModule, ParseError, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { byLine, parseIntStrict, splitLines, tokens } from '../../parseUtil';
-import BitsRenderer, { type BitsView } from '../../renderers/foundations-b/BitsRenderer';
+import BitsRenderer, { withBitsReserve, type BitsView } from '../../renderers/foundations-b/BitsRenderer';
 
 export interface XorInput {
   n: number;
@@ -114,7 +114,7 @@ const xorTrick: AlgorithmModule<XorInput, BitsView> = {
     { name: 'A single value', input: '1\n13' },
   ],
   parse,
-  trace,
+  trace: (input) => withBitsReserve(trace(input)),
   Renderer: BitsRenderer,
 };
 

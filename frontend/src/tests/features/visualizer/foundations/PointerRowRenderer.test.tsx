@@ -4,6 +4,7 @@ import PointerRowRenderer, {
   POINTER_ROW,
   cellState,
   pointerRowNaturalWidth,
+  pointerRowReserve,
   type PointerRowView,
 } from '../../../../features/visualizer/renderers/foundations/PointerRowRenderer';
 
@@ -109,5 +110,20 @@ describe('PointerRowRenderer', () => {
     });
     const slot = Math.max(POINTER_ROW.MIN_SLOT_PX, POINTER_ROW.SLOT_PX * fit);
     expect(13 * slot + 12 * POINTER_ROW.GAP_PX * fit + POINTER_ROW.PAD_X_PX).toBeLessThanOrEqual(416);
+  });
+
+  it('reserves the most slots and values of the whole trace for every step', () => {
+    const grown = { ...base, values: [1, 3, 5, 7, 9, 11] };
+    const ghost: PointerRowView = { ...base, pointers: [{ name: 'r', index: 5 }] };
+    const erased = { ...base, values: [1, 3] };
+    expect(pointerRowReserve([base, grown, ghost, erased])).toEqual(Array(4).fill({ slots: 6, values: 6 }));
+  });
+
+  it('keeps the reserved room with hidden, unkeyed slots', () => {
+    const { container } = render(<PointerRowRenderer view={{ ...base, values: [1, 3], reserve: { slots: 5, values: 5 } }} />);
+    expect(screen.getAllByTestId('cell')).toHaveLength(2);
+    const spare = container.querySelectorAll('[aria-hidden="true"][style*="hidden"]');
+    expect(spare).toHaveLength(3);
+    spare.forEach((el) => expect(el.querySelector('[data-motion-key]')).toBeNull());
   });
 });

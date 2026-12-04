@@ -2,7 +2,7 @@ import type { AlgorithmModule, ParseError, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { parseIntStrict, splitLines, tokens } from '../../parseUtil';
 import { pairsVar } from '../../varShapes';
-import SweepRenderer, { type SweepEvent, type SweepView } from '../../renderers/strings/SweepRenderer';
+import SweepRenderer, { withSweepReserve, type SweepEvent, type SweepView } from '../../renderers/strings/SweepRenderer';
 import { parseCount } from './common';
 
 export interface SweepLineInput {
@@ -159,7 +159,7 @@ const sweepLine: AlgorithmModule<SweepLineInput, SweepView> = {
     { name: 'Disjoint', input: '3\n0 2\n5 6\n9 12' },
   ],
   parse,
-  trace,
+  trace: (input) => withSweepReserve(trace(input)),
   Renderer: SweepRenderer,
 };
 

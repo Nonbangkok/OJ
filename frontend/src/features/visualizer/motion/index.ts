@@ -17,5 +17,5 @@ export {
 } from './canvasSize';
 export { FitSvg, type FitSvgProps } from './FitSvg';
 export { MotionLayer, MOTION_KEY, MOTION_SCOPE, MOTION_VALUE, type MotionLayerProps } from './MotionLayer';
-export { motionDuration, planMotion, shouldAnimate, layerResized, type Navigation } from './motionLogic';
+export { commonShift, motionDuration, planMotion, shouldAnimate, layerResized, type Navigation, type PlanOptions, type Shift } from './motionLogic';
 export { useMeasureCanvas } from './useMeasureCanvas';

@@ -2,6 +2,7 @@ import { render } from '@testing-library/react';
 import { VISUALIZER } from '../../../config/constants';
 import {
   canvasScale,
+  commonShift,
   fitScale,
   layerResized,
   motionDuration,
@@ -177,6 +178,79 @@ describe('planMotion', () => {
       { key: 'slot', dx: 0, dy: -50, sx: 1, sy: 1 },
       { key: 'bar', dx: -10, dy: 0, sx: 0.5, sy: 1 },
     ]);
+  });
+
+  describe('a drawing that moved as a whole', () => {
+    /** A row of `n` 40px cells, 48px apart, starting at (x, y); `value` per cell. */
+    const row = (n: number, x = 0, y = 0, value = (i: number) => String(i)): Map<string, MotionBox> =>
+      new Map(Array.from({ length: n }, (_, i) => [`c${i}`, box(x + i * 48, y, value(i), 40, 40)]));
+
+    it('snaps a pure shift: the drawing re-centred, nothing moved within it', () => {
+      const prev = row(6);
+      const next = row(6, 0, -30);
+      expect(commonShift(prev, next)).toEqual({ dx: 0, dy: -30 });
+      expect(planMotion(prev, next)).toEqual({ moved: [], entered: [], changed: [] });
+      // A ghost cell came in at the end and the row re-centred 24px left: only the new cell fades in.
+      const grown = row(7, -24);
+      expect(planMotion(prev, grown)).toEqual({ moved: [], entered: ['c6'], changed: [] });
+    });
+
+    it('animates only the key that moved within a shifted drawing, by its relative move', () => {
+      const prev = new Map([...row(6), ['ptr', box(0, 60, null, 10, 16)]]);
+      const next = new Map([...row(6, 0, -30), ['ptr', box(96, 30, null, 10, 16)]]);
+      expect(planMotion(prev, next).moved).toEqual([{ key: 'ptr', dx: -96, dy: 0, sx: 1, sy: 1 }]);
+    });
+
+    it('keeps the value pulse of a shifted key and slides it only by its own move', () => {
+      const prev = row(6);
+      const next = row(6, 0, -30, (i) => (i === 2 ? '9' : String(i)));
+      expect(planMotion(prev, next)).toEqual({ moved: [], entered: [], changed: ['c2'] });
+    });
+
+    it('still counts as a shift when two-thirds of the keys moved together', () => {
+      // Six cells shifted up 30px; three pointer marks stayed (they now point elsewhere) and move by +30 relative to it.
+      const marks = (y: number) => [0, 1, 2].map((i) => [`m${i}`, box(i * 96, y, null, 10, 10)] as [string, MotionBox]);
+      const prev = new Map([...row(6), ...marks(60)]);
+      const next = new Map([...row(6, 0, -30), ...marks(60)]);
+      expect(commonShift(prev, next)).toEqual({ dx: 0, dy: -30 });
+      const plan = planMotion(prev, next);
+      expect(plan.moved.map((m) => [m.key, m.dx, m.dy])).toEqual([['m0', 0, -30], ['m1', 0, -30], ['m2', 0, -30]]);
+    });
+
+    it('allows half a pixel of rounding between keys that moved together', () => {
+      const prev = row(6);
+      const next = new Map([...row(6, 0, -30)].map(([k, b], i) => [k, { ...b, y: b.y + (i % 2 ? 0.5 : 0) }]));
+      expect(planMotion(prev, next).moved).toEqual([]);
+    });
+
+    it('still animates a real collective move: a reversal, where the keys move by different amounts', () => {
+      const prev = row(6);
+      const next = new Map([...row(6)].map(([k, b], i) => [k, { ...b, x: (5 - i) * 48 }]));
+      expect(commonShift(prev, next)).toEqual({ dx: 0, dy: 0 });
+      expect(planMotion(prev, next).moved.map((m) => m.dx)).toEqual([-240, -144, -48, 48, 144, 240]);
+    });
+
+    it('needs more than half of the keys and at least three to call it a shift', () => {
+      // Half moved together: a real move of half the drawing (a swap of two halves), not a re-centre.
+      const prev = row(4);
+      const next = new Map([...row(4)].map(([k, b], i) => [k, i < 2 ? { ...b, y: b.y + 30 } : b]));
+      expect(commonShift(prev, next)).toEqual({ dx: 0, dy: 0 });
+      expect(planMotion(prev, next).moved).toHaveLength(2);
+      // Two keys that moved together are a move.
+      expect(planMotion(row(2), row(2, 0, 30)).moved).toHaveLength(2);
+    });
+
+    it('lets keys whose size changed vote no shift (a zoomed drawing animates as it did)', () => {
+      const prev = row(4);
+      const next = new Map([...row(4, 0, -30)].map(([k, b]) => [k, { ...b, w: 50, h: 50 }]));
+      expect(commonShift(prev, next)).toEqual({ dx: 0, dy: 0 });
+    });
+  });
+
+  it('with slide off, moves nothing but still fades new keys in and pulses changed values', () => {
+    const prev = new Map([['a', box(0, 0, '1')], ['b', box(40, 0, '2')]]);
+    const next = new Map([['a', box(300, 0, '1')], ['b', box(340, 20, '3')], ['c', box(0, 0, '4')]]);
+    expect(planMotion(prev, next, { slide: false })).toEqual({ moved: [], entered: ['c'], changed: ['b'] });
   });
 
   it('anchoredShift picks the smallest of the start, centre and end shifts', () => {
@@ -383,6 +457,62 @@ describe('MotionLayer', () => {
       { transform: `translate(-36px, 0px) scale(${VISUALIZER.MOTION_PULSE_SCALE})`, offset: 0.4 },
       { transform: 'none' },
     ]);
+  });
+
+  it('with slide off (the Variables panel), a chip that only reflowed takes its new place at once; new chips fade, changed values pulse', () => {
+    const Chips = ({ extra, v }: { extra: boolean; v: string }) => (
+      <div>
+        {extra && <span data-motion-key="tmp" data-motion-value="7">7</span>}
+        <span data-motion-key="mSize" data-motion-value={v}>{v}</span>
+        <span data-motion-key="mCap" data-motion-value="8">8</span>
+      </div>
+    );
+    boxes = { mSize: [0, 0, 40, 20], mCap: [48, 0, 40, 20] };
+    const { rerender } = render(
+      <MotionLayer stepKey={1} singleStep duration={320} slide={false} trackHeight={false}>
+        <Chips extra={false} v="3" />
+      </MotionLayer>,
+    );
+    boxes = { tmp: [0, 0, 40, 20], mSize: [287, 0, 40, 20], mCap: [335, 0, 40, 20] };
+    rerender(
+      <MotionLayer stepKey={2} singleStep duration={320} slide={false} trackHeight={false}>
+        <Chips extra v="4" />
+      </MotionLayer>,
+    );
+    const byKey = Object.fromEntries(animations.map((a) => [a.el.getAttribute('data-motion-key'), a.keyframes]));
+    expect(Object.keys(byKey).sort()).toEqual(['mSize', 'tmp']);
+    expect(byKey.tmp[0]).toMatchObject({ opacity: 0 });
+    expect(byKey.mSize).toEqual([
+      { transform: 'none' },
+      { transform: `scale(${VISUALIZER.MOTION_PULSE_SCALE})`, offset: 0.4 },
+      { transform: 'none' },
+    ]);
+    expect(animations.some((a) => JSON.stringify(a.keyframes).includes('translate'))).toBe(false);
+  });
+
+  it('a drawing that re-centred because a part appeared snaps; the new part fades in and what moved inside it slides', () => {
+    const Row = ({ ghost, at }: { ghost: boolean; at: number }) => (
+      <div>
+        {[0, 1, 2, 3].map((i) => <div key={i} data-motion-key={`c${i}`} data-motion-value="0" />)}
+        {ghost && <div data-motion-key="ghost" />}
+        <div data-motion-key="ptr" data-at={at} />
+      </div>
+    );
+    boxes = { c0: [24, 0, 40, 40], c1: [72, 0, 40, 40], c2: [120, 0, 40, 40], c3: [168, 0, 40, 40], ptr: [24, 50, 10, 16] };
+    const { rerender } = render(
+      <MotionLayer stepKey={1} singleStep duration={320}>
+        <Row ghost={false} at={0} />
+      </MotionLayer>,
+    );
+    boxes = { c0: [0, 0, 40, 40], c1: [48, 0, 40, 40], c2: [96, 0, 40, 40], c3: [144, 0, 40, 40], ghost: [192, 0, 40, 40], ptr: [192, 50, 10, 16] };
+    rerender(
+      <MotionLayer stepKey={2} singleStep duration={320}>
+        <Row ghost at={4} />
+      </MotionLayer>,
+    );
+    const byKey = Object.fromEntries(animations.map((a) => [a.el.getAttribute('data-motion-key'), a.keyframes]));
+    expect(Object.keys(byKey).sort()).toEqual(['ghost', 'ptr']);
+    expect(byKey.ptr[0]).toEqual({ transform: 'translate(-192px, 0px) scale(1, 1)' });
   });
 
   /** A row of cells in its own scroll container, with a pointer inside it that moves one cell per step. */
