@@ -296,3 +296,18 @@ export function SlidingWindowDistinctIllustration() {
     </Frame>
   );
 }
+
+/** A sorted row of distinct values with the `it` pointer on the first value >= x; the smaller ones are dashed. */
+export function SortUniqueLowerBoundIllustration() {
+  const values = [1, 3, 5, 7, 9];
+  const it = 2;
+  return (
+    <Frame>
+      <Row values={values} y={26} kind={(k) => (k < it ? 'out' : k === it ? 'result' : 'idle')} />
+      <Pointer i={it} count={5} y={56} label="it" color="var(--viz-visited)" />
+      <text x={100} y={16} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-muted)', fontFamily: 'var(--font-family-mono)', fontVariantLigatures: 'none' }}>
+        first value &gt;= x
+      </text>
+    </Frame>
+  );
+}

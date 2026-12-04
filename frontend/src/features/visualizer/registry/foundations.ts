@@ -1,4 +1,4 @@
-import { BinarySearchAnswerIllustration, SlidingWindowDistinctIllustration, SlidingWindowFixedIllustration, SortClashIllustration, SlidingWindowFlexibleIllustration, TwoPointersDistanceIllustration, TwoPointersIllustration, TwoPointersMergeIllustration } from '../illustrations/foundations';
+import { BinarySearchAnswerIllustration, SlidingWindowDistinctIllustration, SlidingWindowFixedIllustration, SortClashIllustration, SortUniqueLowerBoundIllustration, SlidingWindowFlexibleIllustration, TwoPointersDistanceIllustration, TwoPointersIllustration, TwoPointersMergeIllustration } from '../illustrations/foundations';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -150,5 +150,22 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(n log n)',
     Illustration: SlidingWindowDistinctIllustration,
     load: () => import('../algorithms/foundations/slidingWindowDistinct'),
+  },
+  {
+    slug: 'sort-unique-lower-bound',
+    name: 'sort, unique and lower_bound',
+    nameTh: 'sort + unique + lower_bound: ค่าที่ต่างกันและตำแหน่งของ x',
+    tags: ['sort', 'เรียง', 'unique', 'erase', 'ค่าซ้ำ', 'duplicates', 'lower_bound', 'iterator', 'std::lower_bound', 'distinct', 'ค่าที่ต่างกัน'],
+    track: 'foundations',
+    order: 211,
+    lessonSlug: 'containers-sorting',
+    summaryTh: 'หาค่าที่ต่างกันด้วย sort แล้ว erase(unique(...)) จากนั้นถามด้วย lower_bound ว่า x อยู่ในรายการไหม และมีกี่ค่าที่น้อยกว่า x',
+    howItWorksTh:
+      'unique ยุบสมาชิกที่ติดกันและเท่ากันให้เหลือตัวเดียว ย้ายตัวที่ไม่ซ้ำมาไว้ด้านหน้า แล้วคืน iterator ชี้จุดสิ้นสุดของส่วนนั้น มันไม่ได้ลบอะไรจริง ๆ ต้อง erase ทิ้งเอง '
+      + 'และเพราะมันดูแค่ตัวที่ติดกัน ต้อง sort ก่อนทุกครั้ง พอ v เรียงและไม่ซ้ำแล้ว lower_bound(v.begin(), v.end(), x) คืน iterator ไปยังตัวแรกที่ >= x ใน O(log N) (ถ้าไม่มีจะได้ v.end()) '
+      + 'ลบด้วย v.begin() ได้ดัชนี = จำนวนค่าที่ต่างกันที่น้อยกว่า x และเช็ก it != v.end() ก่อนอ่าน *it เสมอ หน้านี้วาด sort, unique และ lower_bound อย่างละก้าวเดียว เพราะบทเรียนเรียกมันตรง ๆ',
+    complexity: 'O(n log n + q log n)',
+    Illustration: SortUniqueLowerBoundIllustration,
+    load: () => import('../algorithms/foundations/sortUniqueLowerBound'),
   },
 ];
