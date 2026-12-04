@@ -101,43 +101,116 @@ transition on `prefers-reduced-motion`, and size itself to the canvas as below.
 
 ## Size and motion (`motion/`)
 
-The Viewer measures the canvas and wraps every renderer in a `MotionLayer`. A renderer needs no animation code:
-it sizes itself from the canvas and puts attributes on what moves. Copy `PointerRowRenderer` (HTML) or
-`GraphRenderer` / `TreeRenderer` (SVG).
+The Viewer measures the canvas and wraps every renderer in a `MotionLayer` (and the Variables panel in another).
+A renderer needs no animation code: it sizes itself from the canvas and puts attributes on what moves. Copy
+`PointerRowRenderer` or `ArrayRenderer` (HTML), `GridRenderer` (HTML with an overlay), or `GraphRenderer` /
+`TreeRenderer` (SVG). Everything here is imported from `features/visualizer/motion`.
 
-**Fill.** At the default example the drawing covers at least ~60% of the canvas width or height, with no page
-side scroll, at 1440 x 900, 1280 x 800 and 390 x 844. Rendered text stays between 11px and ~28px; nothing grows
-past 2.25x (1.25x on a phone). A large input shrinks to the 11px floor, then the canvas scrolls.
+### Fill
+
+At the default example the drawing covers at least ~60% of the canvas width or height, with no page side scroll,
+at 1440 x 900, 1280 x 800 and 390 x 844. Rendered text stays between 11px and ~28px; nothing grows past 2.25x
+(1.25x on a phone). A large input shrinks to the 11px floor, then the drawing scrolls.
 
 | Tool | Use it for |
 |---|---|
 | `useCanvasSize()` | `{ width, height, scale, phone }`: the canvas content box in CSS px. `phone`: the height follows the drawing, so only the width binds. Outside a Viewer (renderer tests) it is unmeasured (`width` 0) and every fit is 1. |
-| `var(--viz-scale, 1)` | Set on the canvas: `clamp(1, min(w / 520, h / 360), 2.25)`, on phones `clamp(1, w / 360, 1.25)`. Enough for a small CSS drawing: `width: calc(2.5rem * var(--viz-scale, 1))`. It does not know your drawing's size, so it rarely reaches the fill goal on a wide, short canvas. |
-| `useFitScale(naturalW, naturalH, { min, max, insetX, insetY, axis })` | The scale that makes a drawing of that natural size (CSS px at scale 1) the largest that fits. Set it on your root as `--viz-fit` and write every size as `calc(2.75rem * var(--viz-fit, 1))`. Compute the natural size from what is constant for the whole trace (n, rows x cols, the labels), never from the step, or the drawing would change size between steps; reserve room for things that come and go (a ghost cell, a "not found" line). `insetX` / `insetY` are the px you leave free (unscaled padding). `axis: 'width'` for a part of a taller drawing. |
-| `textScaleBounds(smallestPx, largestPx)` | `{ min, max }` that keep your smallest font at 11px or more and your largest at 28px or less. Pass it as the bounds. Text that must not shrink: use `max(1, fit)` for it (`--viz-fit-text` in PointerRowRenderer). |
-| `<FitSvg viewWidth viewHeight fit={{ ...textScaleBounds(14, 15), insetX, insetY }}>` | An `<svg>` with that viewBox at the largest size that fits (`preserveAspectRatio="xMidYMid meet"`); below `fit.min` it keeps the minimum and the canvas scrolls. Replaces `width: 100%` / `max-height: 100cqh` CSS. |
+| `var(--viz-scale, 1)` | Set on the canvas: `clamp(1, min(w / 520, h / 360), 2.25)`, on phones `clamp(1, w / 360, 1.25)`. Enough for a small CSS drawing: `width: calc(2.5rem * var(--viz-scale, 1))`. It does not know your drawing's size, so on the wide layout (canvas ~520px wide, scale 1) it does not reach the fill goal: use a fit. |
+| `useFitScale(naturalW, naturalH, { min, max, insetX, insetY, axis })` | The scale that makes a drawing of that natural size (CSS px at scale 1) the largest that fits. Set it on your root as `--viz-fit` and write every size as `calc(2.75rem * var(--viz-fit, 1))`. Compute the natural size from what is constant for the whole trace (n, rows x cols, the labels), never from the step, or the drawing would change size between steps; reserve room for things that come and go (a ghost cell, a "not found" line). The natural size counts only what scales: `insetX` / `insetY` are the px that do not (padding, fixed `gap`s: `(n - 1) * gap`). `axis: 'width'` for a part of a taller drawing. |
+| `textScaleBounds(smallestPx, largestPx)` | `{ min, max }` that keep your smallest font at 11px or more and your largest at 28px or less. Spread it into the options. Text that must not shrink: use `max(1, fit)` for it (`--viz-fit-text` in PointerRowRenderer). |
+| `<FitSvg viewWidth viewHeight fit={{ ...textScaleBounds(14, 15), insetX, insetY }}>` | An `<svg>` with that viewBox at the largest size that fits (`preserveAspectRatio="xMidYMid meet"`, `data-fit-scale` = the scale); below `fit.min` it keeps the minimum and scrolls. Its size is inline style, so delete any `width: 100%` / `max-height` rule on the svg (only a `style` prop overrides it). |
 
-**Motion.** Between two consecutive steps (Next, Prev, Play) the layer compares every keyed element's box with the
-previous step's: what moved slides from its old box (a size change stretches with it), new keys fade and grow in,
-and a key whose value changed pulses once. Jumps (slider, First, Last, Examples, new input), a resize and
-`prefers-reduced-motion` show the step as is. Duration: `min(320ms, 0.45 x BASE_STEP_MS / speed)`. Animations use
-the Web Animations API with no fill, so the final frame of a step is identical with or without motion.
+**Measuring fill and text size** (do it at the three viewports, default example, a few steps in): in a Playwright
+scratch script, take the canvas box `page.getByRole('region', { name: 'Visualization' }).boundingBox()` and the
+union of the boxes of everything your renderer draws (`[data-motion-layer] *`, skipping zero-size boxes, or your
+root's single child); fill = union width / canvas width and union height / canvas height (one of them >= 0.6).
+Text: the smallest and largest `getComputedStyle(el).fontSize` over the drawing's text elements (HTML), or font
+size x `data-fit-scale` for SVG text; both within 11-28px. Also check `document.documentElement.scrollWidth <=
+innerWidth` (no page side scroll).
+
+### Motion
+
+Between two consecutive steps (Next, Prev, a Play tick) the layer compares every keyed element's box with the
+previous step's:
+- what moved slides from its old box;
+- an empty shape (a window bar, an outline) also stretches from its old size, while an element with text never
+  stretches: it slides at its new size;
+- new keys fade and grow in from 0.85;
+- a key whose value changed pulses once at its new size (and slides too if it also moved).
+
+Jumps (slider, First, Last, Home/End, Examples, new input), a resize of the layer and `prefers-reduced-motion`
+show the step as is. Duration: `min(320ms, 0.45 x BASE_STEP_MS / speed)`, easing `cubic-bezier(0.2, 0, 0, 1)`.
+Animations use the Web Animations API with no fill and are cancelled before the next step, so the final frame of a
+step is identical with or without motion.
+
+Boxes are measured in scroll-content coordinates: scrolling a container inside the drawing (by the user, or by your
+renderer's own auto-scroll after a step, as SegmentTree, Fenwick, RootedTree, DpTable and RecursionTree do) is not
+motion. A keyed element scrolled out of view still animates, off screen.
 
 | Attribute | Meaning |
 |---|---|
 | `data-motion-key="ptr-i"` | The identity of something across steps. Key what moves (a pointer label, a marker, a value that travels) and what should pulse. The same key in the next step, wherever it is in the DOM, is the same thing: a pointer rendered under another cell slides there. |
-| `data-motion-value={String(v)}` | On a keyed element: when it changes and the element stayed in place, it pulses once (a distance, a filled cell, a node's state). |
+| `data-motion-value={String(v)}` | On a keyed element: when it changes, the element pulses once (a distance, a filled cell, a node's state). |
 | `data-motion-scope={id}` | On a container: prefixes the keys inside it, so two parts of a drawing (two rows, a var block) can use the same key names. `useId()` is fine: it is stable from step to step. |
 
-Rules (the layer warns once in the console in dev when one is broken):
+Rules (the layer warns once in the console in dev when one of the first four is broken; check the console at
+every step of your example):
 
 - Keys are unique within a drawing (use a scope for repeated parts).
 - Keyed elements never nest: key the leaves (a `<g>` around a circle and its id, the label beside it), not their parent.
-- On SVG, key an element without a `transform` attribute (wrap it in a `<g>`): the motion uses the CSS transform.
+- A keyed HTML element is not `display: inline` (a transform does not move an inline box): give a keyed `<span>`
+  `display: inline-block` (see `.badgeText` in PointerRowRenderer).
+- On SVG, key an element with no transform at rest, neither a `transform` attribute nor a CSS `transform` (wrap it
+  in a `<g>`): the motion uses the CSS transform, and keyed SVG elements get `transform-box: fill-box;
+  transform-origin: center`, which would change how such a transform renders.
+- The renderer is a pure function of `view` and the canvas size: no `useState` or effect that changes layout, no
+  `React.lazy` / Suspense, nothing that resizes after the commit (fonts are loaded first). The layer measures only
+  when the Viewer re-renders it; a layout change it does not see makes the next step slide from a stale box. An
+  effect that only scrolls is fine (see above).
+- Absolutely positioned overlays in a CSS grid (an outline over a cell) name both lines:
+  ``gridRow: `${r + 1} / span 1` ``, same for the column. With only a start line the end line is `auto`, which for
+  an absolutely positioned grid item is the grid's edge: the overlay covers the rest of the grid.
 - Choose keys for the meaning you want: by position (`cell-3`, a cell that stays and pulses when written) or by
-  identity (`v-7#0`, the first value 7, which travels when the value moves to another slot, as in a heap sift).
+  identity (a value that travels when it moves to another slot, as in a heap sift). Prefer ids the trace already
+  has (a node id, an edge `u-v`). Keys built from values (`v-7#0`, the first 7) remap when values repeat: in the
+  queue `[3, 5, 3]`, popping the front makes the second 3 take `3#0` and slide from the front while `3#1` vanishes.
+  That is plausible, not exact; use it only where the trace has no ids.
 - Keep `data-state` and colour changes as CSS transitions gated on reduced motion; the layer only moves and pulses.
 - Do not key text that changes every step without moving (a readout): it would pulse on every step.
+
+### Testing motion
+
+Unit tests (jsdom) have no layout: test your keys (`data-motion-key`, `-value`, `-scope` on the right elements),
+not the motion. In Playwright, `playwright.config.ts` forces `reducedMotion: 'reduce'` for stable screenshots,
+which turns motion off; a motion check must opt back in and record the layer's `Element.animate` calls (the
+`step motion` tests in `tests/visual/visualizer.spec.ts` are the template):
+
+```ts
+test.describe('my entry, motion', () => {
+  test.use({ reducedMotion: 'no-preference' });
+  test('moves on Next, not on Last', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __motion: string[] };
+      w.__motion = [];
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function record(this: Element, frames, options) {
+        w.__motion.push(this.getAttribute('data-motion-key') ?? '');
+        return animate.call(this, frames, options);
+      };
+    });
+    const take = () => page.evaluate(() => { const w = window as unknown as { __motion: string[] }; const l = w.__motion; w.__motion = []; return l; });
+    await page.goto('/visualizer/my-entry');
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    expect((await take()).length).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Last', exact: true }).click();
+    expect(await take()).toEqual([]);
+  });
+});
+```
+
+`document.getAnimations()` right after a click also works, but it includes CSS transitions (filter out
+`CSSTransition`) and misses motions that already finished. If your drawing scrolls inside, also scroll it by hand
+(`el.scrollLeft = 300`) before a Next and check that only the keys that really moved got a `translate`.
 
 ## Registry entry and illustration
 
