@@ -1,9 +1,9 @@
-import type { AlgorithmModule, Options, ParseError, Step } from '../../types';
+import type { AlgorithmModule, Options, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { arrayVar } from '../../varShapes';
-import { byLine, parseIntStrict, splitLines, tokens } from '../../parseUtil';
+import { splitLines } from '../../parseUtil';
 import PointerRowRenderer, { type PointerRowView } from '../../renderers/foundations/PointerRowRenderer';
-import { isSorted, num, parseRow } from './shared';
+import { num, parseArrayProblem } from './shared';
 
 export interface TwoPointersInput {
   a: number[];
@@ -59,44 +59,15 @@ const L = {
 };
 
 function parse(text: string, _options: Options) {
-  const lines = splitLines(text);
-  const errors: ParseError[] = [];
-  const head = lines.length > 0 ? tokens(lines[0]) : [];
-  let n: number | null = null;
-  let x = 0;
-  if (head.length !== 2) {
-    errors.push({ line: 1, message: 'Line 1 must be "n X" (two integers).' });
-  } else {
-    n = parseIntStrict(head[0], LIMITS.n);
-    const xv = parseIntStrict(head[1], LIMITS.x);
-    if (n === null) errors.push({ line: 1, message: `n must be an integer between ${LIMITS.n.min} and ${LIMITS.n.max}.` });
-    if (xv === null) errors.push({ line: 1, message: `X must be an integer between ${LIMITS.x.min} and ${LIMITS.x.max}.` });
-    else x = xv;
-  }
-
-  let a: number[] = [];
-  let sortable = false;
-  const row = parseRow(lines[1], 2, { noun: 'the array', minLen: LIMITS.n.min, maxLen: LIMITS.n.max, min: LIMITS.value.min, max: LIMITS.value.max });
-  if (row.error) {
-    errors.push(row.error);
-  } else if (row.values) {
-    a = row.values;
-    if (n !== null && a.length !== n) {
-      errors.push({ line: 2, message: `Line 2 must hold exactly n = ${n} integers; it has ${a.length}.` });
-    } else if (!isSorted(a)) {
-      errors.push({ line: 2, message: 'The array must be sorted in non-decreasing order.' });
-      sortable = true;
-    }
-  }
-  if (lines.length > 2) errors.push({ line: 3, message: 'Only two lines are expected: "n X", then the array.' });
-
-  if (errors.length > 0) {
-    if (sortable && errors.length === 1) {
-      return { ok: false as const, errors: byLine(errors), fix: { label: 'Sort it for me', text: `${lines[0]}\n${[...a].sort((p, q) => p - q).join(' ')}` } };
-    }
-    return { ok: false as const, errors: byLine(errors) };
-  }
-  return { ok: true as const, value: { a, x } };
+  const r = parseArrayProblem(splitLines(text), {
+    head: 'n X',
+    extras: [{ name: 'X', ...LIMITS.x }],
+    n: LIMITS.n,
+    value: LIMITS.value,
+    sorted: true,
+  });
+  if ('errors' in r) return r;
+  return { ok: true as const, value: { a: r.a, x: r.extras[0] } };
 }
 
 export interface TwoPointersView extends PointerRowView {

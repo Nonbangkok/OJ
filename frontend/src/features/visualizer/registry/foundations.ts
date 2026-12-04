@@ -1,4 +1,4 @@
-import { TwoPointersIllustration } from '../illustrations/foundations';
+import { TwoPointersDistanceIllustration, TwoPointersIllustration } from '../illustrations/foundations';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -24,5 +24,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(n)',
     Illustration: TwoPointersIllustration,
     load: () => import('../algorithms/foundations/twoPointers'),
+  },
+  {
+    slug: 'two-pointers-distance',
+    name: 'Two pointers: pairs within D',
+    nameTh: 'สองพอยน์เตอร์: นับคู่ที่ห่างกันไม่เกิน D',
+    tags: ['two pointers', 'สองพอยน์เตอร์', 'slow fast', 'slow/fast', 'นับคู่', 'count pairs', 'amortized', 'sorted array', 'i j'],
+    track: 'foundations',
+    order: 511,
+    lessonSlug: 'two-pointers',
+    summaryTh: 'นับคู่ i < j ที่ a[j] - a[i] ไม่เกิน D โดย j วิ่งนำ ส่วน i เดินตามเฉพาะตอนที่จำเป็น',
+    howItWorksTh:
+      'ตรึง j ไว้ก่อน ตัว i ที่จับคู่กับ a[j] ได้คือตัวที่ a[i] >= a[j] - D และเพราะอาเรย์เรียง พวกมันอยู่ติดกันเป็นช่วง [i, j - 1] พอดี '
+      + 'พอ j ขยับไปขวา a[j] ใหญ่ขึ้น ขอบซ้ายก็มีแต่ขยับไปขวา ไม่มีทางถอย เลยเก็บไว้ในตัวแปร i แล้วดันตามด้วย while (a[j] - a[i] > d) i++ '
+      + 'จากนั้นบวก j - i เข้า pairs ทีเดียว (ถ้ารู้ว่าทั้งก้อนใช้ได้ ให้นับทั้งก้อน) '
+      + 'ทำไมยังเป็น O(N) ทั้งที่มี while ซ้อนใน for: เพราะ i ไม่เคยลดลง มันเพิ่มได้ไม่เกิน n ครั้งตลอดทั้งโปรแกรม ไม่ใช่ต่อรอบของ j (amortized analysis)',
+    complexity: 'O(n)',
+    Illustration: TwoPointersDistanceIllustration,
+    load: () => import('../algorithms/foundations/twoPointersDistance'),
   },
 ];

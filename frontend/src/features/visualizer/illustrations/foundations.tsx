@@ -81,3 +81,24 @@ export function TwoPointersIllustration() {
     </Frame>
   );
 }
+
+/** Slow and fast pointers: i trails j, and the cells between them (the partners of a[j]) are filled. */
+export function TwoPointersDistanceIllustration() {
+  const values = [1, 2, 4, 7, 8, 9];
+  const i = 3;
+  const j = 5;
+  return (
+    <Frame>
+      <Row values={values} y={26} kind={(k) => (k === j ? 'result' : k >= i && k < j ? 'window' : 'out')} />
+      <path
+        d={`M${cellX(i, 6)} 58 h${cellX(j, 6) - cellX(i, 6) - GAP} v0`}
+        fill="none"
+        stroke="var(--viz-current)"
+        strokeWidth={4}
+        strokeLinecap="round"
+      />
+      <Pointer i={i} count={6} y={64} label="i" color="var(--viz-visited)" />
+      <Pointer i={j} count={6} y={64} label="j" color="var(--viz-frontier)" />
+    </Frame>
+  );
+}
