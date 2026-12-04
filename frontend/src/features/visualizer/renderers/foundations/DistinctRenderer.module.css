@@ -1,0 +1,60 @@
+.root {
+  padding: 0 0.5rem;
+}
+
+.strip {
+  margin: 0.5rem auto 0;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.strip th {
+  padding: 0.125rem 0.5rem 0.125rem 0;
+  text-align: left;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.strip td {
+  min-width: 1.6rem;
+  padding: 0.125rem 0.25rem;
+  text-align: center;
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.dim {
+  color: var(--text-muted);
+}
+
+/* cnt cells: thick outline = just changed, normal = in the window, dashed = zero. */
+.strip td[data-state='touched'] {
+  outline: 3px solid var(--viz-current);
+  outline-offset: -3px;
+  font-weight: 700;
+  background: var(--viz-highlight-bg);
+}
+
+.strip td[data-state='live'] {
+  font-weight: 700;
+  border-color: var(--viz-muted);
+}
+
+.strip td[data-state='empty'] {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+.summary {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin-top: 0.5rem;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+}

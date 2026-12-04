@@ -263,3 +263,36 @@ export function TwoPointersMergeIllustration() {
     </Frame>
   );
 }
+
+/** A window over the array and, under it, the cnt strip: cells with a count are solid, zero counts are dashed. */
+export function SlidingWindowDistinctIllustration() {
+  const values = [1, 2, 1, 3, 4, 2];
+  const counts = [2, 1, 1, 1];
+  const cx = (k: number) => cellX(k, 6);
+  return (
+    <Frame>
+      <Row values={values} y={8} kind={(k) => (k >= 0 && k <= 3 ? 'window' : 'out')} />
+      <path d={`M${cx(0)} 40 H${cx(3) + CELL}`} fill="none" stroke="var(--viz-current)" strokeWidth={5} strokeLinecap="round" />
+      <g fontSize="11" textAnchor="middle" style={{ fill: 'var(--text-primary)' }}>
+        {counts.map((c, k) => (
+          <g key={k}>
+            <rect
+              x={cx(k + 1)}
+              y={56}
+              width={CELL}
+              height={CELL}
+              rx={3}
+              fill={k === 0 ? 'var(--viz-highlight-bg)' : 'none'}
+              stroke={k === 0 ? 'var(--viz-current)' : 'var(--viz-muted)'}
+              strokeWidth={k === 0 ? 3 : 1.5}
+            />
+            <text x={cx(k + 1) + CELL / 2} y={71}>{c}</text>
+          </g>
+        ))}
+        <rect x={cx(5)} y={56} width={CELL} height={CELL} rx={3} fill="none" stroke="var(--viz-muted)" strokeWidth={1.5} strokeDasharray="3 2" />
+        <text x={cx(5) + CELL / 2} y={71}>0</text>
+      </g>
+      <text x={cx(0)} y={71} fontSize="11" style={{ fill: 'var(--text-muted)', fontFamily: 'var(--font-family-mono)', fontVariantLigatures: 'none' }}>cnt</text>
+    </Frame>
+  );
+}

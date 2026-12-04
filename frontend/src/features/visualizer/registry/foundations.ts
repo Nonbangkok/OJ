@@ -1,4 +1,4 @@
-import { BinarySearchAnswerIllustration, SlidingWindowFixedIllustration, SortClashIllustration, SlidingWindowFlexibleIllustration, TwoPointersDistanceIllustration, TwoPointersIllustration, TwoPointersMergeIllustration } from '../illustrations/foundations';
+import { BinarySearchAnswerIllustration, SlidingWindowDistinctIllustration, SlidingWindowFixedIllustration, SortClashIllustration, SlidingWindowFlexibleIllustration, TwoPointersDistanceIllustration, TwoPointersIllustration, TwoPointersMergeIllustration } from '../illustrations/foundations';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -132,5 +132,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(n + m)',
     Illustration: TwoPointersMergeIllustration,
     load: () => import('../algorithms/foundations/twoPointersMerge'),
+  },
+  {
+    slug: 'sliding-window-distinct',
+    name: 'Sliding window: distinct values',
+    nameTh: 'สไลดิงวินโดว์: นับค่าที่ไม่ซ้ำในหน้าต่าง',
+    tags: ['sliding window', 'สไลดิงวินโดว์', 'distinct', 'ไม่ซ้ำ', 'cnt', 'frequency', 'coordinate compression', 'ย่อค่า', 'window', 'count array'],
+    track: 'foundations',
+    order: 522,
+    lessonSlug: 'sliding-window',
+    summaryTh: 'นับว่าแต่ละหน้าต่างยาว K มีค่าที่ไม่ซ้ำกันกี่ค่า โดยจดว่าแต่ละค่าอยู่ในหน้าต่างกี่ครั้งใน cnt',
+    howItWorksTh:
+      'ข้อมูลที่เก็บไม่จำเป็นต้องเป็นผลรวม ให้เก็บ cnt[v] = จำนวนครั้งที่ค่า v อยู่ในหน้าต่าง และ distinct = จำนวนค่าที่ cnt[v] > 0 '
+      + 'เติม v: ถ้า cnt[v] เป็น 0 ก่อนเติม แปลว่าเป็นค่าใหม่ distinct++ เอา v ออก: ถ้า cnt[v] กลายเป็น 0 หลังเอาออก ค่านี้หายไปแล้ว distinct-- '
+      + 'ถ้าค่าใหญ่จนสร้าง cnt ไม่ได้ ให้ย่อค่าก่อน (coordinate compression): sort แล้ว erase(unique(...)) ได้ค่าที่ต่างกันเรียงแล้ว จากนั้นแทนแต่ละค่าด้วยลำดับของมันด้วย lower_bound '
+      + 'add กับ remove เป็น O(1) ส่วนการย่อค่าเป็น O(N log N) รวมเป็น O(N log N)',
+    complexity: 'O(n log n)',
+    Illustration: SlidingWindowDistinctIllustration,
+    load: () => import('../algorithms/foundations/slidingWindowDistinct'),
   },
 ];
