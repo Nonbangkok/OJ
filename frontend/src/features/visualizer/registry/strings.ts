@@ -1,5 +1,5 @@
 import type { VisualizerEntry } from '../types';
-import { MonotonicQueueIllustration, MonotonicStackIllustration, SweepLineIllustration } from '../illustrations/strings';
+import { KmpIllustration, MonotonicQueueIllustration, MonotonicStackIllustration, SweepLineIllustration } from '../illustrations/strings';
 
 /**
  * Wave W5 intermediate-b (Intermediate): monotonic stack and queue (monotonic-stack-queue), sweep line (sweep-line), KMP, Z-function and rolling hash (string-algorithms).
@@ -60,5 +60,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(N log N)',
     Illustration: SweepLineIllustration,
     load: () => import('../algorithms/strings/sweepLine'),
+  },
+  {
+    slug: 'kmp',
+    name: 'KMP / prefix function',
+    nameTh: 'เคเอ็มพี (prefix function)',
+    tags: ['kmp', 'prefix function', 'pi', 'border', 'string matching', 'pattern', 'หาคำ', 'สตริง', 'string', 'Knuth Morris Pratt'],
+    track: 'intermediate',
+    order: 1010,
+    lessonSlug: 'string-algorithms',
+    summaryTh: 'หาตำแหน่งแรกที่ pattern ปรากฏใน text ด้วย prefix function ใน O(N) โดยไม่ย้อน index กลับ',
+    howItWorksTh:
+      'border ของสตริง u คือสตริงที่เป็นทั้ง prefix และ suffix ของ u แต่ไม่ใช่ u ทั้งก้อน prefix function pi[i] คือความยาว border ที่ยาวที่สุดของ s[0..i] '
+      + 'สมมติรู้ pi[i-1] = k แล้ว ถ้า s[i] == s[k] ก็ต่อ border เดิมได้ pi[i] = k + 1 ถ้าไม่เท่าให้ถอยไป border ที่สั้นลง k = pi[k-1] ไปเรื่อย ๆ จนต่อได้หรือ k = 0 '
+      + 'k เพิ่มได้ทีละ 1 และถอยรวมกันไม่เกินที่เคยเพิ่ม งานรวมจึงเป็น O(N) '
+      + 'หาคำโดยต่อสตริงเป็น pattern + "#" + text แล้วคำนวณ pi ตำแหน่งไหนที่ pi = m แปลว่า pattern ทั้งคำจบตรงนั้น (ตัวคั่น # ทำให้ border ยาวเกิน m ไม่ได้)',
+    complexity: 'O(N + M)',
+    Illustration: KmpIllustration,
+    load: () => import('../algorithms/strings/kmp'),
   },
 ];

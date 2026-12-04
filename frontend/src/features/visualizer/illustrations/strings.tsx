@@ -89,3 +89,33 @@ export function SweepLineIllustration() {
     </svg>
   );
 }
+
+/** A text row, the pattern lined up under its match, and the prefix function numbers below. */
+export function KmpIllustration() {
+  const text = ['a', 'b', 'a', 'c', 'a', 'b', 'a', 'd'];
+  const pattern = ['c', 'a', 'b', 'a', 'd'];
+  const pi = [0, 0, 1, 0, 1, 2, 3, 0];
+  const x = (i: number) => 8 + i * 23;
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <g fontSize="12" textAnchor="middle" fontFamily="var(--font-family-mono)" style={{ fontVariantLigatures: 'none' }}>
+        {text.map((c, i) => (
+          <g key={i} style={{ color: i >= 3 ? 'var(--viz-visited)' : 'var(--viz-muted)' }}>
+            <rect x={x(i)} y={14} width={20} height={20} rx={3} fill="none" stroke="currentColor" strokeWidth={i >= 3 ? 2.5 : 1.5} />
+            <text x={x(i) + 10} y={29} style={{ fill: 'var(--text-primary)' }}>{c}</text>
+          </g>
+        ))}
+        {pattern.map((c, i) => (
+          <g key={i} style={{ color: 'var(--viz-visited)' }}>
+            <rect x={x(i + 3)} y={40} width={20} height={20} rx={3} fill="none" stroke="currentColor" strokeWidth={2.5} />
+            <text x={x(i + 3) + 10} y={55} style={{ fill: 'var(--text-primary)' }}>{c}</text>
+          </g>
+        ))}
+        {pi.map((v, i) => (
+          <text key={i} x={x(i) + 10} y={84} style={{ fill: v > 0 ? 'var(--viz-current)' : 'var(--text-secondary)' }} fontWeight={v > 0 ? 700 : 400}>{v}</text>
+        ))}
+      </g>
+      <line x1={8} x2={190} y1={69} y2={69} stroke="var(--viz-muted)" strokeWidth={1} strokeDasharray="3 3" />
+    </svg>
+  );
+}

@@ -1,0 +1,149 @@
+.root {
+  overflow-x: auto;
+  padding: 1rem 0.5rem;
+  color: var(--text-primary);
+}
+
+.grid {
+  display: grid;
+  width: max-content;
+  margin: 0 auto;
+  column-gap: 0.25rem;
+  row-gap: 0.25rem;
+  align-items: center;
+}
+
+.name {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-align: right;
+  padding-right: 0.25rem;
+}
+
+.pointers {
+  display: flex;
+  justify-content: center;
+  gap: 0.125rem;
+  min-height: 1.125rem;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-size: 0.8125rem;
+  color: var(--viz-current);
+}
+
+.cell,
+.value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  border: 2px solid var(--viz-muted);
+  border-radius: 6px;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-weight: 600;
+  background: var(--background-primary);
+}
+
+.value {
+  border-width: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.value[data-state='empty'] {
+  border-style: dotted;
+  opacity: 0.5;
+}
+
+.value[data-state='current'] {
+  border: 3px solid var(--viz-current);
+  color: var(--viz-current);
+}
+
+.ghost {
+  height: 2rem;
+}
+
+.index {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cell[data-state='sep'] {
+  border-style: dotted;
+  color: var(--text-secondary);
+}
+
+.cell[data-state='match'] {
+  border: 3px solid var(--viz-visited);
+  color: var(--viz-visited);
+}
+
+.cell[data-state='mismatch'] {
+  border: 3px dashed var(--viz-result);
+  color: var(--viz-result);
+}
+
+.cell[data-state='current'] {
+  border: 3px solid var(--viz-current);
+  color: var(--viz-current);
+}
+
+.cell[data-state='box'] {
+  border-bottom: 6px solid var(--viz-read);
+}
+
+.cell[data-state='rangeA'] {
+  border: 3px solid var(--viz-frontier);
+}
+
+.cell[data-state='rangeB'] {
+  border: 3px dotted var(--viz-read);
+}
+
+.cell[data-state='rangeAB'] {
+  border: 4px double var(--viz-current);
+}
+
+.table {
+  margin: 0.75rem auto 0;
+  border-collapse: collapse;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-size: 0.8125rem;
+}
+
+.table th,
+.table td {
+  padding: 0.125rem 0.5rem;
+  border-bottom: 1px solid var(--viz-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th {
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.table tr[data-state='current'] td {
+  border-bottom: 3px solid var(--viz-current);
+  color: var(--viz-current);
+  font-weight: 700;
+}
+
+.table tr[data-state='marked'] td {
+  border-bottom: 3px dashed var(--viz-frontier);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell {
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+}
