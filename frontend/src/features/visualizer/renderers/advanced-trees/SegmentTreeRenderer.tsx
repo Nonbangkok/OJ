@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import styles from './SegmentTreeRenderer.module.css';
+import { useScrollActiveIntoView } from './useScrollActiveIntoView';
 
 /**
  * blank: not built yet. idle: built, not touched by this operation. partial: the range overlaps [l, r] in part
@@ -36,13 +38,19 @@ export interface SegView {
   label: string;
   /** The finished answer of a query. */
   result: number | null;
+  /** Number positions and ranges from 0 (the bottom-up template is 0-indexed). */
+  zeroBased?: boolean;
+  /** Replaces the lines of the info block above the tree. */
+  info?: string[];
+  /** Replaces the bracket's text ("[l, r)" for the half-open bottom-up query). */
+  rangeText?: string;
 }
 
 export const SLOT = 42;
 export const PAD = 12;
 export const FONT = 13;
 export const MAX_W = 76;
-export const INFO_H = 50;
+export const INFO_H = 8;
 export const LEVEL_GAP = 30;
 export const MIN_W = 340;
 const ROW_H = 28;
@@ -72,16 +80,27 @@ export function layout(view: Pick<SegView, 'n' | 'nodes' | 'showLazy' | 'actual'
 const fit = (text: string, width: number) =>
   text.length * FONT * GLYPH > width ? { textLength: width, lengthAdjust: 'spacingAndGlyphs' as const } : {};
 
-const rangeLabel = (nd: Pick<SegViewNode, 'l' | 'r'>): string => (nd.l === nd.r ? `[${nd.l}]` : `[${nd.l},${nd.r}]`);
+const rangeLabel = (nd: Pick<SegViewNode, 'l' | 'r'>, d = 0): string => (nd.l === nd.r ? `[${nd.l - d}]` : `[${nd.l - d},${nd.r - d}]`);
 
 export default function SegmentTreeRenderer({ view }: { view: SegView }) {
   const { n, nodes, showLazy, active, range, pushed, actual } = view;
   const { W, H, x0, nh, cx, top, width, rowTop, actualTop, bracketTop, captionY } = layout(view);
   const byV = new Map(nodes.map((nd) => [nd.v, nd]));
-  const infoLines = [view.label, view.result !== null ? `result = ${view.result}` : ''];
+  const d = view.zeroBased ? 1 : 0;
+  const infoLines = view.info ?? [view.label, view.result !== null ? `result = ${view.result}` : ''];
+  const rootRef = useRef<HTMLDivElement>(null);
+  useScrollActiveIntoView(rootRef, view);
 
   return (
     <div className={styles.root}>
+      <div className={styles.info} data-testid="seg-info">
+        {infoLines.map((line, k) => (
+          <div key={k} className={k === 0 ? styles.infoHead : styles.infoLine}>
+            {line || '\u00a0'}
+          </div>
+        ))}
+      </div>
+      <div className={styles.scroller} ref={rootRef}>
       <svg
         className={styles.svg}
         viewBox={`0 0 ${W} ${H}`}
@@ -91,14 +110,6 @@ export default function SegmentTreeRenderer({ view }: { view: SegView }) {
         role="img"
         aria-label={`${showLazy ? 'Lazy segment tree' : 'Segment tree'} over ${n} ${n === 1 ? 'element' : 'elements'}: ${view.label}`}
       >
-        <g data-testid="seg-info">
-          {infoLines.map((line, k) => (
-            <text key={k} x={PAD} y={20 + k * 19} fontSize={FONT} className={k === 0 ? styles.infoHead : styles.infoLine}>
-              {line}
-            </text>
-          ))}
-        </g>
-
         {nodes.map((nd) => {
           const parent = byV.get(Math.floor(nd.v / 2));
           if (nd.v === 1 || !parent) return null;
@@ -133,8 +144,8 @@ export default function SegmentTreeRenderer({ view }: { view: SegView }) {
             >
               {isActive && <rect x={x - 4} y={y - 4} width={w + 8} height={nh + 8} rx={9} className={styles.ring} />}
               <rect x={x} y={y} width={w} height={nh} rx={6} className={styles.box} />
-              <text x={cx(nd)} y={y + 15} fontSize={FONT} textAnchor="middle" className={styles.range} {...fit(rangeLabel(nd), w - 4)}>
-                {rangeLabel(nd)}
+              <text x={cx(nd)} y={y + 15} fontSize={FONT} textAnchor="middle" className={styles.range} {...fit(rangeLabel(nd, d), w - 4)}>
+                {rangeLabel(nd, d)}
               </text>
               <text x={cx(nd)} y={y + 31} fontSize={FONT} textAnchor="middle" className={styles.value} {...fit(value, w - 4)}>
                 {value}
@@ -190,7 +201,7 @@ export default function SegmentTreeRenderer({ view }: { view: SegView }) {
           return (
             <g key={`i${k}`} data-testid="seg-index" data-in-range={inRange ? 'true' : 'false'}>
               <text x={x + SLOT / 2} y={rowTop + FONT} fontSize={FONT} textAnchor="middle" className={inRange ? styles.indexOn : styles.index}>
-                {k + 1}
+                {k + 1 - d}
               </text>
               {actual && (
                 <g data-testid="seg-actual" className={styles.actual}>
@@ -208,7 +219,7 @@ export default function SegmentTreeRenderer({ view }: { view: SegView }) {
           <g data-testid="seg-range" className={styles.bracket}>
             <path d={`M${x0 + (range[0] - 1) * SLOT + 3} ${bracketTop} v8 h${(range[1] - range[0] + 1) * SLOT - 6} v-8`} />
             <text x={x0 + ((range[0] - 1 + range[1]) / 2) * SLOT} y={bracketTop + 8 + FONT} fontSize={FONT} textAnchor="middle">
-              {`[${range[0]}, ${range[1]}]`}
+              {view.rangeText ?? `[${range[0] - d}, ${range[1] - d}]`}
             </text>
           </g>
         )}
@@ -218,6 +229,7 @@ export default function SegmentTreeRenderer({ view }: { view: SegView }) {
           </text>
         )}
       </svg>
+      </div>
     </div>
   );
 }

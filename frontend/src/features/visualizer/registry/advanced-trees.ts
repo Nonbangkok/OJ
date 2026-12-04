@@ -1,4 +1,11 @@
-import { FenwickTreeIllustration, LazyPropagationIllustration, SegmentTreeIllustration } from '../illustrations/advanced-trees';
+import {
+  FenwickMedianIllustration,
+  FenwickRangeAddIllustration,
+  FenwickTreeIllustration,
+  LazyPropagationIllustration,
+  SegmentTreeBottomUpIllustration,
+  SegmentTreeIllustration,
+} from '../illustrations/advanced-trees';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -62,5 +69,58 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(log N) ต่อคำสั่ง',
     Illustration: LazyPropagationIllustration,
     load: () => import('../algorithms/advanced-trees/lazyPropagation'),
+  },
+  {
+    slug: 'fenwick-range-add',
+    name: 'Fenwick: range add, point query',
+    nameTh: 'เฟนวิก บวกช่วง ถามจุด',
+    tags: ['fenwick', 'range add', 'point query', 'difference array', 'อาเรย์ผลต่าง', 'บวกทั้งช่วง', 'ถามค่าจุดเดียว', 'bit'],
+    track: 'advanced',
+    order: 211,
+    lessonSlug: 'fenwick-tree',
+    summaryTh: 'บวก x ให้ทั้งช่วง แล้วถามค่าของจุดเดียวใน O(log N) โดยเก็บอาเรย์ผลต่างไว้ใน Fenwick',
+    howItWorksTh:
+      'ใช้อาเรย์ผลต่าง d[i] = a[i] - a[i - 1] (a[0] = 0) ซึ่ง a[i] = d[1] + ... + d[i] คือ a เป็น prefix sum ของ d บวก x ให้ a[l..r] เปลี่ยน d แค่สองที่ d[l] += x กับ d[r + 1] -= x '
+      + 'ตรงกลางขยับขึ้นพร้อมกันทั้งแถบ ผลต่างเลยเท่าเดิม เก็บ d ไว้ใน Fenwick: rangeAdd คือ addAt สองครั้ง (กระโดดขึ้น i += i & -i) ส่วน pointQuery(i) คือ prefix ของ d (กระโดดลง i -= i & -i) '
+      + 'ตำแหน่ง r + 1 อาจเป็น N + 1 จึงต้องจอง t ถึง n + 1 โปรแกรมนี้คือตัวอย่างในบทเรียนที่ main ฝังค่าไว้เอง ไม่ต้องใส่ input (a = [0, 0, 0, 0, 0, 0] บวก 3 ให้ [2, 5] แล้วบวก 10 ให้ [4, 6])',
+    complexity: 'O(log N) ต่อคำสั่ง',
+    Illustration: FenwickRangeAddIllustration,
+    load: () => import('../algorithms/advanced-trees/fenwickRangeAdd'),
+  },
+  {
+    slug: 'fenwick-median',
+    name: 'Fenwick: kth and running median',
+    nameTh: 'เฟนวิก หาตัวที่ k และมีเดียน',
+    tags: ['fenwick', 'kth', 'k-th', 'median', 'coordinate compression', 'topBit', 'descent', 'order statistic', 'ย่อค่า', 'ตัวที่ k', 'มีเดียน', 'ไต่ลง'],
+    track: 'advanced',
+    order: 212,
+    lessonSlug: 'fenwick-tree',
+    summaryTh: 'Fenwick บนค่าที่ย่อแล้ว นับจำนวนครั้งที่เจอ แล้วไต่ลงทีละบิตเพื่อหาค่าที่น้อยเป็นอันดับ k ใน O(log N)',
+    howItWorksTh:
+      'ตำแหน่งของ Fenwick เป็นค่าได้ ถ้าย่อค่า (coordinate compression) ให้เป็น 1..m ก่อน แล้ว t นับว่าค่านั้นเจอกี่ครั้ง ใส่ค่าด้วย add(p, 1) '
+      + 'หาตัวที่ k ด้วยการไต่ลง: เริ่ม pos = 0 แล้วลอง step เป็นกำลังสองจาก topBit ลงไปถึง 1 ช่อง t[pos + step] ครอบ (pos, pos + step] พอดี ถ้าจำนวนในช่วงนั้นน้อยกว่า k แปลว่าคำตอบอยู่ทางขวา '
+      + 'ก็ข้ามทั้งช่วง (pos += step) แล้วหักจำนวนออกจาก k (k -= t[pos]) จบแล้วคำตอบคือตำแหน่ง pos + 1 ใช้ O(log N) โดยไม่ต้อง binary search บน prefix '
+      + 'ตัวอย่างนี้ใส่ค่าทีละตัวแล้วพิมพ์ median ตัวล่าง (ตัวที่ (i + 2) / 2) หลังใส่แต่ละตัว',
+    complexity: 'O(log N) ต่อค่า',
+    Illustration: FenwickMedianIllustration,
+    load: () => import('../algorithms/advanced-trees/fenwickMedian'),
+  },
+  {
+    slug: 'segment-tree-bottom-up',
+    name: 'Segment tree: bottom-up',
+    nameTh: 'เซกเมนต์ทรี แบบ bottom-up',
+    tags: ['segment tree', 'bottom-up', 'iterative', 'non-recursive', 'half-open', 'segtree', 'ไม่ใช้ recursion', 'ครึ่งเปิด', 'เซกเมนต์ทรี'],
+    track: 'advanced',
+    order: 311,
+    lessonSlug: 'segment-tree',
+    summaryTh: 'segment tree แบบไม่ใช้ recursion ใช้อาเรย์ 2N ใบอยู่ที่ t[n + i] และถามช่วงครึ่งเปิด [l, r) ด้วยการไต่ขึ้น',
+    howItWorksTh:
+      'วางใบของ a[i] (นับจาก 0) ไว้ที่ t[n + i] แล้วให้ t[v] = t[2v] + t[2v + 1] สำหรับ v จาก n - 1 ลงมาถึง 1 ใช้อาเรย์แค่ 2N '
+      + 'update: แก้ใบ แล้วเดิน i /= 2 ขึ้นไปคิดใหม่จนถึงราก '
+      + 'query ช่วงครึ่งเปิด [l, r): ให้ l กับ r ไต่ขึ้นพร้อมกัน ถ้า l เป็นลูกขวา (เลขคี่) แปลว่าพ่อของมันคลุมเกินออกไปทางซ้าย เลยหยิบ t[l] ไว้แล้วขยับ l ไปทางขวาหนึ่งช่อง '
+      + 'ฝั่ง r ก็ทำกลับกัน หยิบ t[r - 1] เมื่อ r เป็นเลขคี่ แล้วทั้งสองขึ้นชั้นบน (l /= 2, r /= 2) จนบรรจบ ภาพนี้จำกัด N ให้เป็นกำลังของสองเพื่อให้ต้นไม้ที่วาดสมบูรณ์',
+    complexity: 'O(log N) ต่อคำสั่ง',
+    Illustration: SegmentTreeBottomUpIllustration,
+    load: () => import('../algorithms/advanced-trees/segmentTreeBottomUp'),
   },
 ];

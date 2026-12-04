@@ -139,4 +139,14 @@ describe('SegmentTreeRenderer', () => {
       unmount();
     }
   });
+
+  it('numbers nodes, indexes and the bracket from 0 when zeroBased, with an info and bracket text override', () => {
+    render(<SegmentTreeRenderer view={view(4, { zeroBased: true, range: [2, 3], rangeText: '[1, 3)', info: ['l = 5  r = 7'] })} />);
+    const nodes = screen.getAllByTestId('seg-node');
+    expect(nodes[0].textContent).toContain('[0,3]');
+    expect(nodes[nodes.length - 1].textContent).toContain('[3]');
+    expect(screen.getAllByTestId('seg-index').map((g) => g.textContent)).toEqual(['0', '1', '2', '3']);
+    expect(screen.getByTestId('seg-range').textContent).toBe('[1, 3)');
+    expect(screen.getByTestId('seg-info').textContent).toBe('l = 5  r = 7');
+  });
 });

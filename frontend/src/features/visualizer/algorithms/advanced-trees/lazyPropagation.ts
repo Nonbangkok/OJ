@@ -120,6 +120,7 @@ const L = (() => {
     updateLeft: at('update(2 * v, tl, tm, l, r, x);', update),
     updateRight: at('update(2 * v + 1, tm + 1, tr, l, r, x);', update),
     updateMerge: at('mn[v] = min(mn[2 * v], mn[2 * v + 1]);', update),
+    queryElse: at('} else {', loop),
     queryCall: at("cout << query(1, 1, n, l, r) << '\\n';", loop),
     querySig: query,
     queryOut: at('if (r < tl || tr < l) return LLONG_MAX;', query),
@@ -348,7 +349,7 @@ function trace(input: LazyInput): Step<SegView>[] {
         stack.pop();
         return Math.min(left, right);
       };
-      const answer = queryRec(1, 1, n, [L.queryCall]);
+      const answer = queryRec(1, 1, n, [L.typeIs1, L.queryElse, L.queryCall]);
       sim.emit(
         [L.queryCall],
         `main พิมพ์คำตอบของ ${label}: ค่าน้อยสุดของ a[${op.l}..${op.r}] = ${answer}`,

@@ -9,6 +9,8 @@ export interface SegSimOptions {
   valueName: string;
   /** The name of the tag array ("lz"), when the tree has one. */
   lazyName?: string;
+  /** No recursion: leave the call stack out of the Variables panel. */
+  iterative?: boolean;
   /** The real array to draw under the leaves, when the code does not keep it. */
   actual?: () => number[];
 }
@@ -19,6 +21,8 @@ export interface SnapOptions {
   pushed?: SegView['pushed'];
   label: string;
   result?: number | null;
+  /** Extra view fields (zeroBased, info, rangeText). */
+  extra?: Partial<Pick<SegView, 'zeroBased' | 'info' | 'rangeText'>>;
 }
 
 /**
@@ -78,7 +82,7 @@ export class SegSim {
       [this.opts.valueName]: arrayVar(this.value, pointed),
     };
     if (this.opts.lazyName) vars[this.opts.lazyName] = arrayVar(this.lazy, pointed);
-    vars['call stack'] = stackVar(this.stack);
-    this.steps.push({ line, narration, vars, view: this.snap(o) });
+    if (!this.opts.iterative) vars['call stack'] = stackVar(this.stack);
+    this.steps.push({ line, narration, vars, view: { ...this.snap(o), ...o.extra } });
   }
 }

@@ -120,4 +120,19 @@ describe('FenwickRenderer', () => {
       unmount();
     }
   });
+
+  it('draws an optional values row, caption and info override', () => {
+    render(<FenwickRenderer view={view(4, { values: [10, 20, 30, 40], caption: 'my caption', info: ['line a', 'line b'] })} />);
+    expect(screen.getAllByTestId('fenwick-value').map((el) => el.textContent)).toEqual(['10', '20', '30', '40']);
+    const info = screen.getByTestId('fenwick-info').textContent as string;
+    expect(info).toContain('line a');
+    expect(info).toContain('my caption');
+  });
+
+  it('keeps the values row inside the viewBox', () => {
+    const { container } = render(<FenwickRenderer view={view(16, { values: Array<number>(16).fill(-99) })} />);
+    const svg = container.querySelector('svg') as SVGSVGElement;
+    const H = Number((svg.getAttribute('viewBox') as string).split(' ')[3]);
+    for (const tx of Array.from(svg.querySelectorAll('text'))) expect(Number(tx.getAttribute('y'))).toBeLessThan(H);
+  });
 });

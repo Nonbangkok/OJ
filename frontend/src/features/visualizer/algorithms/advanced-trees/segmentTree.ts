@@ -91,6 +91,7 @@ const L = (() => {
     updateLeft: at('if (pos <= tm) update(2 * v, tl, tm, pos, x);', update),
     updateRight: at('else update(2 * v + 1, tm + 1, tr, pos, x);', update),
     updateMerge: at('t[v] = t[2 * v] + t[2 * v + 1];', update),
+    queryElse: at('} else {', loop),
     queryCall: at("cout << query(1, 1, n, l, r) << '\\n';", loop),
     querySig: query,
     queryOut: at('if (r < tl || tr < l) return 0;', query),
@@ -100,22 +101,25 @@ const L = (() => {
   };
 })();
 
+/** One operation line of the template's input: "1 i x" or "2 l r" (shared with the bottom-up variant). */
+export function parseSetSumOp(t: string[], n: number): SegmentOp | string {
+  if (t[0] === '1') {
+    const i = t.length === 3 ? int(t[1], 1, n) : null;
+    const x = t.length === 3 ? int(t[2], TREE_LIMITS.value.min, TREE_LIMITS.value.max) : null;
+    if (i === null || x === null) return `"1 i x" needs 1 ≤ i ≤ n = ${n} and x from ${TREE_LIMITS.value.min} to ${TREE_LIMITS.value.max}.`;
+    return { kind: 'set', i, x };
+  }
+  if (t[0] === '2') {
+    const l = t.length === 3 ? int(t[1], 1, n) : null;
+    const r = t.length === 3 ? int(t[2], 1, n) : null;
+    if (l === null || r === null || l > r) return `"2 l r" needs 1 ≤ l ≤ r ≤ n = ${n}.`;
+    return { kind: 'sum', l, r };
+  }
+  return 'Each operation starts with 1 (a[i] = x) or 2 (sum of a[l..r]).';
+}
+
 function parse(text: string, options: Options) {
-  return parseTreeInput<SegmentOp>(text, options, (t, n) => {
-    if (t[0] === '1') {
-      const i = t.length === 3 ? int(t[1], 1, n) : null;
-      const x = t.length === 3 ? int(t[2], TREE_LIMITS.value.min, TREE_LIMITS.value.max) : null;
-      if (i === null || x === null) return `"1 i x" needs 1 ≤ i ≤ n = ${n} and x from ${TREE_LIMITS.value.min} to ${TREE_LIMITS.value.max}.`;
-      return { kind: 'set', i, x };
-    }
-    if (t[0] === '2') {
-      const l = t.length === 3 ? int(t[1], 1, n) : null;
-      const r = t.length === 3 ? int(t[2], 1, n) : null;
-      if (l === null || r === null || l > r) return `"2 l r" needs 1 ≤ l ≤ r ≤ n = ${n}.`;
-      return { kind: 'sum', l, r };
-    }
-    return 'Each operation starts with 1 (a[i] = x) or 2 (sum of a[l..r]).';
-  });
+  return parseTreeInput<SegmentOp>(text, options, parseSetSumOp);
 }
 
 function trace(input: SegmentInput): Step<SegView>[] {
@@ -204,7 +208,7 @@ function trace(input: SegmentInput): Step<SegView>[] {
         const goLeft = op.i <= tm;
         state[v] = 'partial';
         show(
-          [...site, L.updateSig, L.updateLeaf, L.updateTm, goLeft ? L.updateLeft : L.updateRight],
+          [...site, L.updateSig, L.updateLeaf, L.updateTm, L.updateLeft, ...(goLeft ? [] : [L.updateRight])],
           `${v === 1 ? `${label} คือ a[${op.i}] = ${op.x}: ` : ''}update(${v}, ${tl}, ${tr}): ช่วง ${span(tl, tr)} tm = ${tm} pos = ${op.i} ${goLeft ? `≤ ${tm}` : `> ${tm}`} จึงเดินไปลูก${goLeft ? 'ซ้าย' : 'ขวา'} ${goLeft ? span(tl, tm) : span(tm + 1, tr)} ทางเดียว`,
           { tm },
         );
@@ -266,7 +270,7 @@ function trace(input: SegmentInput): Step<SegView>[] {
         stack.pop();
         return left + right;
       };
-      const answer = queryRec(1, 1, n, [L.queryCall]);
+      const answer = queryRec(1, 1, n, [L.typeIs1, L.queryElse, L.queryCall]);
       sim.emit(
         [L.queryCall],
         `main พิมพ์คำตอบของ ${label}: ผลรวม a[${op.l}..${op.r}] = ${answer}`,

@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import styles from './FenwickRenderer.module.css';
+import { useScrollActiveIntoView } from './useScrollActiveIntoView';
 import { bitLength, coverage, lowbit, toBinary } from './fenwickGeometry';
 
 export type FenwickSign = '' | '+' | '-';
@@ -23,13 +25,19 @@ export interface FenwickView {
   sum: number | null;
   /** What is going on, e.g. "2 1 7: sum of a[1..7]". */
   label: string;
+  /** Replaces the lowbit lines of the info block (the median template's descent has its own). */
+  info?: string[];
+  /** Replaces the caption under the info block. */
+  caption?: string;
+  /** A row of text under the index row, one entry per position (e.g. the value a compressed position stands for). */
+  values?: (number | string)[];
 }
 
 export const SLOT = 44;
 export const PAD = 12;
 export const BAR_H = 38;
 export const BAR_GAP = 4;
-export const INFO_H = 82;
+export const INFO_H = 8;
 export const A_H = 30;
 export const FONT = 13;
 export const MIN_W = 340;
@@ -38,7 +46,7 @@ const GLYPH = 0.6;
 const DISPLAY_SCALE = 1.25;
 const MIN_SCALE = 0.85;
 
-export function layout(n: number) {
+export function layout(n: number, hasValues = false) {
   const top = 1 << Math.floor(Math.log2(Math.max(1, n)));
   const levels = Math.log2(top) + 1;
   const W = Math.max(n * SLOT + 2 * PAD, MIN_W);
@@ -46,7 +54,7 @@ export function layout(n: number) {
   const barsTop = INFO_H;
   const barY = (i: number): number => barsTop + (levels - 1 - Math.log2(lowbit(i))) * (BAR_H + BAR_GAP);
   const aTop = barsTop + levels * (BAR_H + BAR_GAP) + 4;
-  const H = aTop + A_H + FONT + 10;
+  const H = aTop + A_H + FONT + 10 + (hasValues ? FONT + 6 : 0);
   return { W, H, x0, levels, barY, aTop };
 }
 
@@ -57,7 +65,9 @@ const fit = (text: string, width: number) => (text.length * FONT * GLYPH > width
 
 export default function FenwickRenderer({ view }: { view: FenwickView }) {
   const { n, a, t, cur, visited, target } = view;
-  const { W, H, x0, barY, aTop } = layout(n);
+  const { W, H, x0, barY, aTop } = layout(n, view.values !== undefined);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useScrollActiveIntoView(rootRef, view);
   const bits = bitLength(n);
 
   const visitedOf = (i: number) => visited.find((v) => v.i === i);
@@ -76,16 +86,26 @@ export default function FenwickRenderer({ view }: { view: FenwickView }) {
   };
 
   const infoLines: string[] =
-    cur !== null && view.lowbit !== null && view.next !== null
+    view.info ??
+    (cur !== null && view.lowbit !== null && view.next !== null
       ? [
           `i = ${cur} = ${toBinary(cur, bits)}`,
           `i & -i = ${toBinary(view.lowbit, bits)} = ${view.lowbit}`,
           `${view.dir === 'up' ? 'i += i & -i' : 'i -= i & -i'}  →  ${view.next}`,
         ]
-      : [view.label, view.sum !== null ? `s = ${view.sum}` : ''];
+      : [view.label, view.sum !== null ? `s = ${view.sum}` : '']);
 
   return (
     <div className={styles.root}>
+      <div className={styles.info} data-testid="fenwick-info">
+        {infoLines.map((line, k) => (
+          <div key={k} className={k === 0 ? styles.infoHead : styles.infoLine}>
+            {line || '\u00a0'}
+          </div>
+        ))}
+        <div className={styles.caption}>{view.caption ?? 'bar t[i] covers (i - lowbit(i), i]'}</div>
+      </div>
+      <div className={styles.scroller} ref={rootRef}>
       <svg
         className={styles.svg}
         viewBox={`0 0 ${W} ${H}`}
@@ -95,17 +115,6 @@ export default function FenwickRenderer({ view }: { view: FenwickView }) {
         role="img"
         aria-label={`Fenwick tree of ${n} ${n === 1 ? 'cell' : 'cells'}: ${view.label}`}
       >
-        <g data-testid="fenwick-info" className={styles.info}>
-          {infoLines.map((line, k) => (
-            <text key={k} x={PAD} y={20 + k * 19} fontSize={FONT} className={k === 0 ? styles.infoHead : styles.infoLine}>
-              {line}
-            </text>
-          ))}
-          <text x={PAD} y={INFO_H - 8} fontSize={FONT} className={styles.caption}>
-            bar t[i] covers (i - lowbit(i), i]
-          </text>
-        </g>
-
         {t.map((value, k) => {
           const i = k + 1;
           const lb = lowbit(i);
@@ -148,10 +157,16 @@ export default function FenwickRenderer({ view }: { view: FenwickView }) {
               <text x={x + (SLOT - 4) / 2} y={aTop + A_H + FONT + 2} fontSize={FONT} textAnchor="middle" className={styles.cellIndex}>
                 {p}
               </text>
+              {view.values && (
+                <text x={x + (SLOT - 4) / 2} y={aTop + A_H + 2 * FONT + 7} fontSize={FONT} textAnchor="middle" className={styles.cellValueText} data-testid="fenwick-value" {...fit(String(view.values[k]), SLOT - 6)}>
+                  {view.values[k]}
+                </text>
+              )}
             </g>
           );
         })}
       </svg>
+      </div>
     </div>
   );
 }

@@ -84,6 +84,7 @@ const L = (() => {
     buildAdd: at('fw.add(i, x);', build),
     typeIs1: at('if (type == 1)', loop),
     updateCall: at('fw.add(i, d);', loop),
+    queryElse: at('} else {', loop),
     queryCall: at("cout << fw.rangeSum(l, r) << '\\n';", loop),
   };
 })();
@@ -213,7 +214,7 @@ function trace(input: FenwickInput): Step<FenwickView>[] {
       add(op.i, op.d, [L.typeIs1, L.updateCall], label);
     } else {
       const label = `2 ${op.l} ${op.r}`;
-      const lead = [L.queryCall, L.rangeSig];
+      const lead = [L.typeIs1, L.queryElse, L.queryCall, L.rangeSig];
       emit(
         lead,
         `${label}: ถามผลรวม a[${op.l}..${op.r}] = prefix(${op.r}) - prefix(${op.l - 1}) ต้องถาม prefix สองครั้ง`,
