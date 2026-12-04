@@ -16,7 +16,7 @@ export default function MergeRenderer({ view }: { view: MergeView }) {
         <section key={name} className={styles.row} data-testid={`merge-row-${name}`}>
           <h3 className={styles.name}>{name}</h3>
           <div>
-            <PointerRowRenderer view={row} compact />
+            <PointerRowRenderer view={row} compact={name === 'out' ? 'no-pointers' : true} />
           </div>
         </section>
       ))}

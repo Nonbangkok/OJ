@@ -23,11 +23,13 @@ export interface AnswerSearchView {
   answer: number | null;
 }
 
-export const VIEW_BOX = { width: 440, height: 120 } as const;
+export const VIEW_BOX = { width: 440, height: 124 } as const;
 const X0 = 44;
 const X1 = 396;
 const LINE_Y = 62;
-const CHAR_W = 7.4;
+/** Text is 15 units tall (see .svg in the CSS): 0.62 of that per character. */
+export const FONT_SIZE = 15;
+const CHAR_W = FONT_SIZE * 0.62;
 
 export interface Box {
   id: string;
@@ -53,18 +55,18 @@ export function layoutAnswerLine(view: AnswerSearchView): Box[] {
   const hiLabelW = Math.max(2, String(hi).length) * CHAR_W;
   const xl = scale(lo, max);
   const xh = scale(hi, max);
-  boxes.push({ id: 'label-lo', x0: xl - loLabelW, y0: 75, x1: xl, y1: 101 });
-  boxes.push({ id: 'label-hi', x0: xh, y0: 75, x1: xh + hiLabelW, y1: 101 });
+  boxes.push({ id: 'label-lo', x0: xl - loLabelW, y0: 72, x1: xl, y1: 106 });
+  boxes.push({ id: 'label-hi', x0: xh, y0: 72, x1: xh + hiLabelW, y1: 106 });
   const top = answer ?? mid;
   if (top !== null) {
     const text = `${answer !== null ? 'answer' : 'mid'} = ${top}`;
     const { cx, w } = centred(scale(top, max), text.length);
-    boxes.push({ id: 'label-top', x0: cx - w / 2, y0: 24, x1: cx + w / 2, y1: 38 });
+    boxes.push({ id: 'label-top', x0: cx - w / 2, y0: 21, x1: cx + w / 2, y1: 39 });
     boxes.push({ id: 'pointer-top', x0: scale(top, max) - 5, y0: 42, x1: scale(top, max) + 5, y1: 54 });
   }
   history.forEach((p, k) => {
     const x = scale(p.value, max);
-    boxes.push({ id: `probe-${k}`, x0: x - 5, y0: 104, x1: x + 5, y1: 114 });
+    boxes.push({ id: `probe-${k}`, x0: x - 5, y0: 108, x1: x + 5, y1: 118 });
   });
   return boxes;
 }
@@ -102,10 +104,10 @@ export default function AnswerSearchRenderer({ view }: { view: AnswerSearchView 
         )}
 
         <g className={styles.endLabel}>
-          <text x={xl} y={86} textAnchor="end" className={styles.name}>lo</text>
-          <text x={xl} y={98} textAnchor="end">{lo}</text>
-          <text x={xh} y={86} textAnchor="start" className={styles.name}>hi</text>
-          <text x={xh} y={98} textAnchor="start">{hi}</text>
+          <text x={xl} y={84} textAnchor="end" className={styles.name}>lo</text>
+          <text x={xl} y={101} textAnchor="end">{lo}</text>
+          <text x={xh} y={84} textAnchor="start" className={styles.name}>hi</text>
+          <text x={xh} y={101} textAnchor="start">{hi}</text>
         </g>
 
         {history.map((p, k) => (
@@ -115,7 +117,7 @@ export default function AnswerSearchRenderer({ view }: { view: AnswerSearchView 
             data-testid="probe"
             data-ok={String(p.ok)}
             cx={scale(p.value, max)}
-            cy={109}
+            cy={113}
             r={4.5}
           />
         ))}

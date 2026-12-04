@@ -16,7 +16,8 @@
   max-height: min(60vh, calc(100cqh - 12rem));
   margin: 0 auto;
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  /* 15 units in a 440-unit box is about 11.6px on the narrowest canvas (340px wide at a 390px viewport). */
+  font-size: 15px;
 }
 
 /* The three stretches differ in width and dashing as well as colour. */

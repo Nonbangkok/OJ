@@ -23,7 +23,10 @@ export interface IntervalsView {
 
 const ROW_H = 24;
 const TOP = 10;
-const X0 = 84;
+export const FONT_SIZE = 15;
+const X0 = 92;
+const CHAR_W = FONT_SIZE * 0.62;
+const LABEL_X = 56;
 const X1 = 424;
 
 /** The viewBox is 440 wide and as tall as its rows need. */
@@ -46,7 +49,7 @@ export function layoutIntervals(view: IntervalsView): Box[] {
   const boxes: Box[] = [];
   rows.forEach((row, k) => {
     boxes.push({ id: `bar-${k}`, x0: scale(row.s, axisMax), y0: rowTop(k) + 5, x1: scale(row.e, axisMax), y1: rowTop(k) + 19 });
-    boxes.push({ id: `label-${k}`, x0: 46, y0: rowTop(k) + 6, x1: 46 + `#${row.id}`.length * 7.4, y1: rowTop(k) + 20 });
+    boxes.push({ id: `label-${k}`, x0: LABEL_X, y0: rowTop(k) + 5, x1: LABEL_X + `#${row.id}`.length * CHAR_W, y1: rowTop(k) + 22 });
   });
   clashAt.forEach((i) => {
     const a = rows[i];
@@ -54,8 +57,8 @@ export function layoutIntervals(view: IntervalsView): Box[] {
     if (a && b) boxes.push({ id: `overlap-${i}`, x0: scale(b.s, axisMax), y0: rowTop(i) + 3, x1: scale(Math.min(a.e, b.e), axisMax), y1: rowTop(i + 1) + 21 });
   });
   if (active !== null) {
-    boxes.push({ id: 'pointer-i', x0: 4, y0: rowTop(active) + 6, x1: 4 + 7.4, y1: rowTop(active) + 20 });
-    boxes.push({ id: 'pointer-i1', x0: 4, y0: rowTop(active + 1) + 6, x1: 4 + 'i + 1'.length * 7.4, y1: rowTop(active + 1) + 20 });
+    boxes.push({ id: 'pointer-i', x0: 4, y0: rowTop(active) + 5, x1: 4 + CHAR_W, y1: rowTop(active) + 22 });
+    boxes.push({ id: 'pointer-i1', x0: 4, y0: rowTop(active + 1) + 5, x1: 4 + 'i + 1'.length * CHAR_W, y1: rowTop(active + 1) + 22 });
   }
   const axisY = TOP + rows.length * ROW_H;
   boxes.push({ id: 'axis', x0: X0, y0: axisY, x1: X1, y1: axisY + 24 });
@@ -80,7 +83,7 @@ export default function IntervalsRenderer({ view }: { view: IntervalsView }) {
         ))}
         {rows.map((row, k) => (
           <g key={row.id}>
-            <text className={styles.label} data-testid="interval-label" x={46} y={rowTop(k) + 17}>{`#${row.id}`}</text>
+            <text className={styles.label} data-testid="interval-label" x={LABEL_X} y={rowTop(k) + 18}>{`#${row.id}`}</text>
             <rect
               className={styles.bar}
               data-testid="interval-bar"
@@ -114,13 +117,13 @@ export default function IntervalsRenderer({ view }: { view: IntervalsView }) {
         })}
         {active !== null && (
           <g className={styles.pointer}>
-            <text data-testid="pointer-i" x={4} y={rowTop(active) + 17}>i</text>
-            <text data-testid="pointer-i1" x={4} y={rowTop(active + 1) + 17}>i + 1</text>
+            <text data-testid="pointer-i" x={4} y={rowTop(active) + 18}>i</text>
+            <text data-testid="pointer-i1" x={4} y={rowTop(active + 1) + 18}>i + 1</text>
           </g>
         )}
         <line className={styles.axis} x1={X0} x2={X1} y1={axisY + 2} y2={axisY + 2} />
         {ticks.map((t) => (
-          <text key={t} className={styles.tick} x={scale(t, axisMax)} y={axisY + 18} textAnchor="middle">{t}</text>
+          <text key={t} className={styles.tick} x={scale(t, axisMax)} y={axisY + 19} textAnchor="middle">{t}</text>
         ))}
       </svg>
       <div className={styles.readout} data-testid="readout">{readout}</div>

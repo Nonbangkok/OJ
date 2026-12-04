@@ -1,5 +1,7 @@
+import fs from 'fs';
+import path from 'path';
 import { render, screen } from '@testing-library/react';
-import IntervalsRenderer, { layoutIntervals, VIEW_BOX, type IntervalsView } from '../../../../features/visualizer/renderers/foundations/IntervalsRenderer';
+import IntervalsRenderer, { FONT_SIZE, layoutIntervals, VIEW_BOX, type IntervalsView } from '../../../../features/visualizer/renderers/foundations/IntervalsRenderer';
 
 const view = (over: Partial<IntervalsView> = {}): IntervalsView => ({
   rows: [{ id: 2, s: 1, e: 5 }, { id: 3, s: 4, e: 9 }, { id: 1, s: 12, e: 20 }],
@@ -59,5 +61,12 @@ describe('IntervalsRenderer', () => {
     const bar = container.querySelectorAll('[data-testid="interval-bar"]')[1];
     const end = (el: Element) => Number(el.getAttribute('x')) + Number(el.getAttribute('width'));
     expect(end(rect as Element)).toBeLessThanOrEqual(end(bar) + 0.001);
+  });
+
+  it('renders SVG text at 11px or more on the narrowest canvas (340px wide at a 390px viewport)', () => {
+    const css = fs.readFileSync(path.join(__dirname, '../../../../features/visualizer/renderers/foundations/IntervalsRenderer.module.css'), 'utf8');
+    const font = Number(/\.svg \{[^}]*font-size: ([\d.]+)px/.exec(css)?.[1]);
+    expect(font).toBe(FONT_SIZE);
+    expect((font * 340) / VIEW_BOX.width).toBeGreaterThanOrEqual(11);
   });
 });

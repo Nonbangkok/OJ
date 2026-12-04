@@ -156,8 +156,8 @@
   min-height: 1.5rem;
 }
 
-.compact .pointers:empty {
-  min-height: 0;
+.noPointers .pointers {
+  display: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {

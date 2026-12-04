@@ -92,6 +92,7 @@ function trace({ v: input, queries }: LowerBoundInput): Step<PointerRowView>[] {
   let smaller: number | null = null;
   let found: boolean | null = null;
   const n = input.length;
+  let q: number = queries.length;
 
   const view = (readout: string, extra: { highlight?: number[]; result?: number[] } = {}): PointerRowView => ({
     values: [...v],
@@ -107,7 +108,7 @@ function trace({ v: input, queries }: LowerBoundInput): Step<PointerRowView>[] {
     steps.push({
       line,
       narration,
-      vars: { n, q: queries.length, v: arrayVar(v, { highlight: vw.highlight.concat(vw.result), marks: { it } }), x, it, smaller, found },
+      vars: { n, q, v: arrayVar(v, { highlight: vw.highlight.concat(vw.result), marks: { it } }), x, it, smaller, found },
       view: vw,
     });
 
@@ -121,11 +122,12 @@ function trace({ v: input, queries }: LowerBoundInput): Step<PointerRowView>[] {
     view('v = distinct values, sorted'),
   );
   queries.forEach((qx) => {
+    q--;
     x = qx;
     it = null;
     smaller = null;
     found = null;
-    push([L.loop, L.x, L.cin], `รับคำถามถัดไป x = ${qx}`, view(`x = ${qx}`));
+    push([L.loop, L.x, L.cin], `while (q--) ตรวจ q ที่เหลือแล้วลดลง ตอนนี้ q = ${q} รับคำถามถัดไป x = ${qx}`, view(`x = ${qx}`));
     it = v.findIndex((d) => d >= qx);
     if (it === -1) it = v.length;
     push(

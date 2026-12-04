@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { render, screen, within } from '@testing-library/react';
 import MergeRenderer from '../../../../features/visualizer/renderers/foundations/MergeRenderer';
 import merge from '../../../../features/visualizer/algorithms/foundations/twoPointersMerge';
@@ -24,5 +26,13 @@ describe('MergeRenderer', () => {
     const last = merge.trace({ A: six, B: six }).pop() as ReturnType<typeof merge.trace>[number];
     render(<MergeRenderer view={last.view} />);
     expect(within(screen.getByTestId('merge-row-out')).getAllByTestId('cell')).toHaveLength(12);
+  });
+
+  it('reserves pointer room in rows A and B from the first step, so the layout does not jump', () => {
+    const css = fs.readFileSync(path.join(__dirname, '../../../../features/visualizer/renderers/foundations/PointerRowRenderer.module.css'), 'utf8');
+    expect(css).not.toMatch(/:empty/);
+    render(<merge.Renderer view={merge.trace({ A: [1], B: [2] })[0].view} />);
+    expect(within(screen.getByTestId('merge-row-A')).queryByTestId('pointer-i')).toBeNull();
+    expect(screen.getByTestId('merge-row-out').querySelector('[role="img"]')?.className).toMatch(/noPointers/);
   });
 });

@@ -70,6 +70,13 @@ describe('sort + unique + lower_bound module', () => {
     expect(found?.narration).toContain('end()');
   });
 
+  it('counts q down the way while (q--) does', () => {
+    const steps = lb.trace({ v: [4, 4, 8], queries: [4, 7, 9] });
+    const reads = steps.filter((s) => litText(s.line).includes('long long x;'));
+    expect(reads.map((s) => s.vars.q)).toEqual([2, 1, 0]);
+    expect(steps[0].vars.q).toBe(3);
+  });
+
   it('lights the statement each step depicts', () => {
     const steps = lb.trace({ v: [4, 4, 8], queries: [4, 7] });
     const has = (needle: string) => steps.filter((s) => litText(s.line).includes(needle)).length;

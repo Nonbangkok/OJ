@@ -1,5 +1,7 @@
+import fs from 'fs';
+import path from 'path';
 import { render, screen } from '@testing-library/react';
-import AnswerSearchRenderer, { layoutAnswerLine, VIEW_BOX, type AnswerSearchView } from '../../../../features/visualizer/renderers/foundations/AnswerSearchRenderer';
+import AnswerSearchRenderer, { FONT_SIZE, layoutAnswerLine, VIEW_BOX, type AnswerSearchView } from '../../../../features/visualizer/renderers/foundations/AnswerSearchRenderer';
 
 const base: AnswerSearchView = {
   max: 20,
@@ -67,5 +69,12 @@ describe('AnswerSearchRenderer', () => {
     const lo = boxes.find((b) => b.id === 'label-lo');
     const hi = boxes.find((b) => b.id === 'label-hi');
     expect(lo && hi && lo.x1 <= hi.x0).toBe(true);
+  });
+
+  it('renders SVG text at 11px or more on the narrowest canvas (340px wide at a 390px viewport)', () => {
+    const css = fs.readFileSync(path.join(__dirname, '../../../../features/visualizer/renderers/foundations/AnswerSearchRenderer.module.css'), 'utf8');
+    const font = Number(/\.svg \{[^}]*font-size: ([\d.]+)px/.exec(css)?.[1]);
+    expect(font).toBe(FONT_SIZE);
+    expect((font * 340) / VIEW_BOX.width).toBeGreaterThanOrEqual(11);
   });
 });
