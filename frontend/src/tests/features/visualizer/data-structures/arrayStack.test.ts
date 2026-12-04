@@ -126,21 +126,22 @@ describe('array stack module', () => {
     const has = (needle: string) => steps.filter((s) => textOf(s).includes(needle));
     expect(has('s.push(x);')).toHaveLength(2);
     expect(has('ensureCapacity(mSize + 1);')).toHaveLength(2);
-    expect(has('mData[mSize] = x;')).toHaveLength(2);
+    expect(has('mData[mSize] = element;')).toHaveLength(2);
     expect(has('mSize++;')).toHaveLength(2);
     expect(has('s.top()')).toHaveLength(1);
     expect(has('return mData[mSize - 1];')).toHaveLength(1);
     expect(has('s.at(k)')).toHaveLength(1);
     expect(has('return mData[mSize - 1 - k];')).toHaveLength(1);
     expect(has('s.pop();')).toHaveLength(1);
-    expect(has('void pop() { mSize--; }')).toHaveLength(1);
+    expect(has('if (mSize > 0)')).toHaveLength(1);
+    expect(has('mSize--;')).toHaveLength(1);
   });
 
   it('push writes at index mSize, pop only lowers mSize and leaves the value behind', () => {
     const steps = arrayStack.trace(valueOf('push 7\npush 3\npop'));
-    const store = steps.filter((s) => textOf(s).includes('mData[mSize] = x;'));
+    const store = steps.filter((s) => textOf(s).includes('mData[mSize] = element;'));
     expect(store.map((s) => s.view.panels[0].cells.findIndex((c) => c.state === 'write'))).toEqual([0, 1]);
-    const pop = steps.find((s) => textOf(s).includes('void pop() { mSize--; }')) as Step<BufferView>;
+    const pop = steps.find((s) => textOf(s).includes('mSize--;')) as Step<BufferView>;
     expect(fact(pop, 'mSize')).toBe(1);
     expect(pop.view.panels[0].cells[1]).toEqual({ value: 3, state: 'spare' });
     expect(markOf(pop, 'top')).toBe(0);

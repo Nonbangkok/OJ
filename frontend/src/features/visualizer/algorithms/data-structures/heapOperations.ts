@@ -19,9 +19,11 @@ const LIMITS = { n: 31, ops: 10, x: { min: -999, max: 999 } };
 
 // Copied from CP-Author/header-problems/lib/priority_queue.h (fixUp, fixDown), the same cut-down class as the
 // push / pop visualizer (a fixed 32-slot mData), plus what CP-Author/lessons/data-structures/05-heap/
-// heap-operations.md adds: the build-heap loop (its code block, wrapped as build()) and "change mData[i], then
-// fixUp(i) followed by fixDown(i)" (written as update(); the lesson describes it in words). main is added to read
-// the array and the updates. The Comp argument in main is the only line the `order` option changes.
+// heap-operations.md adds: the build-heap loop (its code block, wrapped as build()) and update(), copied verbatim
+// from hp_pq07_update/solution.h (guard, store, and the if / else that runs only one of fixUp and fixDown). The
+// `namespace CP { struct priority_queue { ... } }` frame, the declaration of update, build()'s wrapper around the
+// lesson's loop, and main are a wrapper added here. The Comp argument in main is the only line the `order` option
+// changes.
 const codeTemplate = String.raw`#include <bits/stdc++.h>
 using namespace std;
 
@@ -64,13 +66,24 @@ struct priority_queue {
       fixDown(i);
   }
 
-  void update(size_t i, const T &x) {
-    mData[i] = x;
-    fixUp(i);
-    fixDown(i);
-  }
+  void update(size_t i, const T &value);
 };
 }  // namespace CP
+
+// จาก hp_pq07_update/solution.h
+template <typename T, typename Comp>
+void CP::priority_queue<T, Comp>::update(size_t i, const T &value)
+{
+  // Your code here
+  if (i >= mSize)
+    throw std::out_of_range("index out of range");
+
+  mData[i] = value;
+  if (i > 0 && mLess(mData[(i - 1) / 2], mData[i]))
+    fixUp(i);
+  else
+    fixDown(i);
+}
 
 int main() {
   @@COMP@@
@@ -103,7 +116,7 @@ const L = (() => {
   const fixUp = lineOf('void fixUp(size_t idx)');
   const fixDown = lineOf('void fixDown(size_t idx)');
   const build = lineOf('void build()');
-  const update = lineOf('void update(size_t i, const T &x)');
+  const update = lineOf('void CP::priority_queue<T, Comp>::update(size_t i, const T &value)');
   const mainFn = lineOf('int main()');
   return {
     upTmp: lineOf('T tmp = mData[idx];', fixUp),
@@ -125,8 +138,11 @@ const L = (() => {
     downWrite: lineOf('mData[idx] = tmp;', fixDown),
     buildFor: lineOf('for (size_t i = mSize / 2; i-- > 0; )', build),
     buildCall: lineOf('fixDown(i);', build),
-    updateStore: lineOf('mData[i] = x;', update),
+    updateGuard: lineOf('if (i >= mSize)', update),
+    updateStore: lineOf('mData[i] = value;', update),
+    updateIf: lineOf('if (i > 0 && mLess(mData[(i - 1) / 2], mData[i]))', update),
     updateUp: lineOf('fixUp(i);', update),
+    updateElse: lineOf('else', update),
     updateDown: lineOf('fixDown(i);', update),
     mainSize: lineOf('pq.mSize = n;', mainFn),
     mainBuild: lineOf('pq.build();', mainFn),
@@ -203,13 +219,13 @@ function trace(input: HeapOpsInput): Step<HeapView>[] {
     });
 
   /** fixUp(start), entered from `call` (the line that calls it). */
-  function fixUp(start: number, call: number) {
+  function fixUp(start: number, call: number | number[]) {
     let idx = start;
     tmp = data[idx] as number;
     data[idx] = null;
     gap = idx;
     emit(
-      [call, L.upTmp],
+      [...[call].flat(), L.upTmp],
       `fixUp(${idx}): เก็บ ${tmp} ไว้ใน tmp แล้วช่องที่ดัชนี ${idx} กลายเป็นช่องว่าง เดี๋ยวดึงพ่อลงมาเรื่อย ๆ แล้ววาง tmp ลงช่องว่างครั้งเดียวตอนท้าย`,
       { idx },
     );
@@ -248,13 +264,13 @@ function trace(input: HeapOpsInput): Step<HeapView>[] {
   }
 
   /** fixDown(start), entered from `call`. */
-  function fixDown(start: number, call: number, extra: Step<HeapView>['vars'] = {}) {
+  function fixDown(start: number, call: number | number[], extra: Step<HeapView>['vars'] = {}) {
     let idx = start;
     tmp = data[idx] as number;
     data[idx] = null;
     gap = idx;
     emit(
-      [call, L.downTmp],
+      [...[call].flat(), L.downTmp],
       `fixDown(${idx}): เก็บ ${tmp} ไว้ใน tmp แล้วช่องที่ดัชนี ${idx} กลายเป็นช่องว่าง เดี๋ยวดึงลูกที่สำคัญกว่าขึ้นมาทีละชั้น แล้ววาง tmp ลงช่องว่างครั้งเดียวตอนท้าย`,
       { ...extra, idx },
     );
@@ -340,20 +356,29 @@ function trace(input: HeapOpsInput): Step<HeapView>[] {
   for (const { i, x } of ops) {
     opText = `update ${i} ${x}`;
     emit([L.mainUpdateLoop, L.mainUpdate], `${opText}: เปลี่ยน mData[${i}] จาก ${data[i]} เป็น ${x} แล้วซ่อมฮีป`, { i, x });
+    emit(
+      [L.updateGuard],
+      `if (i >= mSize): i = ${i} น้อยกว่า mSize (${size}) ดัชนีนี้อยู่ในฮีป จึงไม่ throw`,
+      { i, x, 'i >= mSize': false },
+    );
     const old = data[i] as number;
     data[i] = x;
     emit(
       [L.updateStore],
-      `mData[${i}] = ${x}: ${mLess(old, x) ? 'ค่าใหม่สำคัญมากขึ้น เลยอาจสำคัญเกินพ่อ ต้องลอยขึ้น' : mLess(x, old) ? 'ค่าใหม่สำคัญน้อยลง เลยอาจสำคัญน้อยกว่าลูก ต้องจมลง' : 'ค่าใหม่สำคัญเท่าเดิม ไม่มีอะไรเสีย'} (เสียได้แค่แบบเดียว แต่โค้ดเรียกซ่อมทั้งสองทาง)`,
+      `mData[${i}] = value: เปลี่ยน ${old} เป็น ${x} ตอนนี้ฮีปอาจเสียที่ช่องนี้แบบใดแบบหนึ่ง คือสำคัญเกินพ่อ หรือสำคัญน้อยกว่าลูก ไม่มีทางเป็นทั้งสองแบบ`,
       { i, x },
     );
-    fixUp(i, L.updateUp);
+    const climb = i > 0 && mLess(data[(i - 1) >> 1] as number, x);
     emit(
-      [L.updateDown],
-      `fixUp จบแล้ว ต่อด้วย fixDown(${i}) ถ้า fixUp ขยับค่า ดัชนี ${i} จะเป็นพ่อที่ถูกดึงลงมา ซึ่งสำคัญกว่าลูกเดิมอยู่แล้ว fixDown เลยไม่ทำอะไร`,
-      { i },
+      [L.updateIf],
+      i === 0
+        ? `i = 0 เป็นราก ไม่มีพ่อ (i > 0 เป็นเท็จ) จึงไม่ต้องลอยขึ้น ไปที่ else เรียก fixDown`
+        : `mLess(พ่อ, ค่าใหม่) = mLess(${data[(i - 1) >> 1]}, ${x}) เป็น${climb ? 'จริง: ค่าใหม่สำคัญกว่าพ่อ (เทียบแบบ strict) ต้องลอยขึ้น เรียก fixUp(i) ตัวเดียว' : 'เท็จ: ค่าใหม่ไม่ได้สำคัญกว่าพ่อ (เท่ากันก็ไม่ต้องขยับ) จึงไปที่ else เรียก fixDown(i)'}`,
+      { i, x, 'mLess(parent, mData[i])': climb },
+      i === 0 ? [0, 0] : [(i - 1) >> 1, i],
     );
-    fixDown(i, L.updateDown);
+    if (climb) fixUp(i, L.updateUp);
+    else fixDown(i, [L.updateElse, L.updateDown]);
   }
   return steps;
 }

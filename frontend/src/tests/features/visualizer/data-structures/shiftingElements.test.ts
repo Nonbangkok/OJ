@@ -141,9 +141,9 @@ describe('shifting elements module', () => {
       expect(s.view.panels[0].marks).toEqual(expect.arrayContaining([{ name: 'i', index: targets[k] }, { name: 'pos', index: 1 }]));
       expect(s.view.panels[0].cells[targets[k]].value).toBe(s.view.panels[0].cells[targets[k] - 1].value);
     });
-    const save = steps.find((s) => textOf(s).includes('T value = x;')) as Step<BufferView>;
-    expect(save.view.held).toEqual({ label: 'value', value: 99 });
-    const put = steps.find((s) => textOf(s).includes('mData[pos] = value;')) as Step<BufferView>;
+    const save = steps.find((s) => textOf(s).includes('T hold = value;')) as Step<BufferView>;
+    expect(save.view.held).toEqual({ label: 'hold', value: 99 });
+    const put = steps.find((s) => textOf(s).includes('mData[pos] = hold;')) as Step<BufferView>;
     expect(put.view.panels[0].cells[1]).toEqual({ value: 99, state: 'write' });
     const inc = steps.find((s) => textOf(s).includes('mSize++;')) as Step<BufferView>;
     expect(inc.view.held).toBeNull();
@@ -159,7 +159,7 @@ describe('shifting elements module', () => {
 
   it('erase shifts from the left to the right, then lowers mSize and leaves the last value as a stale copy', () => {
     const steps = shiftingElements.trace(valueOf('1 2 3 4 5\nerase 1'));
-    const shifts = steps.filter((s) => textOf(s).includes('mData[i] = mData[i + 1];'));
+    const shifts = steps.filter((s) => textOf(s).includes('mData[i - 1] = mData[i];'));
     expect(shifts.map((s) => s.view.panels[0].cells.findIndex((c) => c.state === 'write'))).toEqual([1, 2, 3]);
     shifts.forEach((s) => {
       const w = s.view.panels[0].cells.findIndex((c) => c.state === 'write');

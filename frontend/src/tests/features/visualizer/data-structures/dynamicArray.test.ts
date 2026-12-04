@@ -156,7 +156,7 @@ describe('dynamic array module', () => {
     expect(has('delete[] mData;').length).toBe(3);
     expect(has('mData = arr;').length).toBe(3);
     expect(has('mCap = capacity;').length).toBe(3);
-    expect(has('mData[mSize] = x;').length).toBe(3);
+    expect(has('mData[mSize] = element;').length).toBe(3);
     expect(has('mSize++;').length).toBe(3);
     expect(has('v.resize(n);').length).toBe(1);
     expect(has('T init = T();').length).toBe(1);

@@ -15,10 +15,10 @@ export interface StackInput {
 const LIMITS = { ops: 30, x: { min: -999, max: 999 } };
 
 // Copied from CP-Author/header-problems/lib/stack.h (the fields including aux, the default constructor, expand,
-// ensureCapacity) and CP-Author/lessons/data-structures/03-stack/array-stack.md (push, pop, the top at
-// mData[mSize - 1] and the k-th from the top at mData[mSize - 1 - k]), trimmed to what a run touches (no copy
-// constructor, destructor or empty / size). push, pop, top and at are the student's job in stack.h, so they are
-// written from the lesson's steps. main is added to read the operations.
+// ensureCapacity), trimmed to what a run touches (no copy constructor, destructor or empty / size). push and pop
+// are copied verbatim from hp_stk01_top/meta.json "declarations", top from hp_stk01_top/solution.h and at from
+// hp_stk03_at/solution.h (each marked above it). The `namespace CP { class stack { ... } }` frame, the
+// declarations of top and at, and main are a wrapper added here.
 const code = String.raw`#include <bits/stdc++.h>
 using namespace std;
 
@@ -37,26 +37,41 @@ ${ENSURE_CODE}
 public:
   stack() : mData(new T[1]()), mCap(1), mSize(0), aux(0) {}
 
-  void push(const T &x)
+  // จาก hp_stk01_top/meta.json (declarations)
+  void push(const T &element)
   {
     ensureCapacity(mSize + 1);
-    mData[mSize] = x;
+    mData[mSize] = element;
     mSize++;
   }
 
-  void pop() { mSize--; }
-
-  const T &top() const
+  // จาก hp_stk01_top/meta.json (declarations)
+  void pop()
   {
-    return mData[mSize - 1];
+    if (mSize > 0)
+      mSize--;
   }
 
-  const T &at(size_t k) const
-  {
-    return mData[mSize - 1 - k];
-  }
+  const T &top() const;
+  const T &at(size_t k) const;
 };
 }  // namespace CP
+
+// จาก hp_stk01_top/solution.h
+template <typename T>
+const T &CP::stack<T>::top() const
+{
+  // Your code here
+  return mData[mSize - 1];
+}
+
+// จาก hp_stk03_at/solution.h
+template <typename T>
+const T &CP::stack<T>::at(size_t k) const
+{
+  // Your code here
+  return mData[mSize - 1 - k];
+}
 
 int main()
 {
@@ -90,18 +105,20 @@ int main()
 const at = lineFinder(code, 'array stack');
 const L = (() => {
   const ensure = findEnsureLines(at);
-  const pushFn = at('void push(const T &x)');
-  const topFn = at('const T &top() const');
-  const atFn = at('const T &at(size_t k) const');
+  const pushFn = at('void push(const T &element)');
+  const popFn = at('void pop()');
+  const topFn = at('const T &CP::stack<T>::top() const');
+  const atFn = at('const T &CP::stack<T>::at(size_t k) const');
   const mainFn = at('int main()');
   return {
     ...ensure,
     ctor: at('stack() : mData(new T[1]()), mCap(1), mSize(0), aux(0) {}'),
     decl: at('CP::stack<int> s;', mainFn),
     pushEnsure: at('ensureCapacity(mSize + 1);', pushFn),
-    pushStore: at('mData[mSize] = x;', pushFn),
+    pushStore: at('mData[mSize] = element;', pushFn),
     pushSize: at('mSize++;', pushFn),
-    popBody: at('void pop() { mSize--; }'),
+    popIf: at('if (mSize > 0)', popFn),
+    popBody: at('mSize--;', popFn),
     topBody: at('return mData[mSize - 1];', topFn),
     atBody: at('return mData[mSize - 1 - k];', atFn),
     mainPush: at('if (op == "push")', mainFn),
@@ -202,7 +219,7 @@ function trace({ ops }: StackInput): Step<BufferView>[] {
       vec.data[vec.size] = op.x;
       emit(
         [L.pushStore],
-        `mData[mSize] = x: เขียน ${op.x} ลงช่อง ${vec.size} ซึ่งอยู่เหนือ top เดิม ไม่ต้องเลื่อนตัวไหนเลย`,
+        `mData[mSize] = element: เขียน ${op.x} ลงช่อง ${vec.size} ซึ่งอยู่เหนือ top เดิม ไม่ต้องเลื่อนตัวไหนเลย`,
         [main({ [vec.size]: 'write' })],
         { x: op.x },
       );
@@ -214,8 +231,8 @@ function trace({ ops }: StackInput): Step<BufferView>[] {
       emit([L.mainPop, L.mainPopCall], `pop: เรียก s.pop() จะเอา top (ดัชนี ${vec.size - 1} ค่า ${top}) ออก`, [main()]);
       vec.size--;
       emit(
-        [L.popBody],
-        `mSize-- เป็น ${vec.size} แค่นี้จริง ๆ ช่อง ${vec.size} ไม่นับเป็นข้อมูลแล้ว แต่ค่า ${top} ยังค้างอยู่ในอาเรย์ (วาดจางเป็นเส้นประ) push ครั้งหน้าจะเขียนทับเอง${vec.size === 0 ? ' สแตกว่างแล้ว' : ` top ใหม่คือ mData[${vec.size - 1}] = ${vec.data[vec.size - 1]}`}`,
+        [L.popIf, L.popBody],
+        `if (mSize > 0) เป็นจริง (สแตกไม่ว่าง) จึง mSize-- เป็น ${vec.size} แค่นี้จริง ๆ ช่อง ${vec.size} ไม่นับเป็นข้อมูลแล้ว แต่ค่า ${top} ยังค้างอยู่ในอาเรย์ (วาดจางเป็นเส้นประ) push ครั้งหน้าจะเขียนทับเอง${vec.size === 0 ? ' สแตกว่างแล้ว' : ` top ใหม่คือ mData[${vec.size - 1}] = ${vec.data[vec.size - 1]}`}`,
         [main()],
       );
     } else if (op.kind === 'top') {

@@ -18,8 +18,8 @@ const LIMITS = { ops: 30, x: { min: -999, max: 999 }, n: { min: 0, max: MAX_CAP 
 // Copied from CP-Author/lessons/data-structures/02-vector/dynamic-array.md (expand, ensureCapacity) and
 // CP-Author/header-problems/lib/vector.h (the fields, the default constructor, resize, clear), trimmed to what a run
 // of push / resize / clear touches (no copy constructor, destructor, iterators or rangeCheck). push_back is not in
-// the library (it is the student's job): it is written from the lesson's rule "ensureCapacity before writing, then
-// grow mSize". main is added to read the operations.
+// the library: its body is copied verbatim from hp_vec03_pop_front/meta.json "declarations" (the stock push_back,
+// parameter `element`). The `namespace CP { class vector { ... } }` frame and main are a wrapper added here.
 const code = String.raw`#include <bits/stdc++.h>
 using namespace std;
 
@@ -37,10 +37,11 @@ ${ENSURE_CODE}
 public:
   vector() : mData(new T[1]()), mCap(1), mSize(0) {}
 
-  void push_back(const T &x)
+  // จาก hp_vec03_pop_front/meta.json (declarations)
+  void push_back(const T &element)
   {
     ensureCapacity(mSize + 1);
-    mData[mSize] = x;
+    mData[mSize] = element;
     mSize++;
   }
 
@@ -88,7 +89,7 @@ int main()
 const at = lineFinder(code, 'dynamic array');
 const L = (() => {
   const ensure = findEnsureLines(at);
-  const pushFn = at('void push_back(const T &x)');
+  const pushFn = at('void push_back(const T &element)');
   const resizeFn = at('void resize(size_t n)');
   const mainFn = at('int main()');
   return {
@@ -96,7 +97,7 @@ const L = (() => {
     ctor: at('vector() : mData(new T[1]()), mCap(1), mSize(0) {}'),
     decl: at('CP::vector<int> v;', mainFn),
     pbEnsure: at('ensureCapacity(mSize + 1);', pushFn),
-    pbStore: at('mData[mSize] = x;', pushFn),
+    pbStore: at('mData[mSize] = element;', pushFn),
     pbSize: at('mSize++;', pushFn),
     rsEnsure: at('ensureCapacity(n);', resizeFn),
     rsIf: at('if (n > mSize)', resizeFn),
@@ -219,7 +220,7 @@ function trace({ ops }: DynamicArrayInput): Step<BufferView>[] {
       vec.data[vec.size] = op.x;
       emit(
         [L.pbStore],
-        `mData[mSize] = x: เขียน ${op.x} ลงช่อง ${vec.size} ซึ่งเป็นช่องว่างช่องแรก (ตอนนี้ mSize ยังเป็น ${vec.size})`,
+        `mData[mSize] = element: เขียน ${op.x} ลงช่อง ${vec.size} ซึ่งเป็นช่องว่างช่องแรก (ตอนนี้ mSize ยังเป็น ${vec.size})`,
         [main({ [vec.size]: 'write' })],
         { x: op.x },
       );

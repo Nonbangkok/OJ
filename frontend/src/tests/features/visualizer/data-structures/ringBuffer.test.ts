@@ -58,7 +58,7 @@ describe('ring buffer module', () => {
 
   it('wraps in the default example: a push lands below mFront, and the queue then expands from a wrapped state', () => {
     const steps = ringBuffer.trace(valueOf(ringBuffer.examples[0].input));
-    const wrapped = steps.filter((s) => textOf(s).includes('mData[(mFront + mSize) % mCap] = x;')).filter((s) => cellsOf(s).findIndex((c) => c.state === 'write') < fact(s, 'mFront'));
+    const wrapped = steps.filter((s) => textOf(s).includes('mData[(mFront + mSize) % mCap] = element;')).filter((s) => cellsOf(s).findIndex((c) => c.state === 'write') < fact(s, 'mFront'));
     expect(wrapped.length).toBeGreaterThan(0);
     const expandSteps = steps.filter((s) => textOf(s).includes('arr[i] = mData[(mFront + i) % mCap];'));
     expect(expandSteps.length).toBeGreaterThan(0);
@@ -115,7 +115,7 @@ describe('ring buffer module', () => {
     // after 3 pushes cap is 4; two pops: mFront = 2
     const fronts = steps.filter((s) => textOf(s).includes('mFront = (mFront + 1) % mCap;'));
     expect(fronts.map((s) => fact(s, 'mFront'))).toEqual([1, 2]);
-    const writes = steps.filter((s) => textOf(s).includes('mData[(mFront + mSize) % mCap] = x;'));
+    const writes = steps.filter((s) => textOf(s).includes('mData[(mFront + mSize) % mCap] = element;'));
     expect(writes.map((s) => cellsOf(s).findIndex((c) => c.state === 'write'))).toEqual([0, 1, 2, 3, 0]);
   });
 
@@ -145,7 +145,7 @@ describe('ring buffer module', () => {
     const has = (needle: string) => steps.filter((s) => textOf(s).includes(needle));
     expect(has('q.push(x);')).toHaveLength(2);
     expect(has('ensureCapacity(mSize + 1);')).toHaveLength(2);
-    expect(has('mData[(mFront + mSize) % mCap] = x;')).toHaveLength(2);
+    expect(has('mData[(mFront + mSize) % mCap] = element;')).toHaveLength(2);
     expect(has('mSize++;')).toHaveLength(2);
     expect(has('q.pop();')).toHaveLength(1);
     expect(has('mFront = (mFront + 1) % mCap;')).toHaveLength(1);

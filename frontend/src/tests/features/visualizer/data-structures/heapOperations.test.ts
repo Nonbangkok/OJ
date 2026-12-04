@@ -130,7 +130,7 @@ describe('heap operations module', () => {
       if (input.ops.length === 0) continue;
       const steps = heapOperations.trace(input);
       const cl = lines(input.max);
-      const marks = steps.map((s, i) => [i, textOf(cl, s)] as const).filter(([, text]) => text.includes('mData[i] = x;'));
+      const marks = steps.map((s, i) => [i, textOf(cl, s)] as const).filter(([, text]) => text.includes('mData[i] = value;'));
       expect(marks).toHaveLength(input.ops.length);
       input.ops.forEach((op, k) => {
         const stored = marks[k][0];
@@ -155,7 +155,7 @@ describe('heap operations module', () => {
     const has = (needle: string) => steps.filter((s) => textOf(cl, s).includes(needle));
     expect(has('pq.build();').length).toBe(1);
     expect(has('for (size_t i = mSize / 2; i-- > 0; )').length).toBeGreaterThanOrEqual(4); // 3 nodes + the exit test
-    expect(has('mData[i] = x;')).toHaveLength(1);
+    expect(has('mData[i] = value;')).toHaveLength(1);
     expect(has('fixUp(i);').length).toBeGreaterThanOrEqual(1);
     expect(has('if (mLess(mData[c], tmp))').length).toBeGreaterThan(0);
     expect(has('mData[idx] = mData[c];').length).toBeGreaterThan(0);
@@ -170,6 +170,20 @@ describe('heap operations module', () => {
     expect(down.some((s) => textOf(cl, s).includes('mData[idx] = mData[c];'))).toBe(true);
     expect(isHeap(down[down.length - 1].view.slots, true)).toBe(true);
     expect(sorted(down[down.length - 1].view.slots as number[])).toEqual([1, 10, 20, 25, 30, 35, 40]);
+  });
+
+  it('runs exactly one of fixUp and fixDown per update, chosen by the strict parent comparison', () => {
+    const rnd = mulberry32(5);
+    for (let t = 0; t < 200; t++) {
+      const input = randomInput(rnd);
+      if (input.ops.length === 0) continue;
+      const cl = lines(input.max);
+      const steps = heapOperations.trace(input);
+      const count = (needle: string) => steps.filter((s) => textOf(cl, s).includes(needle)).length;
+      expect(count('mData[i] = value;')).toBe(input.ops.length);
+      expect(count('fixUp(i);') + count('else')).toBe(input.ops.length);
+      expect(count('if (i > 0 && mLess(mData[(i - 1) / 2], mData[i]))')).toBe(input.ops.length);
+    }
   });
 
   it('keeps the worst case under MAX_STEPS', () => {

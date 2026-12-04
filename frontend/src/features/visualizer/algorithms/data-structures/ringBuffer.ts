@@ -15,9 +15,8 @@ const LIMITS = { ops: 30, x: { min: -999, max: 999 } };
 
 // Copied from CP-Author/header-problems/lib/queue.h (the fields including aux, the default constructor, expand with
 // its mFront = 0, ensureCapacity), trimmed to what a run touches (no copy constructor, destructor or empty / size).
-// push and pop are the student's job in queue.h, so they are written from the lesson's ring-buffer.md: push writes
-// at the slot after the last one, (mFront + mSize) % mCap, after ensureCapacity; pop moves
-// mFront = (mFront + 1) % mCap and lowers mSize. main is added to read the operations.
+// push and pop are copied verbatim from hp_que01_at/meta.json "declarations" (each marked above it). The
+// `namespace CP { class queue { ... } }` frame and main are a wrapper added here.
 const code = String.raw`#include <bits/stdc++.h>
 using namespace std;
 
@@ -57,13 +56,15 @@ protected:
 public:
   queue() : mData(new T[1]()), mCap(1), mSize(0), mFront(0), aux(0) {}
 
-  void push(const T &x)
+  // จาก hp_que01_at/meta.json (declarations)
+  void push(const T &element)
   {
     ensureCapacity(mSize + 1);
-    mData[(mFront + mSize) % mCap] = x;
+    mData[(mFront + mSize) % mCap] = element;
     mSize++;
   }
 
+  // จาก hp_que01_at/meta.json (declarations)
   void pop()
   {
     mFront = (mFront + 1) % mCap;
@@ -95,7 +96,7 @@ const at = lineFinder(code, 'ring buffer');
 const L = (() => {
   const expandFn = at('void expand(size_t capacity)');
   const ensureFn = at('void ensureCapacity(size_t capacity)');
-  const pushFn = at('void push(const T &x)');
+  const pushFn = at('void push(const T &element)');
   const popFn = at('void pop()');
   const mainFn = at('int main()');
   return {
@@ -112,7 +113,7 @@ const L = (() => {
     ctor: at('queue() : mData(new T[1]()), mCap(1), mSize(0), mFront(0), aux(0) {}'),
     decl: at('CP::queue<int> q;', mainFn),
     pushEnsure: at('ensureCapacity(mSize + 1);', pushFn),
-    pushStore: at('mData[(mFront + mSize) % mCap] = x;', pushFn),
+    pushStore: at('mData[(mFront + mSize) % mCap] = element;', pushFn),
     pushSize: at('mSize++;', pushFn),
     popFront: at('mFront = (mFront + 1) % mCap;', popFn),
     popSize: at('mSize--;', popFn),
