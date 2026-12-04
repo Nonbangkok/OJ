@@ -2,7 +2,7 @@ import type { AlgorithmModule, ParseError, Step } from '../../types';
 import { lineFinder } from '../../codeLines';
 import { splitLines, tokens } from '../../parseUtil';
 import { arrayVar } from '../../varShapes';
-import StringRenderer, { type CharState, type StringView } from '../../renderers/strings/StringRenderer';
+import StringRenderer, { withStringReserve, type CharState, type StringView } from '../../renderers/strings/StringRenderer';
 
 export interface ZInput {
   s: string;
@@ -186,7 +186,7 @@ const zFunctionModule: AlgorithmModule<ZInput, StringView> = {
     { name: 'No repeats', input: 'abcdefgh' },
   ],
   parse,
-  trace,
+  trace: (input) => withStringReserve(trace(input)),
   Renderer: StringRenderer,
 };
 

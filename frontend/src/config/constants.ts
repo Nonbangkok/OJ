@@ -123,6 +123,8 @@ export const VISUALIZER = {
   /** Entering items fade and grow in from this scale; a changed value pulses once to MOTION_PULSE_SCALE. */
   MOTION_ENTER_SCALE: 0.85,
   MOTION_PULSE_SCALE: 1.15,
+  /** The narration box is as tall as the longest of this many narrations of the trace (by length), on every step. */
+  NARRATION_SIZERS: 4,
 } as const;
 
 /**

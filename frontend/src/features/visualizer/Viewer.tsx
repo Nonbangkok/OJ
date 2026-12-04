@@ -89,6 +89,11 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
     return 'errors' in result ? [] : module.trace(result.value);
   }, [module, input]);
   const code = useMemo(() => (module.codeFor ? module.codeFor(input.options) : module.code), [module, input.options]);
+  // The longest narrations size the narration box for the whole trace, so the canvas keeps its height between steps.
+  const narrationSizers = useMemo(
+    () => [...new Set(steps.map((s) => s.narration))].sort((a, b) => b.length - a.length).slice(0, VISUALIZER.NARRATION_SIZERS),
+    [steps],
+  );
   const player = usePlayer(steps.length, steps);
   usePlayerKeys(player);
   const [canvas, canvasRef] = useMeasureCanvas();
@@ -122,7 +127,7 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
             </CanvasSizeContext>
           </div>
           <div className={styles.narration}>
-            <Narration index={player.index} total={steps.length} text={step?.narration ?? ''} playing={player.playing} />
+            <Narration index={player.index} total={steps.length} text={step?.narration ?? ''} playing={player.playing} sizers={narrationSizers} />
           </div>
           <div className={styles.controls}>
             <PlayerBar player={player} total={steps.length} />

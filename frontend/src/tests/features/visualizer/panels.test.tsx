@@ -184,6 +184,14 @@ describe('Narration', () => {
     expect(document.querySelector('[aria-live="polite"]')).toBeTruthy();
   });
 
+  it('lays the longest narrations out invisibly in the same cell, as generated content only (no duplicate text)', () => {
+    const { container } = render(<Narration index={0} total={7} text="สั้น" playing={false} sizers={['ยาวมาก ยาวมาก ยาวมาก', 'สั้น']} />);
+    const sizers = Array.from(container.querySelectorAll('[data-text]'));
+    expect(sizers.map((s) => s.getAttribute('data-text'))).toEqual(['ยาวมาก ยาวมาก ยาวมาก', 'สั้น']);
+    expect(sizers.every((s) => s.textContent === '' && s.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect(screen.getAllByText('สั้น')).toHaveLength(1);
+  });
+
   it('stops announcing while playing, so autoplay does not flood a screen reader', () => {
     const { container, rerender } = render(<Narration index={0} total={7} text="a" playing />);
     expect(container.firstElementChild).toHaveAttribute('aria-live', 'off');

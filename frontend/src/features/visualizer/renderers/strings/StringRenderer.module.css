@@ -31,7 +31,9 @@
   display: flex;
   justify-content: center;
   gap: calc(0.125rem * var(--viz-fit, 1));
-  min-height: calc(1.125rem * var(--viz-fit, 1));
+  /* As tall with or without a pointer in it: one line of its text, or 1.125rem, whichever is more. */
+  line-height: 1.25;
+  min-height: max(calc(1.125rem * var(--viz-fit, 1)), calc(0.8125rem * 1.25 * var(--viz-fit-text, 1)));
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
   font-size: calc(0.8125rem * var(--viz-fit-text, 1));
@@ -115,9 +117,12 @@
   border: 4px double var(--viz-current);
 }
 
+/* Separate borders: a row's 3px mark is paid for by 2px less padding, so the table keeps its height whichever rows are marked. */
 .table {
   margin: calc(0.75rem * var(--viz-fit, 1)) auto 0;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  line-height: 1.3;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
   font-size: calc(0.8125rem * var(--viz-fit-text, 1));
@@ -136,13 +141,19 @@
   font-weight: 700;
 }
 
+.table td {
+  padding-bottom: calc(0.125rem * var(--viz-fit, 1) + 2px);
+}
+
 .table tr[data-state='current'] td {
+  padding-bottom: calc(0.125rem * var(--viz-fit, 1));
   border-bottom: 3px solid var(--viz-current);
   color: var(--viz-current);
   font-weight: 700;
 }
 
 .table tr[data-state='marked'] td {
+  padding-bottom: calc(0.125rem * var(--viz-fit, 1));
   border-bottom: 3px dashed var(--viz-frontier);
   font-weight: 700;
 }
