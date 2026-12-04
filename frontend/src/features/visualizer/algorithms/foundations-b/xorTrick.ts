@@ -72,7 +72,7 @@ function trace({ n, values }: XorInput): Step<BitsView>[] {
     acc ^= v;
     push(
       [L.xor],
-      `acc ^= x: ${bin(before)} ^ ${bin(v)} = ${bin(acc)} บิตที่ x เป็น 1 จะสลับค่าใน acc${values.slice(0, k).includes(v) ? ' (ค่านี้เคยมาแล้ว จึงหักล้างกันบางส่วน)' : ''}`,
+      `acc ^= x: ${bin(before)} ^ ${bin(v)} = ${bin(acc)} บิตที่ x เป็น 1 จะสลับค่าใน acc${values.slice(0, k + 1).filter((u) => u === v).length % 2 === 0 ? ' (ค่านี้มาครบเป็นจำนวนครั้งคู่แล้ว บิตของมันหักล้างกันหมด)' : ''}`,
       view(setBits(v), `acc = ${before} ^ ${v} = ${acc}`),
     );
   });

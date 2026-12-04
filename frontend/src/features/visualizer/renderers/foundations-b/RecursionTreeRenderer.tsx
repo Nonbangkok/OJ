@@ -79,9 +79,9 @@ export default function RecursionTreeRenderer({ view }: { view: RecursionView })
     if (!box || !svg || nodes.length === 0) return;
     const focus = nodes.find((n) => n.state === 'active') ?? nodes[0];
     const scale = svg.getBoundingClientRect().width / W || 1;
-    const left = cx(focus.x) * scale - box.clientWidth / 2;
+    const left = recursionGeometry(cols, levels).cx(focus.x) * scale - box.clientWidth / 2;
     box.scrollLeft = Math.max(0, left);
-  }, [nodes, W, cx]);
+  }, [nodes, cols, levels, W]);
 
   return (
     <div className={styles.root} ref={rootRef}>

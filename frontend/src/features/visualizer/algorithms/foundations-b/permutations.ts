@@ -88,6 +88,9 @@ function trace({ n }: PermutationsInput): Step<RecursionView>[] {
   };
 
   const permutations = (edge: string | null, site: number | null): void => {
+    // v is local to the frame: a fresh call has none yet, and the caller's v comes back when it returns.
+    const savedV = v;
+    v = null;
     const id = nodes.length;
     nodes.push({ id, parent: stack.length > 0 ? stack[stack.length - 1] : null, label: `k=${perm.length}`, value: perm.length > 0 ? text(perm) : '(empty)', edge, depth: stack.length, done: false });
     stack.push(id);
@@ -95,6 +98,7 @@ function trace({ n }: PermutationsInput): Step<RecursionView>[] {
     if (perm.length === n) {
       nodes[id].done = true;
       stack.pop();
+      v = savedV;
       emit([L.base, L.print, L.ret], `perm.size() == n วางครบ ${n} ช่องแล้ว พิมพ์ ${text(perm)} แล้ว return`);
       return;
     }
@@ -113,9 +117,9 @@ function trace({ n }: PermutationsInput): Step<RecursionView>[] {
       used[x] = false;
       emit([L.pop, L.unmark], `ย้อนกลับ: pop_back และ used[${x}] = false คืนสภาพให้เหมือนก่อนเลือก perm = [${text(perm)}]`);
     }
-    v = null;
     nodes[id].done = true;
     stack.pop();
+    v = savedV;
     emit([L.loop], 'ลองครบทุก v แล้วออกจากลูป permutations() จบ return');
   };
 

@@ -58,4 +58,10 @@ describe('XOR trick module', () => {
       if (s.view.note) expect(g.noteY + 10).toBeLessThanOrEqual(g.H);
     }
   });
+
+  it('only says a value cancelled once it has appeared an even number of times', () => {
+    const steps = xorTrick.trace({ n: 3, values: [9, 9, 9] });
+    const xor = steps.filter((s) => litText(s.line).includes('acc ^= x;')).map((s) => s.narration.includes('มาครบเป็นจำนวนครั้งคู่'));
+    expect(xor).toEqual([false, true, false]);
+  });
 });

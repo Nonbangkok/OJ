@@ -88,3 +88,16 @@ describe('permutations module', () => {
     }
   });
 });
+
+describe('permutations: v belongs to its frame', () => {
+  it('a fresh child frame has no v, and the parent v is back after it returns', () => {
+    const steps = permutations.trace({ n: 3 });
+    const enters = steps.filter((s) => s.narration.startsWith('เรียก permutations()'));
+    for (const s of enters) expect('v' in s.vars).toBe(false);
+    const after = steps.findIndex((s) => s.narration.startsWith('ย้อนกลับ'));
+    expect(steps[after].vars.v).toBe(3); // the first leaf is 1 2 3, so its parent just tried v = 3
+    const back = steps.slice(0, after).filter((s) => litText2(s.line).includes('return;')).pop();
+    expect(back?.vars.v).toBe(3);
+  });
+});
+const litText2 = (line: number[]) => line.map((l) => permutations.code.split('\n')[l - 1]).join('\n');
