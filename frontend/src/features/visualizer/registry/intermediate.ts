@@ -1,4 +1,13 @@
-import { DpBasicsIllustration, GreedyIllustration, MergeSortIllustration, StateSpaceSearchIllustration } from '../illustrations/intermediate';
+import {
+  DeadlineJobsIllustration,
+  DpBasicsIllustration,
+  FractionalKnapsackIllustration,
+  GreedyIllustration,
+  MergeSortIllustration,
+  PotionsIllustration,
+  RefuelIllustration,
+  StateSpaceSearchIllustration,
+} from '../illustrations/intermediate';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -18,12 +27,84 @@ export const entries: VisualizerEntry[] = [
     summaryTh: 'เลือกกิจกรรมที่ไม่ทับกันให้ได้มากที่สุด โดยเรียงตามเวลาจบแล้วหยิบอันที่ไม่ทับกับอันล่าสุด',
     howItWorksTh:
       'ถ้าลองเลือกอันที่เริ่มเร็วสุดหรือสั้นสุดก่อน จะเจอกรณีที่พังได้ แต่ถ้าเลือกอันที่ **จบเร็วสุด** ก่อน จะไม่เคยเสียหาย '
-      + 'เพราะสลับ o1 ในคำตอบที่ดีที่สุดเป็นอันที่จบเร็วสุดได้เสมอ (exchange argument) ดังนั้นโค้ดแค่ sort ตามเวลาจบ (เก็บเป็นคู่ (end, start)) '
+      + 'เพราะเปลี่ยนอันแรก (o₁) ของคำตอบที่ดีที่สุดให้เป็นอันที่จบเร็วสุดได้เสมอ (exchange argument) ดังนั้นโค้ดแค่ sort ตามเวลาจบ (เก็บเป็นคู่ (end, start)) '
       + 'แล้วไล่จากซ้ายไปขวา เก็บ lastEnd = เวลาจบของอันล่าสุดที่เลือก ถ้า s >= lastEnd แปลว่าไม่ทับ ก็เลือกเลย (taken++, lastEnd = e) '
       + 'ถ้าไม่ใช่ก็ข้าม ไม่ย้อนกลับมาแก้ ในภาพ แท่งเขียวคืออันที่เลือก แท่งเส้นประขีดฆ่าคืออันที่ทับ เส้นประสีส้มคือ lastEnd',
     complexity: 'O(n log n)',
     Illustration: GreedyIllustration,
     load: () => import('../algorithms/intermediate/activitySelection'),
+  },
+  {
+    slug: 'greedy-deadline-jobs',
+    name: 'Greedy: earliest deadline first',
+    nameTh: 'กรีดี: กำหนดส่งเร็วทำก่อน',
+    tags: ['greedy', 'กรีดี', 'earliest deadline first', 'edf', 'deadline', 'กำหนดส่ง', 'lateness', 'ความสาย', 'scheduling', 'exchange argument', 'adjacent swap'],
+    track: 'intermediate',
+    order: 111,
+    lessonSlug: 'greedy',
+    summaryTh: 'ต้องทำทุกงานต่อกัน เรียงตามกำหนดส่งแล้วงานที่สายที่สุดจะสายน้อยที่สุด',
+    howItWorksTh:
+      'โจทย์ "ต้องทำทุกอย่าง แต่เลือกลำดับได้" คำตอบมักเป็นการเรียงตาม key ที่ถูกต้อง ข้อนี้ key คือกำหนดส่ง (earliest deadline first) '
+      + 'เพราะถ้า x อยู่ก่อน y ติดกันแต่ d_x > d_y แล้วสลับ สองงานนี้ยังใช้เวลารวมเท่าเดิม งานหลังในคู่เสร็จที่ F เดิม แต่สายน้อยลง (F - d_x < F - d_y) '
+      + 'ส่วนงานที่ขึ้นมาก่อนก็เสร็จเร็วขึ้น ค่าที่แย่ที่สุดจึงไม่เพิ่ม โค้ดเก็บเป็นคู่ (deadline, duration) แล้ว sort จากนั้นไล่ time += t และ worst = max(worst, time - d) '
+      + 'แท่งคือช่วงที่งานนั้นทำ เส้นส้มคือกำหนดส่ง ตัวเลขขวาคือ time - d ติดลบคือทัน บวกคือสาย',
+    complexity: 'O(n log n)',
+    Illustration: DeadlineJobsIllustration,
+    load: () => import('../algorithms/intermediate/deadlineJobs'),
+  },
+  {
+    slug: 'greedy-refuel',
+    name: 'Greedy + max-heap: refuel stops',
+    nameTh: 'กรีดี + max-heap: แวะเติมน้ำมัน',
+    tags: ['greedy', 'กรีดี', 'priority queue', 'max-heap', 'refuel', 'เติมน้ำมัน', 'gas station', 'ปั๊ม', 'heap', 'regret', 'เสียดายทีหลัง'],
+    track: 'intermediate',
+    order: 112,
+    lessonSlug: 'greedy',
+    summaryTh: 'ขับผ่านปั๊มไปก่อน จดไว้ใน max-heap พอน้ำมันจะหมดค่อยย้อนไปเติมจากปั๊มที่ให้มากสุด',
+    howItWorksTh:
+      'ตอนขับผ่านปั๊มเราไม่รู้ว่าควรแวะไหม เลยขับไปเรื่อย ๆ แล้วจดน้ำมันของทุกปั๊มที่ผ่านมาใส่ max-heap (passed) '
+      + 'พอ reach < target คือน้ำมันจะหมดก่อนถึงเป้า ค่อยทำเหมือนว่าเราแวะปั๊มที่ให้มากที่สุดในที่ผ่านมา (passed.top()) reach += top แล้ว pop และ stops++ '
+      + 'ถ้า heap ว่างแปลว่าไม่มีปั๊มให้ย้อนเติมแล้ว ตอบ -1 ที่เลือกอันมากสุดไม่เสียหาย เพราะถ้าคำตอบที่ดีที่สุดแวะอันอื่นตรงนั้น สลับเป็นอันที่มากกว่าก็วิ่งได้ไกลกว่า '
+      + 'ทุกปั๊มเข้าออก heap อย่างมากครั้งเดียว ในภาพ แท่งน้ำเงินคือ reach เส้นประส้มคือเป้า วงเขียวคือปั๊มที่อยู่ใน heap วงแดงมีกากบาทคือปั๊มที่เติมไปแล้ว',
+    complexity: 'O(n log n)',
+    Illustration: RefuelIllustration,
+    load: () => import('../algorithms/intermediate/refuelStops'),
+  },
+  {
+    slug: 'greedy-potions',
+    name: 'Greedy + min-heap: potions',
+    nameTh: 'กรีดี + min-heap: ดื่มยา',
+    tags: ['greedy', 'กรีดี', 'priority queue', 'min-heap', 'potions', 'ยา', 'ดื่มยา', 'heap', 'regret', 'undo', 'hp'],
+    track: 'intermediate',
+    order: 113,
+    lessonSlug: 'greedy',
+    summaryTh: 'ดื่มทุกขวดไปก่อน ถ้าเลือดติดลบค่อยย้อนไปไม่ดื่มขวดที่ลบเลือดมากสุด',
+    howItWorksTh:
+      'เดินจากซ้ายไปขวา ดื่มทุกขวดไว้ก่อน (drunk.push(a), hp += a) เพราะตอนเจอยาพิษยังไม่รู้ว่าควรดื่มไหม '
+      + 'ถ้าเลือดติดลบ (hp < 0) ค่อยทำเป็นว่าไม่เคยดื่มขวดที่ลบเลือดมากที่สุดในที่ดื่มมา ซึ่งก็คือ top() ของ min-heap: hp -= top แล้ว pop '
+      + 'ยังไงก็ต้องทิ้งอย่างน้อยหนึ่งขวด ทิ้งขวดที่ลบมากสุดแล้วเลือดเหลือมากสุด จึงไม่แย่กว่าทิ้งขวดอื่น คำตอบคือขนาดของ heap ตอนจบ '
+      + 'ในภาพ กรอบเขียวคือขวดที่ดื่มอยู่ กรอบแดงเส้นประขีดฆ่าคือขวดที่ทิ้งย้อนหลัง แถวล่างคือ heap เรียงจากน้อยไปมาก ตัวแรกคือ top',
+    complexity: 'O(n log n)',
+    Illustration: PotionsIllustration,
+    load: () => import('../algorithms/intermediate/potions'),
+  },
+  {
+    slug: 'greedy-fractional-knapsack',
+    name: 'Greedy: fractional knapsack',
+    nameTh: 'กรีดี: แบ่งของใส่ถุง (fractional knapsack)',
+    tags: ['greedy', 'กรีดี', 'fractional knapsack', 'knapsack', 'ใส่ถุง', 'value per weight', 'มูลค่าต่อน้ำหนัก', 'ตัดแบ่งได้', 'ratio'],
+    track: 'intermediate',
+    order: 114,
+    lessonSlug: 'greedy',
+    summaryTh: 'เรียงของตามมูลค่าต่อน้ำหนัก เอาทั้งชิ้นจนใส่ไม่ได้แล้วตัดชิ้นสุดท้ายเท่าที่เหลือ',
+    howItWorksTh:
+      'ของตัดแบ่งได้ จึงเลือกของที่คุ้มสุด (v/w มากสุด) ก่อนเสมอ โค้ด sort ด้วย comparator v1*w2 > v2*w1 เพื่อเทียบ v/w โดยไม่ต้องหาร '
+      + 'แล้วไล่ทีละชิ้น take = min(w, cap) เอาทั้งชิ้นถ้าใส่ได้ ไม่งั้นเอาเท่าที่เหลือ total += v * take / w, cap -= take และ break เมื่อ cap == 0 '
+      + 'ที่ถูกเพราะถ้าถุงมีของที่คุ้มน้อยกว่าขณะที่ของคุ้มกว่ายังเหลือ ตักของคุ้มน้อยออกหนึ่งหน่วยแล้วเติมของคุ้มกว่าแทน มูลค่าก็เพิ่มทันที '
+      + 'แต่ถ้าตัดแบ่งไม่ได้ (0/1 knapsack) ใช้ท่านี้ไม่ได้ ต้องใช้ DP ในภาพ แถบบนคือถุง ส่วนเขียวคือที่ถูกใช้ แถบล่างคือของแต่ละชิ้น ส่วนทึบคือที่หยิบมา',
+    complexity: 'O(n log n)',
+    Illustration: FractionalKnapsackIllustration,
+    load: () => import('../algorithms/intermediate/fractionalKnapsack'),
   },
   {
     slug: 'divide-and-conquer',

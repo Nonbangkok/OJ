@@ -162,3 +162,94 @@ export function DpBasicsIllustration() {
     </svg>
   );
 }
+
+/** Deadline jobs: jobs back to back, each with its deadline mark; the one running late reads "+1" (JobsRenderer). */
+export function DeadlineJobsIllustration() {
+  const x = (t: number) => 20 + t * 12;
+  const rows: { s: number; e: number; d: number; late: boolean }[] = [
+    { s: 0, e: 3, d: 6, late: false },
+    { s: 3, e: 5, d: 8, late: false },
+    { s: 5, e: 6, d: 9, late: false },
+    { s: 6, e: 10, d: 9, late: true },
+  ];
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <line x1={x(0)} x2={x(13)} y1={76} y2={76} stroke="var(--viz-muted)" strokeWidth={1.5} />
+      {rows.map(({ s, e, d, late }, i) => {
+        const y = 12 + i * 16;
+        return (
+          <g key={i}>
+            <rect x={x(s)} y={y} width={x(e) - x(s)} height={10} rx={2} fill="var(--viz-visited)" fillOpacity={0.3} stroke={late ? 'var(--viz-result)' : 'var(--viz-visited)'} strokeWidth={late ? 3 : 2} strokeDasharray={late ? '4 2' : undefined} />
+            <line x1={x(d)} x2={x(d)} y1={y - 3} y2={y + 13} stroke="var(--viz-frontier)" strokeWidth={3} />
+          </g>
+        );
+      })}
+      <text x={x(10) + 6} y={12 + 3 * 16 + 9} fontSize="11" style={{ fill: 'var(--viz-result)' }}>+1</text>
+    </svg>
+  );
+}
+
+/** Refuel: the road with stations, reach as a thick bar, the target as a dashed flag (RoadRenderer). */
+export function RefuelIllustration() {
+  const x = (v: number) => 16 + v * 1.5;
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <line x1={x(0)} x2={x(120)} y1={58} y2={58} stroke="var(--viz-muted)" strokeWidth={1.5} />
+      <line x1={x(0)} x2={x(70)} y1={58} y2={58} stroke="var(--viz-current)" strokeWidth={6} />
+      <line x1={x(100)} x2={x(100)} y1={14} y2={66} stroke="var(--viz-frontier)" strokeWidth={2.5} strokeDasharray="5 3" />
+      {[{ p: 10, s: 'used' }, { p: 20, s: 'passed' }, { p: 30, s: 'passed' }, { p: 60, s: 'passed' }, { p: 90, s: 'ahead' }].map(({ p, s }) => (
+        <g key={p}>
+          <circle cx={x(p)} cy={58} r={6} fill={s === 'passed' ? 'var(--viz-visited)' : 'var(--background-primary)'} fillOpacity={s === 'passed' ? 0.4 : undefined} stroke={s === 'ahead' ? 'var(--viz-muted)' : s === 'used' ? 'var(--viz-result)' : 'var(--viz-visited)'} strokeWidth={2.5} strokeDasharray={s === 'passed' ? undefined : '3 2'} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** Potions: bottles in a row (one thrown back), the min-heap of the drunk ones under them (PotionsRenderer). */
+export function PotionsIllustration() {
+  const vals = [4, -4, 1, -3, 1, -3];
+  const state = ['drunk', 'thrown', 'drunk', 'drunk', 'current', 'pending'];
+  const x = (i: number) => 14 + i * 29;
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <g fontSize="11" textAnchor="middle">
+        {vals.map((v, i) => {
+          const s = state[i];
+          return (
+            <g key={i} style={{ color: s === 'current' ? 'var(--viz-current)' : s === 'drunk' ? 'var(--viz-visited)' : s === 'thrown' ? 'var(--viz-result)' : 'var(--viz-muted)' }}>
+              <rect x={x(i)} y={16} width={24} height={26} rx={4} fill="none" stroke="currentColor" strokeWidth={s === 'current' ? 4 : 2} strokeDasharray={s === 'thrown' || s === 'pending' ? '4 2' : undefined} />
+              <text x={x(i) + 12} y={33} style={{ fill: 'var(--text-primary)' }}>{v}</text>
+              {s === 'thrown' && <line x1={x(i) + 3} x2={x(i) + 21} y1={29} y2={29} stroke="currentColor" strokeWidth={2} />}
+            </g>
+          );
+        })}
+        {[-3, 1, 1, 4].map((v, i) => (
+          <g key={i} style={{ color: i === 0 ? 'var(--viz-current)' : 'var(--viz-visited)' }}>
+            <rect x={x(i)} y={62} width={24} height={26} rx={4} fill="none" stroke="currentColor" strokeWidth={i === 0 ? 4 : 2} />
+            <text x={x(i) + 12} y={79} style={{ fill: 'var(--text-primary)' }}>{v}</text>
+          </g>
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+/** Fractional knapsack: the bag filled with whole items and a cut piece, items under it (FractionalRenderer). */
+export function FractionalKnapsackIllustration() {
+  const x = (u: number) => 20 + u * 16;
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <rect x={x(0)} y={14} width={x(10) - x(0)} height={20} rx={3} fill="none" stroke="var(--viz-muted)" strokeWidth={2} />
+      <rect x={x(0)} y={15} width={x(6) - x(0)} height={18} fill="var(--viz-visited)" fillOpacity={0.35} />
+      <rect x={x(6)} y={15} width={x(10) - x(6)} height={18} fill="var(--viz-visited)" fillOpacity={0.35} />
+      <line x1={x(6)} x2={x(6)} y1={12} y2={36} stroke="var(--viz-visited)" strokeWidth={2.5} />
+      {[{ w: 6, t: 6 }, { w: 5, t: 4 }, { w: 5, t: 0 }].map(({ w, t }, i) => (
+        <g key={i}>
+          <rect x={x(0)} y={48 + i * 16} width={x(w) - x(0)} height={11} rx={2} fill="none" stroke={t === w ? 'var(--viz-visited)' : 'var(--viz-muted)'} strokeWidth={t === w ? 2.5 : 1.5} strokeDasharray={t === 0 ? '4 3' : undefined} />
+          {t > 0 && <rect x={x(0)} y={48 + i * 16} width={x(t) - x(0)} height={11} rx={2} fill="var(--viz-visited)" fillOpacity={0.35} />}
+        </g>
+      ))}
+    </svg>
+  );
+}
