@@ -35,13 +35,14 @@ function windowPart(view: PointerRowView, i: number): string | undefined {
   return i === w[0] ? 'start' : i === w[1] ? 'end' : 'mid';
 }
 
-export default function PointerRowRenderer({ view }: { view: PointerRowView }) {
+/** `compact` trims the vertical room for pointer labels and the readout, for several rows on one canvas. */
+export default function PointerRowRenderer({ view, compact = false }: { view: PointerRowView; compact?: boolean }) {
   const { values, pointers, badges, readout } = view;
   const n = values.length;
   const slots = pointers.some((p) => p.index >= n) ? n + 1 : n;
 
   return (
-    <div className={styles.root} role="img" aria-label={`Array of ${n} values. ${readout}`}>
+    <div className={`${styles.root} ${compact ? styles.compact : ''}`} role="img" aria-label={`Array of ${n} values. ${readout}`}>
       <div className={styles.row}>
         {Array.from({ length: slots }, (_, i) => {
           const ghost = i === n;
@@ -70,7 +71,7 @@ export default function PointerRowRenderer({ view }: { view: PointerRowView }) {
           );
         })}
       </div>
-      <div className={styles.readout} data-testid="readout">{readout}</div>
+      {!compact && <div className={styles.readout} data-testid="readout">{readout}</div>}
     </div>
   );
 }

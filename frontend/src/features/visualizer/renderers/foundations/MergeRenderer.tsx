@@ -15,8 +15,8 @@ export default function MergeRenderer({ view }: { view: MergeView }) {
       {([['A', view.a], ['B', view.b], ['out', view.out]] as const).map(([name, row]) => (
         <section key={name} className={styles.row} data-testid={`merge-row-${name}`}>
           <h3 className={styles.name}>{name}</h3>
-          <div className={styles.cells}>
-            <PointerRowRenderer view={{ ...row, readout: '' }} />
+          <div>
+            <PointerRowRenderer view={row} compact />
           </div>
         </section>
       ))}

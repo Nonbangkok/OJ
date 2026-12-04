@@ -142,6 +142,24 @@
   color: var(--text-primary);
 }
 
+/* Several rows share one canvas (merge): no readout, no window bar, pointer labels only when a pointer is there. */
+.compact {
+  padding: 0.25rem 0;
+}
+
+.compact .badge,
+.compact .windowBar {
+  display: none;
+}
+
+.compact .pointers {
+  min-height: 1.5rem;
+}
+
+.compact .pointers:empty {
+  min-height: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .cell {
     transition: border-color 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
