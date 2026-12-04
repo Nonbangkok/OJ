@@ -1,5 +1,5 @@
 import type { VisualizerEntry } from '../types';
-import { KmpIllustration, MonotonicQueueIllustration, MonotonicStackIllustration, SweepLineIllustration } from '../illustrations/strings';
+import { KmpIllustration, MonotonicQueueIllustration, MonotonicStackIllustration, SweepLineIllustration, ZFunctionIllustration } from '../illustrations/strings';
 
 /**
  * Wave W5 intermediate-b (Intermediate): monotonic stack and queue (monotonic-stack-queue), sweep line (sweep-line), KMP, Z-function and rolling hash (string-algorithms).
@@ -78,5 +78,22 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(N + M)',
     Illustration: KmpIllustration,
     load: () => import('../algorithms/strings/kmp'),
+  },
+  {
+    slug: 'z-function',
+    name: 'Z-function',
+    nameTh: 'แซด-ฟังก์ชัน',
+    tags: ['z function', 'z-function', 'z array', 'prefix match', 'สตริง', 'string', 'common prefix', 'prefix ร่วม', 'box'],
+    track: 'intermediate',
+    order: 1011,
+    lessonSlug: 'string-algorithms',
+    summaryTh: 'หาว่าทุกตำแหน่ง i ของสตริง ตรงกับ prefix ของสตริงเองได้ยาวแค่ไหน ใน O(N)',
+    howItWorksTh:
+      'z[i] คือความยาวของ prefix ร่วมที่ยาวที่สุดของ s กับ suffix ที่เริ่มที่ i (กำหนด z[0] = 0) ไอเดียคือจำกล่อง [l, r) ที่ขวาสุดเท่าที่เคยเจอ ซึ่งรู้อยู่แล้วว่า s[l..r) = s[0..r-l) '
+      + 'ถ้า i อยู่ในกล่อง ตำแหน่ง i ก็หน้าตาเหมือนตำแหน่ง i - l ใน prefix เลยยืมค่า z[i - l] มาเป็นจุดตั้งต้นได้ (แต่ไม่เกินขอบกล่อง) แล้วค่อยเทียบต่อเองจากตรงนั้น '
+      + 'ถ้า i + z[i] เกิน r ก็ได้กล่องใหม่ ทุกครั้งที่ while เทียบสำเร็จ r ขยับไปขวา และ r ไม่เกิน n งานรวมเลยเป็น O(n)',
+    complexity: 'O(N)',
+    Illustration: ZFunctionIllustration,
+    load: () => import('../algorithms/strings/zFunction'),
   },
 ];

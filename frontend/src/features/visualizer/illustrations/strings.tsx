@@ -119,3 +119,32 @@ export function KmpIllustration() {
     </svg>
   );
 }
+
+/** The string aabxaab, the [l, r) box under the second "aab", and its z values. */
+export function ZFunctionIllustration() {
+  const s = ['a', 'a', 'b', 'x', 'a', 'a', 'b'];
+  const z = [0, 1, 0, 0, 3, 1, 0];
+  const x = (i: number) => 14 + i * 25;
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <g fontSize="12" textAnchor="middle" fontFamily="var(--font-family-mono)" style={{ fontVariantLigatures: 'none' }}>
+        {s.map((c, i) => {
+          const inBox = i >= 4;
+          const inPrefix = i < 3;
+          return (
+            <g key={i} style={{ color: inBox || inPrefix ? 'var(--viz-visited)' : 'var(--viz-muted)' }}>
+              <rect x={x(i)} y={16} width={21} height={21} rx={3} fill="none" stroke="currentColor" strokeWidth={inBox || inPrefix ? 2.5 : 1.5} />
+              <text x={x(i) + 10.5} y={31} style={{ fill: 'var(--text-primary)' }}>{c}</text>
+            </g>
+          );
+        })}
+        {z.map((v, i) => (
+          <text key={i} x={x(i) + 10.5} y={64} style={{ fill: v > 0 ? 'var(--viz-current)' : 'var(--text-secondary)' }} fontWeight={v > 0 ? 700 : 400}>{v}</text>
+        ))}
+      </g>
+      <path d={`M${x(4)} 44 v6 h${x(6) + 21 - x(4)} v-6`} fill="none" stroke="var(--viz-read)" strokeWidth={2} />
+      <path d={`M${x(0)} 44 v6 h${x(2) + 21 - x(0)} v-6`} fill="none" stroke="var(--viz-read)" strokeWidth={2} strokeDasharray="4 3" />
+      <text x={100} y={88} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-secondary)' }}>z</text>
+    </svg>
+  );
+}
