@@ -96,6 +96,16 @@
   min-width: 0;
 }
 
+/* The motion layer fills the canvas, so its size changes only with the canvas, and centres the drawing. */
+.canvasLayer {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  /* center first: an engine without the safe keyword keeps it. */
+  justify-content: center;
+  justify-content: safe center;
+}
+
 .panel {
   min-width: 0;
 }
@@ -161,6 +171,12 @@
     container-type: size;
     height: auto;
     min-height: 12rem;
+  }
+
+  /* The narration keeps room for three lines, so the canvas (which takes the height left over, and
+     which the drawing is fitted to) keeps its size from step to step. */
+  .narration p {
+    min-height: 4.5em;
   }
 
   .side {

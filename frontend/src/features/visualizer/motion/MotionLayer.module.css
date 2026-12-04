@@ -1,0 +1,12 @@
+.layer {
+  min-width: 0;
+}
+
+/*
+ * Step motion scales keyed SVG shapes about their own centre (it translates and pulses them with the
+ * CSS transform property). At rest no transform applies, so these change nothing in a final frame.
+ */
+.layer :global(svg [data-motion-key]) {
+  transform-box: fill-box;
+  transform-origin: center;
+}

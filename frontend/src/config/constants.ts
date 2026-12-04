@@ -101,6 +101,28 @@ export const VISUALIZER = {
   VAR_ARRAY_PREVIEW: 24,
   /** Rows and columns a matrix variable draws before "+k more". */
   VAR_MATRIX_PREVIEW: 12,
+  /** Matches the viewer's phone layout (Viewer.module.css): the canvas height follows its content there. */
+  PHONE_QUERY: '(max-width: 767px)',
+  /**
+   * Canvas scale (`--viz-scale`, features/visualizer/motion): clamp(1, min(width / SCALE_BASE_WIDTH,
+   * height / SCALE_BASE_HEIGHT), SCALE_MAX) in the medium and wide layouts, clamp(1, width /
+   * PHONE_SCALE_BASE_WIDTH, PHONE_SCALE_MAX) on phones.
+   */
+  SCALE_BASE_WIDTH: 520,
+  SCALE_BASE_HEIGHT: 360,
+  SCALE_MAX: 2.25,
+  PHONE_SCALE_BASE_WIDTH: 360,
+  PHONE_SCALE_MAX: 1.25,
+  /** Rendered text stays within these sizes (px) when a drawing grows or shrinks to the canvas. */
+  TEXT_MIN_PX: 11,
+  TEXT_MAX_PX: 28,
+  /** Step motion lasts min(MOTION_MAX_MS, MOTION_STEP_FRACTION x BASE_STEP_MS / speed). */
+  MOTION_MAX_MS: 320,
+  MOTION_STEP_FRACTION: 0.45,
+  MOTION_EASING: 'cubic-bezier(0.2, 0, 0, 1)',
+  /** Entering items fade and grow in from this scale; a changed value pulses once to MOTION_PULSE_SCALE. */
+  MOTION_ENTER_SCALE: 0.85,
+  MOTION_PULSE_SCALE: 1.15,
 } as const;
 
 /**
