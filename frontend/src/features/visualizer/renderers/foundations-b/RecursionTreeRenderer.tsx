@@ -1,0 +1,114 @@
+import styles from './RecursionTreeRenderer.module.css';
+
+export type RecState = 'active' | 'waiting' | 'returned';
+
+export interface RecNode {
+  id: number;
+  parent: number | null;
+  /** First line of the box, e.g. "f(4)". */
+  label: string;
+  /** Second line: the returned value (or what the call printed); null until there is one. */
+  value: string | null;
+  /** Text on the edge from the parent ("take" / "skip"), if any. */
+  edge: string | null;
+  /** active = the frame on top of the stack, waiting = deeper in the stack, returned = popped. */
+  state: RecState;
+  /** Column in leaf-slot units (a leaf takes one slot; a parent sits between its first and last child). */
+  x: number;
+  depth: number;
+}
+
+export interface RecursionView {
+  /** Only the calls made so far; positions come from the finished tree, so nothing moves as it grows. */
+  nodes: RecNode[];
+  /** Leaf slots and levels of the finished tree. */
+  cols: number;
+  levels: number;
+}
+
+export const REC = {
+  NODE_W: 68,
+  NODE_H: 42,
+  SLOT: 76,
+  LEVEL: 72,
+  PAD: 14,
+  MIN_W: 280,
+  LABEL_FONT: 13,
+  VALUE_FONT: 12,
+  EDGE_FONT: 11,
+  /** Average glyph width as a fraction of the font size. */
+  GLYPH: 0.6,
+} as const;
+
+/** Drawing size of a finished tree with `cols` leaf slots and `levels` levels; `cx(x)` / `cy(depth)` are box centres. */
+export function recursionGeometry(cols: number, levels: number) {
+  const treeW = Math.max(1, cols) * REC.SLOT;
+  const W = Math.max(treeW + 2 * REC.PAD, REC.MIN_W);
+  const H = Math.max(1, levels) * REC.LEVEL + 2 * REC.PAD - (REC.LEVEL - REC.NODE_H);
+  return {
+    W,
+    H,
+    cx: (x: number) => (W - treeW) / 2 + (x + 0.5) * REC.SLOT,
+    cy: (depth: number) => REC.PAD + REC.NODE_H / 2 + depth * REC.LEVEL,
+  };
+}
+
+/** Squeeze text only when it would not fit the box, bounded by the box. */
+function fit(text: string, font: number, width: number): { textLength?: number; lengthAdjust?: 'spacingAndGlyphs' } {
+  return text.length * font * REC.GLYPH > width ? { textLength: width, lengthAdjust: 'spacingAndGlyphs' } : {};
+}
+
+export default function RecursionTreeRenderer({ view }: { view: RecursionView }) {
+  const { nodes, cols, levels } = view;
+  const { W, H, cx, cy } = recursionGeometry(cols, levels);
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const inner = REC.NODE_W - 8;
+
+  return (
+    <div className={styles.root}>
+      <svg
+        className={styles.svg}
+        viewBox={`0 0 ${W} ${H}`}
+        width={W}
+        height={H}
+        style={{ minWidth: `${Math.round(W * 0.85)}px` }}
+        role="img"
+        aria-label={`Recursion tree with ${nodes.length} ${nodes.length === 1 ? 'call' : 'calls'}`}
+      >
+        {nodes.map((n) => {
+          const p = n.parent === null ? undefined : byId.get(n.parent);
+          if (!p) return null;
+          const x1 = cx(p.x);
+          const y1 = cy(p.depth) + REC.NODE_H / 2;
+          const x2 = cx(n.x);
+          const y2 = cy(n.depth) - REC.NODE_H / 2;
+          return (
+            <g key={`e${n.id}`} data-testid="rec-edge">
+              <line className={styles.edge} x1={x1} y1={y1} x2={x2} y2={y2} />
+              {n.edge && (
+                <text className={styles.edgeLabel} x={(x1 + x2) / 2} y={(y1 + y2) / 2} fontSize={REC.EDGE_FONT} textAnchor="middle" dominantBaseline="central">
+                  {n.edge}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        {nodes.map((n) => {
+          const x = cx(n.x);
+          const y = cy(n.depth);
+          return (
+            <g key={`n${n.id}`} className={`${styles.node} ${styles[`node_${n.state}`] ?? ''}`} data-testid="rec-node" data-state={n.state} data-id={n.id}>
+              <rect x={x - REC.NODE_W / 2} y={y - REC.NODE_H / 2} width={REC.NODE_W} height={REC.NODE_H} rx={8} />
+              <text className={styles.label} x={x} y={y - 8} fontSize={REC.LABEL_FONT} textAnchor="middle" dominantBaseline="central" {...fit(n.label, REC.LABEL_FONT, inner)}>
+                {n.label}
+              </text>
+              <text className={styles.value} x={x} y={y + 10} fontSize={REC.VALUE_FONT} textAnchor="middle" dominantBaseline="central" data-testid="rec-value" {...fit(n.value ?? '', REC.VALUE_FONT, inner)}>
+                {n.value ?? ''}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
