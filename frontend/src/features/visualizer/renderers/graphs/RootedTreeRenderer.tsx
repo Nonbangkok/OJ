@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { layoutRootedTree, R } from './rootedTreeLayout';
 import styles from './RootedTreeRenderer.module.css';
 
@@ -23,11 +24,40 @@ const TAG_DY = R + 6;
 const DISPLAY_SCALE = 1.25;
 const MIN_SCALE = 0.85;
 
+/** How far to scroll one axis so [start, end] sits inside [boxStart, boxEnd] (`block: 'nearest'`); 0 when it already does. */
+export function nearestDelta(start: number, end: number, boxStart: number, boxEnd: number, margin: number): number {
+  if (end - start + 2 * margin > boxEnd - boxStart) return start - margin - boxStart;
+  if (start - margin < boxStart) return start - margin - boxStart;
+  if (end + margin > boxEnd) return end + margin - boxEnd;
+  return 0;
+}
+
+const SCROLL_MARGIN = 28;
+
 export default function RootedTreeRenderer({ view }: { view: RootedTreeView }) {
   const { parent, nodes, edges, caption } = view;
   const g = layoutRootedTree(parent);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const activeId = nodes.find((nd) => nd.state === 'current')?.id ?? null;
+  const layoutKey = parent.join(',');
+
+  // Keep the node being processed in view inside this scroller only (never the window), when the node or the tree changes.
+  useEffect(() => {
+    const box = rootRef.current;
+    if (!box || activeId === null) return;
+    const el = box.querySelector(`[data-testid="tree-node"][data-id="${activeId}"]`);
+    if (!el) return;
+    const b = box.getBoundingClientRect();
+    const n = el.getBoundingClientRect();
+    const dy = nearestDelta(n.top, n.bottom, b.top, b.bottom, SCROLL_MARGIN);
+    const dx = nearestDelta(n.left, n.right, b.left, b.right, SCROLL_MARGIN);
+    if (dx === 0 && dy === 0) return;
+    const smooth = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    box.scrollTo({ top: box.scrollTop + dy, left: box.scrollLeft + dx, behavior: smooth ? 'smooth' : 'auto' });
+  }, [activeId, layoutKey]);
+
   return (
-    <div className={styles.root}>
+    <div className={styles.root} ref={rootRef}>
       <svg
         className={styles.svg}
         viewBox={`0 0 ${g.W} ${g.H}`}

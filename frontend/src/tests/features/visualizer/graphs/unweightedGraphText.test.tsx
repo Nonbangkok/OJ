@@ -17,7 +17,7 @@ describe.each([
     const parsed = mod.parse(mod.examples[0].input, options) as { value?: never };
     expect(parsed.value).toBeDefined();
     const steps = mod.trace(parsed.value as never);
-    for (const i of [0, Math.floor(steps.length / 2), steps.length - 1]) {
+    for (let i = 0; i < steps.length; i++) {
       const { unmount } = render(<mod.Renderer view={steps[i].view as never} />);
       const weights = screen.getAllByTestId('graph-weight');
       expect(weights.length).toBeGreaterThan(0);

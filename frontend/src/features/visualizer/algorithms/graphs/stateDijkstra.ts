@@ -183,8 +183,9 @@ function trace(input: StateDijkstraInput): Step<GraphView>[] {
         ...extra,
         shop: arrayVar([null, ...shop.slice(1)]),
         dist: matrixVar(
-          dist.slice(1).map((row) => [...row] as Scalar[]),
-          changed ? [[changed[0] - 1, changed[1]]] : [],
+          // Row 0 is unused (shown as -), so the row for city 5 reads 5, like dist[5][b] in the code.
+          dist.map((row, city) => (city === 0 ? [null, null] : ([...row] as Scalar[]))),
+          changed ? [[changed[0], changed[1]]] : [],
         ),
         pq: queueVar(sorted().map(([d, u, b]) => `(${d},${u},${b})`)),
       },

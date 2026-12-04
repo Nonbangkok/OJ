@@ -40,6 +40,8 @@
 
 .frontier {
   border-color: var(--viz-frontier);
+  border-style: dotted;
+  border-width: 3px;
   color: var(--viz-frontier);
 }
 
@@ -52,11 +54,15 @@
   border-color: var(--viz-current);
   color: var(--viz-current);
   border-width: 3px;
+  box-shadow: inset 0 0 0 2px var(--viz-current);
 }
 
+/* An outer ring, so a probed cell differs from the current one by shape too. */
 .probe {
   border-color: var(--viz-read);
   border-width: 3px;
+  outline: 2px solid var(--viz-read);
+  outline-offset: 1px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

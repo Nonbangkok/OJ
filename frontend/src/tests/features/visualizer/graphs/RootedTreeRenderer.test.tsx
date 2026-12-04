@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { render, screen } from '@testing-library/react';
-import RootedTreeRenderer, { type RootedTreeView } from '../../../../features/visualizer/renderers/graphs/RootedTreeRenderer';
+import RootedTreeRenderer, { nearestDelta, type RootedTreeView } from '../../../../features/visualizer/renderers/graphs/RootedTreeRenderer';
 import { BOTTOM, LEVEL, R, SLOT, TOP, layoutRootedTree } from '../../../../features/visualizer/renderers/graphs/rootedTreeLayout';
 import { mulberry32 } from '../../../../features/visualizer/rng';
 
@@ -129,5 +129,43 @@ describe('RootedTreeRenderer text clearance', () => {
     const labelBottom = R + 14 + 4; // baseline + descender
     const tagTop = LEVEL - (R + 6) - 13; // baseline - font height
     expect(tagTop).toBeGreaterThanOrEqual(labelBottom);
+  });
+});
+
+describe('RootedTreeRenderer auto-scroll', () => {
+  const chain = fromParents(...Array.from({ length: 9 }, (_, i) => i + 1));
+  const withCurrent = (id: number) =>
+    view(chain, { nodes: view(chain).nodes.map((nd) => ({ ...nd, state: nd.id === id ? ('current' as const) : ('idle' as const) })) });
+  const rect = (top: number, bottom: number) => ({ top, bottom, left: 50, right: 90, width: 40, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+
+  it('computes the nearest-edge delta', () => {
+    expect(nearestDelta(100, 140, 0, 300, 20)).toBe(0);
+    expect(nearestDelta(400, 440, 0, 300, 20)).toBe(160);
+    expect(nearestDelta(-50, -10, 0, 300, 20)).toBe(-70);
+  });
+
+  it('scrolls an active node below the fold into view inside its own scroller, not the window', () => {
+    const scrollTo = jest.fn();
+    const windowScroll = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const orig = Element.prototype.getBoundingClientRect;
+    Element.prototype.scrollTo = scrollTo as unknown as typeof Element.prototype.scrollTo;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (this.getAttribute('data-testid') === 'tree-node') return rect(Number(this.getAttribute('data-id')) * 100, Number(this.getAttribute('data-id')) * 100 + 40);
+      return { ...rect(0, 348), left: 0, right: 400 } as DOMRect;
+    };
+    try {
+      const { rerender } = render(<RootedTreeRenderer view={withCurrent(1)} />);
+      expect(scrollTo).not.toHaveBeenCalled(); // node 1 is already visible
+      rerender(<RootedTreeRenderer view={withCurrent(8)} />);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(scrollTo.mock.calls[0][0].top).toBe(800 + 40 + 28 - 348);
+      expect(windowScroll).not.toHaveBeenCalled();
+      // an unrelated re-render (same node, same tree) keeps a manual scroll
+      rerender(<RootedTreeRenderer view={{ ...withCurrent(8), caption: 'other' }} />);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+    } finally {
+      Element.prototype.getBoundingClientRect = orig;
+      windowScroll.mockRestore();
+    }
   });
 });

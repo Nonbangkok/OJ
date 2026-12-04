@@ -111,4 +111,14 @@ describe('state-graph Dijkstra module', () => {
     }
     expect([...kinds].sort()).toEqual(['improve', 'init', 'no-gain', 'pop', 'print', 'stale']);
   });
+
+  it('numbers the dist matrix rows by city, so dist[5] is row 5', () => {
+    const input = valueOf(stateDijkstra.examples[0].input);
+    const steps = stateDijkstra.trace(input);
+    const last = steps[steps.length - 1].vars.dist as unknown as { rows: (number | string | null)[][] };
+    expect(last.rows).toHaveLength(input.n + 1);
+    expect(last.rows[0]).toEqual([null, null]);
+    const hl = steps.map((st) => (st.vars.dist as unknown as { highlight?: [number, number][] }).highlight).find((h) => h && h.length > 0);
+    expect(hl?.[0][0]).toBeGreaterThanOrEqual(1);
+  });
 });

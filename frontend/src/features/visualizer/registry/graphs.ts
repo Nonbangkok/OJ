@@ -174,7 +174,7 @@ export const entries: VisualizerEntry[] = [
     summaryTh: 'หาจำนวนครั้งที่ต้องทุบกำแพงน้อยที่สุดบนตาราง ด้วย deque แทน heap เมื่อน้ำหนักมีแค่ 0 กับ 1',
     howItWorksTh:
       'ถ้าน้ำหนักมีแค่ 0 กับ 1 ไม่ต้องใช้ heap ใช้ deque แทน: เส้นน้ำหนัก 0 ไม่ทำให้ไกลขึ้น จุดใหม่เลย push_front (ทำต่อทันที) ส่วนเส้นน้ำหนัก 1 ให้ push_back เหมือน BFS ธรรมดา deque จะเรียงตามระยะเองโดยไม่ต้อง sort ในตัวอย่างนี้ช่อง # คือกำแพง เดินในช่องว่างฟรี (w = 0) แต่เดินเข้าช่องกำแพงต้องทุบ 1 ครั้ง (w = 1) แล้วหาจากมุมซ้ายบนไปมุมขวาล่างโดยทุบน้อยที่สุด ช่องหนึ่งอาจถูกหยิบมากกว่าหนึ่งครั้งถ้า dist ของมันดีขึ้นทีหลัง งานรวม O(N + M)',
-    complexity: 'O(R·C)',
+    complexity: 'O(N + M)',
     Illustration: ZeroOneBfsIllustration,
     load: () => import('../algorithms/graphs/zeroOneBfs'),
   },

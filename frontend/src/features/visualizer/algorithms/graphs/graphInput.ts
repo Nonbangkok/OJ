@@ -103,8 +103,11 @@ export function buildAdj({ n, directed, edges }: GraphInput): AdjEntry[][] {
   return adj;
 }
 
+const SMALL_COLS = 3;
+const SMALL_ROW_WEIGHT = 1.6;
+
 /**
- * One force layout per connected component, stacked in horizontal bands (height proportional to size + 1), so two
+ * One force layout per connected component, stacked in horizontal bands (height proportional to size + 1; isolates and pairs share a grid), so two
  * pieces never drift to opposite corners with each squashed into a fraction of the canvas. A connected graph is laid out whole.
  */
 export function layoutOf(input: GraphInput): { x: number; y: number }[] {
@@ -131,24 +134,43 @@ export function layoutOf(input: GraphInput): { x: number; y: number }[] {
     comps.push(members.sort((a, b) => a - b));
   }
   if (comps.length <= 1) return layoutGraph(n, input.edges.map((e) => [e.u - 1, e.v - 1] as [number, number]));
-  const order = comps.map((_, i) => i).sort((a, b) => comps[b].length - comps[a].length || a - b);
-  const total = comps.reduce((acc, c) => acc + c.length + 1, 0);
+  const norm = (t: number) => LAYOUT_LO + t * (LAYOUT_HI - LAYOUT_LO);
   const pos = Array.from({ length: n }, () => ({ x: 0.5, y: 0.5 }));
+  // Components of 3+ nodes get a band each; isolates and pairs share a grid (SMALL_COLS wide) so they never crowd into a thin band.
+  const big = comps.filter((c) => c.length >= 3).sort((a, b) => b.length - a.length || a[0] - b[0]);
+  const small = comps.filter((c) => c.length < 3).sort((a, b) => a[0] - b[0]);
+  const smallRows = Math.ceil(small.length / SMALL_COLS);
+  const smallWeight = smallRows * SMALL_ROW_WEIGHT;
+  const total = big.reduce((acc, c) => acc + c.length + 1, 0) + smallWeight;
   let top = 0;
-  for (const ci of order) {
-    const members = comps[ci];
+  for (const members of big) {
     const band = (members.length + 1) / total;
     const local = new Map(members.map((v, i) => [v, i] as const));
     const inner = layoutGraph(
       members.length,
       input.edges
-        .filter((e) => owner[e.u - 1] === ci)
+        .filter((e) => local.has(e.u - 1))
         .map((e) => [local.get(e.u - 1) as number, local.get(e.v - 1) as number] as [number, number]),
     );
     members.forEach((v, i) => {
-      pos[v] = { x: inner[i].x, y: LAYOUT_LO + (top + inner[i].y * band) * (LAYOUT_HI - LAYOUT_LO) };
+      pos[v] = { x: inner[i].x, y: norm(top + inner[i].y * band) };
     });
     top += band;
+  }
+  if (small.length > 0) {
+    const band = smallWeight / total;
+    const cols = Math.min(SMALL_COLS, small.length);
+    const cellW = 1 / cols;
+    small.forEach((members, k) => {
+      const row = Math.floor(k / SMALL_COLS);
+      const col = k % SMALL_COLS;
+      const cx = (col + 0.5) * cellW;
+      const cy = top + ((row + 0.5) / smallRows) * band;
+      const spread = Math.min(0.09, cellW / 4);
+      members.forEach((v, i) => {
+        pos[v] = { x: norm(cx + (members.length === 2 ? (i === 0 ? -spread : spread) : 0)), y: norm(cy) };
+      });
+    });
   }
   return pos;
 }

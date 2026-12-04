@@ -28,4 +28,26 @@ describe('layoutOf', () => {
       }
     }
   });
+
+  // Smallest canvas the viewer gives a graph is about 320 x 400 px; a node is 36 px across.
+  const apart = (pos: { x: number; y: number }[]) => {
+    let min = Infinity;
+    for (let i = 0; i < pos.length; i++) {
+      for (let j = i + 1; j < pos.length; j++) min = Math.min(min, Math.hypot((pos[i].x - pos[j].x) * 320, (pos[i].y - pos[j].y) * 400));
+    }
+    return min;
+  };
+
+  it('keeps 12 isolated nodes at least a node apart', () => {
+    expect(apart(layoutOf(input(12, [])))).toBeGreaterThanOrEqual(40);
+  });
+
+  it('keeps nodes apart for one big component plus several isolates and a pair', () => {
+    const chain: [number, number][] = Array.from({ length: 5 }, (_, i) => [i + 1, i + 2]);
+    for (const n of [8, 10, 12]) {
+      const edges = [...chain, ...(n >= 9 ? [[8, 9] as [number, number]] : [])];
+      expect(apart(layoutOf(input(n, edges)))).toBeGreaterThanOrEqual(40);
+    }
+    expect(apart(layoutOf(input(12, [[1, 2], [2, 3], [3, 4], [5, 6], [6, 7], [7, 8], [9, 10]])))).toBeGreaterThanOrEqual(40);
+  });
 });
