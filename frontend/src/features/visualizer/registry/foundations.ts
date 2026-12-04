@@ -1,4 +1,4 @@
-import { SlidingWindowFixedIllustration, SlidingWindowFlexibleIllustration, TwoPointersDistanceIllustration, TwoPointersIllustration } from '../illustrations/foundations';
+import { BinarySearchAnswerIllustration, SlidingWindowFixedIllustration, SlidingWindowFlexibleIllustration, TwoPointersDistanceIllustration, TwoPointersIllustration } from '../illustrations/foundations';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -78,5 +78,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(n)',
     Illustration: SlidingWindowFlexibleIllustration,
     load: () => import('../algorithms/foundations/slidingWindowFlexible'),
+  },
+  {
+    slug: 'binary-search-answer',
+    name: 'Search on the answer',
+    nameTh: 'ตัดครึ่งหาคำตอบ',
+    tags: ['binary search', 'binary search the answer', 'ตัดครึ่ง', 'หาคำตอบ', 'monotone', 'predicate', 'ok(x)', 'feasibility', 'minimise the maximum', 'lo hi mid'],
+    track: 'foundations',
+    order: 420,
+    lessonSlug: 'binary-search-answer',
+    summaryTh: 'หาค่าที่น้อยที่สุดที่ "ทำได้" โดยเปลี่ยนคำถามเป็น ok(x) แล้ว binary search บนช่วงของคำตอบ',
+    howItWorksTh:
+      'แทนที่จะสร้างคำตอบที่ดีที่สุดตรง ๆ ให้ถามว่า "ถ้าคำตอบเป็น x ทำได้ไหม" ตอบด้วย ok(x) ซึ่งต้อง monotone คือเรียง x จากน้อยไปมากแล้วผลเป็น F F F T T T '
+      + 'ในตัวอย่างนี้มีเครื่องจักร N เครื่อง เครื่องที่ i ผลิตได้ 1 ชิ้นทุก t วินาที ok(T) ตรวจแบบ greedy ว่าใน T วินาทีรวมกันได้ครบ M ชิ้นไหม (บวก T / t ของทุกเครื่อง หยุดทันทีที่ถึงเป้า กันผลรวมล้น) '
+      + 'ใช้ invariant คู่หนึ่ง คือ ok(lo) เป็นเท็จแน่นอน และ ok(hi) เป็นจริงแน่นอน วนตราบที่ hi - lo > 1 ดู mid ถ้า ok(mid) จริงให้ hi = mid ไม่อย่างนั้น lo = mid '
+      + 'พอ lo กับ hi ติดกัน hi คือค่าแรกที่ ok เป็นจริง เวลารวม O(C log R) เมื่อช่วงคำตอบกว้าง R และ ok ใช้เวลา C',
+    complexity: 'O(n log R)',
+    Illustration: BinarySearchAnswerIllustration,
+    load: () => import('../algorithms/foundations/binarySearchAnswer'),
   },
 ];

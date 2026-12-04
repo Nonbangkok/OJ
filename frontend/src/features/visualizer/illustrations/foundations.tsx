@@ -158,3 +158,36 @@ export function SlidingWindowFlexibleIllustration() {
     </Frame>
   );
 }
+
+/** The answer range as a number line: false on the left (dashed), true on the right (solid), lo / mid / hi in between. */
+export function BinarySearchAnswerIllustration() {
+  const x0 = 16;
+  const x1 = 184;
+  const at = (f: number) => x0 + f * (x1 - x0);
+  const lo = at(0.3);
+  const mid = at(0.5);
+  const hi = at(0.7);
+  const probe = (f: number, ok: boolean) => (
+    <circle cx={at(f)} cy={70} r={4.5} fill={ok ? 'var(--viz-visited)' : 'var(--background-primary)'} stroke={ok ? 'var(--viz-visited)' : 'var(--viz-muted)'} strokeWidth={2} />
+  );
+  return (
+    <Frame>
+      <line x1={x0} x2={lo} y1={44} y2={44} stroke="var(--viz-muted)" strokeWidth={3} strokeDasharray="5 4" />
+      <line x1={lo} x2={hi} y1={44} y2={44} stroke="var(--viz-current)" strokeWidth={9} />
+      <line x1={hi} x2={x1} y1={44} y2={44} stroke="var(--viz-visited)" strokeWidth={4} />
+      <g stroke="var(--text-primary)" strokeWidth={2}>
+        <line x1={lo} x2={lo} y1={36} y2={52} />
+        <line x1={hi} x2={hi} y1={36} y2={52} />
+      </g>
+      <path d={`M${mid} 34 l-5 -10 h10 z`} fill="var(--viz-current)" />
+      <g fontSize="11" fontWeight={600} style={{ fill: 'var(--text-primary)' }}>
+        <text x={mid} y={18} textAnchor="middle">mid</text>
+        <text x={lo} y={64} textAnchor="end">lo</text>
+        <text x={hi} y={64} textAnchor="start">hi</text>
+      </g>
+      {probe(0.15, false)}
+      {probe(0.85, true)}
+      {probe(0.4, false)}
+    </Frame>
+  );
+}
