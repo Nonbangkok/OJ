@@ -104,3 +104,50 @@ export function ArrayStackIllustration() {
     </svg>
   );
 }
+
+/** A queue on a ring: the array's end joins its start, mFront walks round and the queue wraps over the seam. */
+export function RingBufferIllustration() {
+  const cap = 8;
+  const cx = 100;
+  const cy = 48;
+  const R = 32;
+  const r = 9;
+  const at = (i: number, radius = R) => {
+    const a = (2 * Math.PI * i) / cap - Math.PI / 2;
+    return { x: cx + radius * Math.cos(a), y: cy + radius * Math.sin(a) };
+  };
+  // slots 6, 7, 0, 1 hold the queue (front = 6, back = 1); the rest are spare
+  const kinds: Kind[] = ['used', 'write', 'spare', 'spare', 'spare', 'spare', 'read', 'used'];
+  const values = [8, 9, undefined, undefined, undefined, undefined, 6, 7];
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <circle cx={cx} cy={cy} r={R} fill="none" stroke="var(--viz-muted)" strokeWidth={1} strokeDasharray="1 4" />
+      {kinds.map((k, i) => {
+        const p = at(i);
+        return (
+          <g key={i}>
+            <circle
+              cx={p.x}
+              cy={p.y}
+              r={r}
+              fill="var(--background-primary)"
+              stroke={STROKE[k]}
+              strokeWidth={k === 'read' || k === 'write' ? 3 : k === 'spare' ? 1.5 : 2}
+              strokeDasharray={k === 'spare' ? '3 2' : k === 'read' ? '5 2' : undefined}
+            />
+            {values[i] !== undefined ? (
+              <text x={p.x} y={p.y} fontSize="10" textAnchor="middle" dominantBaseline="central" style={{ fill: 'var(--text-primary)' }}>
+                {values[i]}
+              </text>
+            ) : null}
+          </g>
+        );
+      })}
+      <g fontSize="10" style={{ fill: 'var(--viz-frontier)' }}>
+        <text x={at(6, R + 2).x - 14} y={at(6, R + 2).y + 3} textAnchor="end">front</text>
+        <text x={at(1, R + 2).x + 14} y={at(1, R + 2).y - 3}>back</text>
+      </g>
+      <text x={cx} y={cy} fontSize="9" textAnchor="middle" dominantBaseline="central" style={{ fill: 'var(--text-muted)' }}>% mCap</text>
+    </svg>
+  );
+}

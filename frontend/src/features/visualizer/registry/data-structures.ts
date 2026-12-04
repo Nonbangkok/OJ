@@ -1,4 +1,4 @@
-import { ArrayStackIllustration, DynamicArrayIllustration, ShiftingElementsIllustration } from '../illustrations/data-structures';
+import { ArrayStackIllustration, DynamicArrayIllustration, RingBufferIllustration, ShiftingElementsIllustration } from '../illustrations/data-structures';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -61,5 +61,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(1) per operation',
     Illustration: ArrayStackIllustration,
     load: () => import('../algorithms/data-structures/arrayStack'),
+  },
+  {
+    slug: 'ring-buffer',
+    name: 'Queue as a ring buffer (CP::queue)',
+    nameTh: 'คิวแบบวงกลม (ring buffer)',
+    tags: ['queue', 'ring buffer', 'circular buffer', 'mFront', 'modulo', 'push', 'pop', 'expand', 'คิว', 'วงกลม', 'วงแหวน', 'CP::queue'],
+    track: 'data-structures',
+    order: 410,
+    lessonSlug: 'ring-buffer',
+    summaryTh: 'ไม่เลื่อนข้อมูลตอน pop แต่เลื่อนจุดเริ่มต้น mFront แล้วมองอาเรย์เป็นวงกลม',
+    howItWorksTh:
+      'ถ้าเก็บคิวไว้ในอาเรย์โดยให้ตัวหน้าอยู่ที่ mData[0] เสมอ ทุกครั้งที่ pop ต้องเลื่อนทุกตัวมาทางซ้าย เป็น O(n) ต่อครั้ง ทางแก้คืออย่าเลื่อนข้อมูล ให้เลื่อนจุดเริ่มต้นแทน '
+      + 'CP::queue มีฟิลด์ mFront บอกว่าตัวหน้าสุดอยู่ช่องไหน และมองอาเรย์เป็นวงกลม ช่องถัดจาก mCap - 1 วนกลับไปที่ 0 สมาชิกตัวที่ i ของคิวอยู่ที่ (mFront + i) % mCap '
+      + 'push เขียนลงช่องว่างถัดจากตัวท้ายที่ (mFront + mSize) % mCap หลัง ensureCapacity ส่วน pop แค่ mFront = (mFront + 1) % mCap แล้วลด mSize ไม่ต้องย้ายอะไรเลย ทั้งคู่จึงเป็น O(1) '
+      + 'ตอนที่ที่ว่างไม่พอ expand จะจองอาเรย์ใหม่ใหญ่เป็นสองเท่า แล้วคัดลอกตามลำดับของคิว (mData[(mFront + i) % mCap]) ไปไว้ที่ arr[i] จากนั้นตั้ง mFront = 0 คิวเลยเรียงตรงตั้งแต่ช่อง 0 ในอาเรย์ใหม่เสมอ',
+    complexity: 'O(1) per operation',
+    Illustration: RingBufferIllustration,
+    load: () => import('../algorithms/data-structures/ringBuffer'),
   },
 ];
