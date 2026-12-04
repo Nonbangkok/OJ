@@ -1,4 +1,4 @@
-import { GraphBfsIllustration, GraphDfsIllustration, GraphDfsStackIllustration } from '../illustrations/graphs';
+import { BellmanFordIllustration, GraphBfsIllustration, GraphDfsIllustration, GraphDfsStackIllustration } from '../illustrations/graphs';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -7,6 +7,25 @@ import type { VisualizerEntry } from '../types';
  * How to add an entry: ../ADDING_AN_ALGORITHM.md.
  */
 export const entries: VisualizerEntry[] = [
+  {
+    slug: 'bellman-ford',
+    name: 'Bellman-Ford',
+    nameTh: 'เบลล์แมน–ฟอร์ด',
+    tags: ['bellman-ford', 'bellman ford', 'shortest path', 'เส้นทางสั้นที่สุด', 'negative edge', 'น้ำหนักติดลบ', 'negative cycle', 'วงจรลบ', 'relax', 'dist', 'graph', 'กราฟ'],
+    track: 'intermediate',
+    order: 611,
+    lessonSlug: 'shortest-paths',
+    summaryTh: 'หาระยะสั้นที่สุดจากจุด 1 เมื่อมีเส้นน้ำหนักติดลบ และจับวงจรลบได้ด้วยการ relax ทุกเส้นวนไปเรื่อย ๆ',
+    howItWorksTh:
+      'เมื่อมีเส้นน้ำหนักติดลบ เหตุผลของ Dijkstra พัง Bellman–Ford เลยทำสิ่งที่ง่ายกว่ามาก คือ relax ทุกเส้นใน edges วนเป็นรอบ ๆ '
+      + 'relax เส้น u -> v น้ำหนัก w คือถ้า dist[u] + w < dist[v] ก็ตั้ง dist[v] = dist[u] + w (และต้องเช็ก dist[u] != INF ก่อน ไม่งั้น INF + ค่าติดลบจะดูเหมือนไปถึงได้) '
+      + 'หลังรอบที่ i dist[v] จะดีอย่างน้อยเท่าทางที่ดีที่สุดที่ใช้ไม่เกิน i เส้น และทางที่สั้นที่สุดที่ไม่วนซ้ำใช้ไม่เกิน N - 1 เส้น จึงทำ N - 1 รอบก็พอ '
+      + 'ถ้ารอบไหนไม่มีอะไรเปลี่ยน (changed = false) ก็ break ก่อนเวลา ส่วนรอบที่ N เอาไว้จับวงจรลบ: ถ้ารอบนี้ยังลดได้อีกแปลว่ามีวงจรลบที่ไปถึงได้จากจุดเริ่ม '
+      + 'ความซับซ้อน O(NM) ช้ากว่า Dijkstra มาก จึงเก็บไว้ใช้เมื่อมีน้ำหนักติดลบหรือต้องจับวงจรลบ',
+    complexity: 'O(NM)',
+    Illustration: BellmanFordIllustration,
+    load: () => import('../algorithms/graphs/bellmanFord'),
+  },
   {
     slug: 'graph-dfs-stack',
     name: 'DFS with our own stack',

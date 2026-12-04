@@ -151,3 +151,45 @@ export function GraphDfsStackIllustration() {
     </Svg>
   );
 }
+
+/** Bellman-Ford: one edge is being relaxed (purple), and the dist cell it improves is tinted below. */
+export function BellmanFordIllustration() {
+  const p: Pt[] = [
+    { x: 30, y: 24 },
+    { x: 90, y: 14 },
+    { x: 150, y: 24 },
+  ];
+  const dist = ['0', '2', '-2'];
+  const CELL = 30;
+  const x0 = 50;
+  return (
+    <Svg>
+      <defs>
+        <marker id="bf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: 'var(--viz-read)' }} />
+        </marker>
+        <marker id="bf-arrow-idle" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: 'var(--viz-muted)' }} />
+        </marker>
+      </defs>
+      <line x1={p[0].x + R} y1={p[0].y - 3} x2={p[1].x - R - 2} y2={p[1].y + 1} stroke="var(--viz-muted)" strokeWidth={1.5} markerEnd="url(#bf-arrow-idle)" />
+      <line x1={p[1].x + R} y1={p[1].y + 1} x2={p[2].x - R - 2} y2={p[2].y - 3} stroke="var(--viz-read)" strokeWidth={3} markerEnd="url(#bf-arrow)" />
+      <path d={`M${p[0].x + 4} ${p[0].y + R} Q 90 52 ${p[2].x - 4} ${p[2].y + R + 2}`} fill="none" stroke="var(--viz-muted)" strokeWidth={1.5} markerEnd="url(#bf-arrow-idle)" />
+      <text x={60} y={14} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-muted)' }}>2</text>
+      <text x={120} y={14} textAnchor="middle" fontSize="10" fontWeight="700" style={{ fill: 'var(--viz-read)' }}>-4</text>
+      <text x={90} y={50} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-muted)' }}>5</text>
+      <Node at={p[0]} label="1" tone="frontier" />
+      <Node at={p[1]} label="2" tone="current" />
+      <Node at={p[2]} label="3" tone="frontier" />
+      {dist.map((d, i) => {
+        const changed = i === 2;
+        return (
+          <g key={i} style={{ color: changed ? 'var(--viz-changed)' : 'var(--viz-muted)' }}>
+            <rect x={x0 + i * (CELL + 4)} y={66} width={CELL} height={20} rx={3} fill="none" stroke="currentColor" strokeWidth={changed ? 3 : 1.5} />
+            <text x={x0 + i * (CELL + 4) + CELL / 2} y={80} textAnchor="middle" fontSize="11" fontWeight="600" style={{ fill: 'var(--text-primary)' }}>{d}</text>
+          </g>
+        );
+      })}
+    </Svg>
+  );
+}
