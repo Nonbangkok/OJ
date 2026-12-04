@@ -89,3 +89,32 @@ export function LisIllustration() {
     </Svg>
   );
 }
+
+/** Coins 1, 3, 4 above a dp row: cell 6 reads the cells one coin back (violet). */
+export function CoinChangeIllustration() {
+  const x = (s: number) => 20 + s * 26;
+  const values = ['1', '1', '1', '2', '3', '4', '4'];
+  return (
+    <Svg>
+      {[1, 3, 4].map((c, i) => (
+        <g key={c} style={{ color: 'var(--viz-frontier)' }}>
+          <circle cx={30 + i * 34} cy={20} r={12} fill="none" stroke="currentColor" strokeWidth={2} />
+          <text x={30 + i * 34} y={24} textAnchor="middle" fontSize="12" style={{ fill: 'var(--text-primary)' }}>{c}</text>
+        </g>
+      ))}
+      {values.map((v, s) => {
+        const color = s === 6 ? 'var(--viz-current)' : s === 5 || s === 3 || s === 2 ? 'var(--viz-read)' : 'var(--viz-muted)';
+        return (
+          <g key={s} style={{ color }}>
+            <rect x={x(s) - 11} y={64} width={22} height={22} rx={4} fill="none" stroke="currentColor" strokeWidth={s === 6 ? 3.5 : 2} />
+            <text x={x(s)} y={79} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-primary)' }}>{v}</text>
+          </g>
+        );
+      })}
+      {[5, 3, 2].map((s, k) => (
+        <path key={s} d={`M${x(s)} 62 C ${x(s)} ${48 - k * 4}, ${x(6)} ${48 - k * 4}, ${x(6)} 62`} fill="none" stroke="var(--viz-read)" strokeWidth={1.5} />
+      ))}
+      <text x={190} y={24} textAnchor="end" fontSize="10" style={{ fill: 'var(--text-muted)' }}>X = 6</text>
+    </Svg>
+  );
+}

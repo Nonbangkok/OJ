@@ -1,4 +1,4 @@
-import { FibMemoIllustration, MinCostStonesIllustration, LisIllustration } from '../illustrations/dp-search';
+import { FibMemoIllustration, MinCostStonesIllustration, LisIllustration, CoinChangeIllustration } from '../illustrations/dp-search';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -61,5 +61,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(n²)',
     Illustration: LisIllustration,
     load: () => import('../algorithms/dp-search/lisQuadratic'),
+  },
+  {
+    slug: 'coin-change',
+    name: 'Coin change (3 variants)',
+    nameTh: 'Coin change ทั้งสามแบบ',
+    tags: ['coin change', 'coins', 'combinations', 'permutations', 'fewest coins', 'min coins', 'dp', 'dynamic programming', 'unbounded', 'เหรียญ', 'นับวิธี', 'เหรียญน้อยสุด', 'ไม่สนลำดับ', 'สนลำดับ'],
+    track: 'intermediate',
+    order: 415,
+    lessonSlug: 'dp-basics',
+    summaryTh: 'จ่ายเงิน X บาทด้วยเหรียญที่ใช้ซ้ำได้ นับวิธีแบบไม่สนลำดับ แบบสนลำดับ หรือหาจำนวนเหรียญน้อยสุด สลับลูปนิดเดียวความหมายเปลี่ยน',
+    howItWorksTh:
+      'โค้ดในบทมีสามลูป เลือกดูทีละแบบได้จากตัวเลือก Variant แบบที่ 1 นับวิธีไม่สนลำดับ ใส่ลูปเหรียญไว้ข้างนอก ทุกวิธีจึงถูกสร้างตามลำดับชนิดเหรียญเสมอ ชุดเหรียญชุดเดียวนับครั้งเดียว '
+      + 'แบบที่ 2 นับวิธีสนลำดับ ใส่ลูปเงินไว้ข้างนอก เหรียญสุดท้ายเป็นอะไรก็ได้ 1+4 กับ 4+1 จึงนับเป็นสองวิธี เหมือนขึ้นบันไดทีละมูลค่าเหรียญ '
+      + 'แบบที่ 3 เหรียญน้อยสุด เปลี่ยนบวกเป็น min และตั้งค่าเริ่มต้นเป็น INF (จ่ายไม่ได้) ต้องเช็ก fewest[s - c] != INF ก่อนบวก 1 '
+      + 'ช่องสีม่วงคือช่องที่ถูกอ่าน (s - c) ช่องสีน้ำเงินคือ s ที่กำลังเติม ลองเหรียญ 1 3 4 กับ X = 6 ได้ 4, 9 และ 2 เหรียญ (greedy จะได้ 3 เหรียญ) ทั้งสามแบบใช้เวลา O(mX)',
+    complexity: 'O(m·X)',
+    Illustration: CoinChangeIllustration,
+    load: () => import('../algorithms/dp-search/coinChange'),
   },
 ];

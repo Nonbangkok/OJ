@@ -3,6 +3,7 @@ import path from 'node:path';
 import fibMemo from '../../../../features/visualizer/algorithms/dp-search/fibMemo';
 import minCostStones from '../../../../features/visualizer/algorithms/dp-search/minCostStones';
 import lisQuadratic from '../../../../features/visualizer/algorithms/dp-search/lisQuadratic';
+import coinChange from '../../../../features/visualizer/algorithms/dp-search/coinChange';
 import type { AlgorithmModule, Options } from '../../../../features/visualizer/types';
 
 /**
@@ -19,6 +20,7 @@ const CASES: [string, AlgorithmModule<any, any>, string, Options[]][] = [
   ['fib-memo', fibMemo, '04-dynamic-programming/dp-basics.md', [{}]],
   ['min-cost-stones', minCostStones, '04-dynamic-programming/dp-basics.md', [{}]],
   ['lis-quadratic', lisQuadratic, '04-dynamic-programming/dp-basics.md', [{}]],
+  ['coin-change', coinChange, '04-dynamic-programming/dp-basics.md', [{ variant: 'combos' }, { variant: 'orders' }, { variant: 'fewest' }]],
 ];
 
 const rstrip = (s: string) => s.replace(/\s+$/, '');
