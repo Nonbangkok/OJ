@@ -1,5 +1,5 @@
 import type { VisualizerEntry } from '../types';
-import { MonotonicQueueIllustration, MonotonicStackIllustration } from '../illustrations/strings';
+import { MonotonicQueueIllustration, MonotonicStackIllustration, SweepLineIllustration } from '../illustrations/strings';
 
 /**
  * Wave W5 intermediate-b (Intermediate): monotonic stack and queue (monotonic-stack-queue), sweep line (sweep-line), KMP, Z-function and rolling hash (string-algorithms).
@@ -42,5 +42,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(N)',
     Illustration: MonotonicQueueIllustration,
     load: () => import('../algorithms/strings/monotonicQueue'),
+  },
+  {
+    slug: 'sweep-line',
+    name: 'Sweep line',
+    nameTh: 'สวีปไลน์ (กวาดเส้น)',
+    tags: ['sweep line', 'sweep', 'กวาดเส้น', 'interval', 'ช่วง', 'event', 'เหตุการณ์', 'overlap', 'ซ้อนกัน', 'tie-break'],
+    track: 'intermediate',
+    order: 910,
+    lessonSlug: 'sweep-line',
+    summaryTh: 'หาจำนวนช่วงที่ซ้อนกันมากที่สุด โดยแปลงแต่ละช่วงเป็นเหตุการณ์ +1 / -1 แล้วเรียงกับกวาดรอบเดียว',
+    howItWorksTh:
+      'ช่วงปิด [l, r] หนึ่งช่วงกลายเป็นสองเหตุการณ์: ที่ตำแหน่ง l ช่วงเริ่ม (+1) และที่ตำแหน่ง r ช่วงจบ (-1) '
+      + 'เก็บเป็น pair<ตำแหน่ง, ชนิด> โดยชนิด 0 = เริ่ม และ 1 = จบ แล้วเรียงทั้งหมดตามตำแหน่ง ถ้าตำแหน่งเท่ากันชนิด 0 จะมาก่อน '
+      + 'เพราะช่วงปิดนับปลายด้วย จากนั้นกวาดเส้นจากซ้ายไปขวา ถือ cur = จำนวนช่วงที่เส้นตัดอยู่ เจอเริ่มก็ cur++ และอัปเดต best เจอจบก็ cur-- '
+      + 'สิ่งที่เส้นตัดเปลี่ยนเฉพาะตรงปลายช่วง จึงสนใจแค่ 2N เหตุการณ์ งานทั้งหมดคือเรียง O(N log N) กับเดินอีกรอบเดียว',
+    complexity: 'O(N log N)',
+    Illustration: SweepLineIllustration,
+    load: () => import('../algorithms/strings/sweepLine'),
   },
 ];

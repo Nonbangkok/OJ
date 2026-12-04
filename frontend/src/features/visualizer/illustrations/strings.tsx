@@ -63,3 +63,29 @@ export function MonotonicQueueIllustration() {
     </svg>
   );
 }
+
+/** Three overlapping bars on a number line and a dashed sweep line through the middle. */
+export function SweepLineIllustration() {
+  const bars = [
+    { x1: 20, x2: 90, y: 22 },
+    { x1: 50, x2: 120, y: 38 },
+    { x1: 90, x2: 160, y: 54 },
+    { x1: 150, x2: 184, y: 70 },
+  ];
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {bars.map((b, i) => {
+        const active = b.x1 <= 90 && b.x2 >= 90;
+        return (
+          <g key={i} style={{ color: active ? 'var(--viz-current)' : 'var(--viz-muted)' }}>
+            <line x1={b.x1} x2={b.x2} y1={b.y} y2={b.y} stroke="currentColor" strokeWidth={active ? 5 : 3} />
+            <circle cx={b.x1} cy={b.y} r={3.5} fill="var(--background-primary)" stroke="currentColor" strokeWidth={2} />
+            <circle cx={b.x2} cy={b.y} r={3.5} fill="var(--background-primary)" stroke="currentColor" strokeWidth={2} />
+          </g>
+        );
+      })}
+      <line x1={90} x2={90} y1={8} y2={82} stroke="var(--viz-result)" strokeWidth={2} strokeDasharray="5 3" />
+      <line x1={12} x2={188} y1={82} y2={82} stroke="var(--viz-muted)" strokeWidth={1.5} />
+    </svg>
+  );
+}
