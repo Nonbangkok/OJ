@@ -55,8 +55,10 @@ describe('visualizer registry', () => {
       entry('mid', 'intermediate', 1),
     ]);
     expect(sorted.map((e) => e.slug)).toEqual(['a', 'b', 'loose-a', 'loose-b', 'mid', 'late']);
-    // The MVP follows its lessons' order inside Intermediate.
-    expect(VISUALIZERS.filter((e) => e.track === 'intermediate').map((e) => e.slug)).toEqual(['knapsack', 'bfs-grid', 'dijkstra']);
+    // The MVP keeps its lessons' order inside Intermediate (other waves may slot entries in between).
+    const intermediate = VISUALIZERS.filter((e) => e.track === 'intermediate').map((e) => e.slug);
+    const mvp = intermediate.filter((s) => ['knapsack', 'bfs-grid', 'dijkstra'].includes(s));
+    expect(mvp).toEqual(['knapsack', 'bfs-grid', 'dijkstra']);
   });
 
   it('finds entries by slug', () => {

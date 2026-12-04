@@ -80,8 +80,9 @@
 .canvas {
   container-type: inline-size;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  /* safe: a drawing taller or wider than the canvas starts at the top/left edge and scrolls, instead of being clipped on both sides. */
+  align-items: safe center;
+  justify-content: safe center;
   min-height: 16rem;
   min-width: 0;
   overflow: auto;
