@@ -1,4 +1,4 @@
-import { BellmanFordIllustration, FloydWarshallIllustration, GraphBfsIllustration, GraphDfsIllustration, GraphDfsStackIllustration } from '../illustrations/graphs';
+import { BellmanFordIllustration, FloydWarshallIllustration, GraphBfsIllustration, GraphDfsIllustration, GraphDfsStackIllustration, TreeDfsIllustration } from '../illustrations/graphs';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -7,6 +7,24 @@ import type { VisualizerEntry } from '../types';
  * How to add an entry: ../ADDING_AN_ALGORITHM.md.
  */
 export const entries: VisualizerEntry[] = [
+  {
+    slug: 'tree-dfs',
+    name: 'Rooting a tree (parent, depth, subtree size)',
+    nameTh: 'ตั้งรากต้นไม้ (parent, depth, ขนาดซับทรี)',
+    tags: ['tree', 'ต้นไม้', 'dfs', 'root', 'ราก', 'parent', 'depth', 'subtree', 'ซับทรี', 'sz', 'subtree size', 'stack', 'iterative'],
+    track: 'intermediate',
+    order: 710,
+    lessonSlug: 'tree-basics',
+    summaryTh: 'ตั้งรากที่จุด 1 แล้วหา parent, depth และขนาดซับทรีของทุกจุด โดยไม่ใช้ recursion',
+    howItWorksTh:
+      'ขั้นที่ 1 ใช้ vector st เป็น stack: หยิบจุด u ออกมา จดลง order แล้วดันลูกของ u (เพื่อนบ้านที่ไม่ใช่ parent) ลง stack พร้อมตั้ง parent[v] = u และ depth[v] = depth[u] + 1 '
+      + 'ต้นไม้ไม่มีวง จึงไม่ต้องมี seen แค่ห้ามเดินย้อนกลับไปหา parent จุดหนึ่งจะลง stack ได้ก็ต่อเมื่อหยิบ parent ของมันออกไปแล้ว ใน order parent จึงมาก่อนลูกเสมอ '
+      + 'ขั้นที่ 2 ตั้ง sz ทุกจุดเป็น 1 แล้วเดิน order จากท้ายมาหัว: sz[parent[v]] += sz[v] ลูกทุกตัวคิดเสร็จก่อนพ่อ ซึ่งเป็นสิ่งที่ recursion ทำให้ตอนขากลับ '
+      + 'ทั้งหมดเป็น O(N) และเส้นตรงยาวหลายแสนจุดก็ไม่ทำให้ stack ของระบบล้น',
+    complexity: 'O(N)',
+    Illustration: TreeDfsIllustration,
+    load: () => import('../algorithms/graphs/treeDfs'),
+  },
   {
     slug: 'floyd-warshall',
     name: 'Floyd-Warshall',

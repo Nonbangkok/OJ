@@ -244,3 +244,29 @@ export function FloydWarshallIllustration() {
     </Svg>
   );
 }
+
+/** The lesson's 7-node tree drawn in levels (same shape as RootedTreeRenderer), with the subtree size under each node. */
+export function TreeDfsIllustration() {
+  const p: Record<number, Pt> = {
+    1: { x: 100, y: 14 },
+    2: { x: 52, y: 42 },
+    3: { x: 140, y: 42 },
+    7: { x: 52, y: 70 },
+    4: { x: 112, y: 70 },
+    5: { x: 168, y: 70 },
+  };
+  const edges: [number, number][] = [[1, 2], [1, 3], [2, 7], [3, 4], [3, 5]];
+  const sz: Record<number, string> = { 1: '7', 2: '2', 3: '4', 7: '1', 4: '1', 5: '2' };
+  const tone: Record<number, 'current' | 'visited' | 'muted'> = { 1: 'muted', 2: 'visited', 3: 'current', 7: 'visited', 4: 'visited', 5: 'visited' };
+  return (
+    <Svg>
+      {edges.map(([a, b]) => <Line key={`${a}-${b}`} a={p[a]} b={p[b]} tone={b === 3 || a === 3 ? 'visited' : 'muted'} />)}
+      {([1, 2, 3, 7, 4, 5] as const).map((v) => (
+        <g key={v}>
+          <Node at={{ x: p[v].x, y: p[v].y }} label={String(v)} tone={tone[v]} />
+          <text x={p[v].x + R + 5} y={p[v].y + 4} fontSize="10" fontWeight="600" style={{ fill: 'var(--text-muted)' }}>{sz[v]}</text>
+        </g>
+      ))}
+    </Svg>
+  );
+}

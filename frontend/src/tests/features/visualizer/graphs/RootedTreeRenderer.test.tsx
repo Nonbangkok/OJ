@@ -1,0 +1,100 @@
+import { render, screen } from '@testing-library/react';
+import RootedTreeRenderer, { type RootedTreeView } from '../../../../features/visualizer/renderers/graphs/RootedTreeRenderer';
+import { BOTTOM, LEVEL, R, SLOT, TOP, layoutRootedTree } from '../../../../features/visualizer/renderers/graphs/rootedTreeLayout';
+import { mulberry32 } from '../../../../features/visualizer/rng';
+
+/** parent[v] for v = 1..n, index 0 unused. */
+const fromParents = (...p: number[]): number[] => [0, 0, ...p];
+
+const view = (parent: number[], over: Partial<RootedTreeView> = {}): RootedTreeView => {
+  const n = parent.length - 1;
+  return {
+    parent,
+    nodes: Array.from({ length: n }, (_, i) => ({ id: i + 1, state: 'idle' as const, label: String(i), tag: '' })),
+    edges: Array.from({ length: n }, () => 'idle' as const),
+    caption: 'label = depth',
+    ...over,
+  };
+};
+
+describe('layoutRootedTree', () => {
+  it('puts depth on y and spreads leaves on x, a parent midway over its children', () => {
+    // 1 -> 2, 3; 3 -> 4, 5
+    const g = layoutRootedTree(fromParents(1, 1, 3, 3));
+    expect(g.depth.slice(1)).toEqual([0, 1, 1, 2, 2]);
+    expect(g.y[4]).toBe(g.y[5]);
+    expect(g.y[2]).toBeGreaterThan(g.y[1]);
+    expect(g.x[3]).toBeCloseTo((g.x[4] + g.x[5]) / 2);
+    expect(g.x[1]).toBeCloseTo((g.x[2] + g.x[3]) / 2);
+    expect(g.x[2]).toBeLessThan(g.x[4]);
+  });
+
+  it('keeps every node inside the viewBox with room for its tag and label, and nodes of a level apart (random trees to 10 nodes)', () => {
+    const rnd = mulberry32(3);
+    const shapes: number[][] = [
+      fromParents(...Array.from({ length: 9 }, (_, i) => i + 1)), // chain
+      fromParents(...Array.from({ length: 9 }, () => 1)), // star
+      fromParents(),
+    ];
+    for (let t = 0; t < 200; t++) {
+      const n = 1 + Math.floor(rnd() * 10);
+      shapes.push(fromParents(...Array.from({ length: n - 1 }, (_, i) => 1 + Math.floor(rnd() * (i + 1)))));
+    }
+    for (const parent of shapes) {
+      const g = layoutRootedTree(parent);
+      const n = parent.length - 1;
+      for (let v = 1; v <= n; v++) {
+        expect(g.x[v] - R).toBeGreaterThanOrEqual(0);
+        expect(g.x[v] + R).toBeLessThanOrEqual(g.W);
+        expect(g.y[v] - R - 20).toBeGreaterThanOrEqual(0);
+        expect(g.y[v] + R + 14 + 7).toBeLessThanOrEqual(g.H);
+        for (let u = v + 1; u <= n; u++) {
+          if (g.depth[u] === g.depth[v]) expect(Math.abs(g.x[u] - g.x[v])).toBeGreaterThanOrEqual(SLOT - 1e-9);
+        }
+      }
+    }
+    expect(TOP).toBeGreaterThanOrEqual(R + 20);
+    expect(BOTTOM).toBeGreaterThanOrEqual(R);
+    expect(LEVEL).toBeGreaterThan(2 * R + 14);
+  });
+});
+
+describe('RootedTreeRenderer', () => {
+  it('draws one node per id, an edge per non-root node, and the caption', () => {
+    render(<RootedTreeRenderer view={view(fromParents(1, 1, 3))} />);
+    expect(screen.getAllByTestId('tree-node')).toHaveLength(4);
+    expect(screen.getAllByTestId('tree-edge')).toHaveLength(3);
+    expect(screen.getByTestId('tree-caption').textContent).toBe('label = depth');
+    expect(screen.getByRole('img', { name: /4 nodes/ })).toBeInTheDocument();
+  });
+
+  it('exposes node and edge states, labels and tags through data attributes and text', () => {
+    const parent = fromParents(1, 1);
+    const v = view(parent, {
+      nodes: [
+        { id: 1, state: 'settled', label: '3', tag: '' },
+        { id: 2, state: 'target', label: '', tag: 'u' },
+        { id: 3, state: 'result', label: '1', tag: 'lca' },
+      ],
+      edges: ['idle', 'active', 'tree'],
+    });
+    render(<RootedTreeRenderer view={v} />);
+    expect(screen.getAllByTestId('tree-node').map((el) => el.getAttribute('data-state'))).toEqual(['settled', 'target', 'result']);
+    expect(screen.getAllByTestId('tree-edge').map((el) => el.getAttribute('data-state'))).toEqual(['active', 'tree']);
+    expect(screen.getAllByTestId('tree-label').map((el) => el.textContent)).toEqual(['3', '1']);
+    expect(screen.getAllByTestId('tree-tag').map((el) => el.textContent)).toEqual(['u', 'lca']);
+  });
+
+  it('draws the largest allowed view (10 nodes, a chain) with every circle inside its viewBox', () => {
+    const parent = fromParents(...Array.from({ length: 9 }, (_, i) => i + 1));
+    const { container } = render(<RootedTreeRenderer view={view(parent)} />);
+    const [, , W, H] = (container.querySelector('svg')?.getAttribute('viewBox') ?? '').split(' ').map(Number);
+    for (const c of container.querySelectorAll('circle')) {
+      const [cx, cy, r] = ['cx', 'cy', 'r'].map((a) => Number(c.getAttribute(a)));
+      expect(cx - r).toBeGreaterThanOrEqual(0);
+      expect(cx + r).toBeLessThanOrEqual(W);
+      expect(cy - r).toBeGreaterThanOrEqual(0);
+      expect(cy + r).toBeLessThanOrEqual(H);
+    }
+  });
+});
