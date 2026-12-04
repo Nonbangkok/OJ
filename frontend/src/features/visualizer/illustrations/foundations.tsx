@@ -102,3 +102,34 @@ export function TwoPointersDistanceIllustration() {
     </Frame>
   );
 }
+
+/** A window of fixed length sliding right: one cell enters (+) and one leaves (-). */
+export function SlidingWindowFixedIllustration() {
+  const values = [2, 1, 5, 1, 3, 2];
+  const from = 1;
+  const to = 3;
+  const barY = 56;
+  return (
+    <Frame>
+      <Row values={values} y={26} kind={(k) => (k >= from && k <= to ? 'window' : 'idle')} />
+      <path
+        d={`M${cellX(from, 6)} ${barY} H${cellX(to, 6) + CELL}`}
+        fill="none"
+        stroke="var(--viz-current)"
+        strokeWidth={5}
+        strokeLinecap="round"
+      />
+      <g fontSize="12" fontWeight={700} textAnchor="middle" fill="currentColor">
+        <text x={cellX(0, 6) + CELL / 2} y={19} style={{ color: 'var(--viz-muted)' }}>−</text>
+        <text x={cellX(4, 6) + CELL / 2} y={19} style={{ color: 'var(--viz-current)' }}>+</text>
+      </g>
+      <path
+        d={`M${cellX(0, 6) + CELL / 2} 66 h${cellX(1, 6) - cellX(0, 6)} m-4 -3 l4 3 l-4 3`}
+        fill="none"
+        stroke="var(--viz-muted)"
+        strokeWidth={1.5}
+        strokeDasharray="3 2"
+      />
+    </Frame>
+  );
+}

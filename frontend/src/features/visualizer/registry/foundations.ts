@@ -1,4 +1,4 @@
-import { TwoPointersDistanceIllustration, TwoPointersIllustration } from '../illustrations/foundations';
+import { SlidingWindowFixedIllustration, TwoPointersDistanceIllustration, TwoPointersIllustration } from '../illustrations/foundations';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -42,5 +42,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(n)',
     Illustration: TwoPointersDistanceIllustration,
     load: () => import('../algorithms/foundations/twoPointersDistance'),
+  },
+  {
+    slug: 'sliding-window-fixed',
+    name: 'Sliding window: fixed length K',
+    nameTh: 'สไลดิงวินโดว์: หน้าต่างยาว K คงที่',
+    tags: ['sliding window', 'สไลดิงวินโดว์', 'หน้าต่าง', 'window', 'fixed window', 'หน้าต่างขนาดคงที่', 'running sum', 'ผลรวมช่วง', 'subarray sum'],
+    track: 'foundations',
+    order: 520,
+    lessonSlug: 'sliding-window',
+    summaryTh: 'นับว่ามีกี่หน้าต่างยาว K ที่ผลรวมอย่างน้อย X โดยเลื่อนหน้าต่างทีละช่องแล้วแก้ผลรวมแค่สองตัว',
+    howItWorksTh:
+      'ถ้าบวกใหม่ทุกหน้าต่างจะเสีย O(K) ต่อหน้าต่าง แต่ตอนเลื่อนจาก [i - K, i - 1] ไปเป็น [i - K + 1, i] มีแค่สองตัวที่เปลี่ยน คือ a[i] เข้า และ a[i - K] ออก '
+      + 'ผลรวมใหม่เลยเท่ากับผลรวมเก่า + a[i] - a[i - K] เป็น O(1) ต่อการเลื่อนหนึ่งครั้ง '
+      + 'เริ่มจากบวกหน้าต่างแรก [0, K - 1] ครั้งเดียว แล้วเลื่อนไปทีละช่องจนสุดอาเรย์ ทุกครั้งเช็กว่า sum >= X ไหม ถ้าใช่ก็ good++ '
+      + 'รวมเป็น O(N) ไม่ว่า K จะใหญ่แค่ไหน',
+    complexity: 'O(n)',
+    Illustration: SlidingWindowFixedIllustration,
+    load: () => import('../algorithms/foundations/slidingWindowFixed'),
   },
 ];

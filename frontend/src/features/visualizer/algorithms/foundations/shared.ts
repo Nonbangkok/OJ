@@ -41,6 +41,8 @@ export interface ArrayProblemSpec {
   sorted: boolean;
   /** The row's own limit text for line-1 errors, e.g. "n and X". */
   head: string;
+  /** A line-1 rule that needs several numbers at once (k <= n); returns the message, or null when fine. */
+  refine?: (n: number, extras: number[]) => string | null;
 }
 
 export type ArrayProblemResult =
@@ -63,6 +65,11 @@ export function parseArrayProblem(lines: string[], spec: ArrayProblemSpec): Arra
       if (v === null) errors.push({ line: 1, message: `${e.name} must be an integer between ${e.min} and ${e.max}.` });
       else extras.push(v);
     });
+  }
+
+  if (n !== null && extras.length === spec.extras.length && spec.refine) {
+    const message = spec.refine(n, extras);
+    if (message) errors.push({ line: 1, message });
   }
 
   let a: number[] = [];
