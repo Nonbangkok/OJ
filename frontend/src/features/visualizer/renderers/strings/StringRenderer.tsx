@@ -1,3 +1,4 @@
+import type React from 'react';
 import styles from './StringRenderer.module.css';
 
 export type CharState = 'plain' | 'sep' | 'match' | 'mismatch' | 'current' | 'box' | 'rangeA' | 'rangeB' | 'rangeAB';
@@ -21,7 +22,7 @@ export default function StringRenderer({ view }: { view: StringView }) {
   const { chars, charStates, pointers, overlay, rows, table } = view;
   const ghost = pointers.some((p) => p.index >= chars.length);
   const cols = chars.length + (ghost ? 1 : 0);
-  const grid = { gridTemplateColumns: `4.25rem repeat(${cols}, var(--string-cell, 2rem))` } as const;
+  const grid = { gridTemplateColumns: `3.5rem repeat(${cols}, var(--cell))`, '--cols': cols } as React.CSSProperties;
   return (
     <div className={styles.root} role="img" aria-label={`String of ${chars.length} characters`}>
       <div className={styles.grid} style={grid}>

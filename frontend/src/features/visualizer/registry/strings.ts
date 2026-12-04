@@ -108,7 +108,7 @@ export const entries: VisualizerEntry[] = [
     howItWorksTh:
       'hashing แปลงสตริงเป็นตัวเลขตัวเดียว H(s) = (s0*B^(k-1) + s1*B^(k-2) + ... + s(k-1)) mod M เก็บ hash ของทุก prefix h[i] = H(s[0..i)) กับ pw[i] = B^i ไว้ '
       + 'แล้ว hash ของ substring ใด ๆ คือ h[l+k] - h[l] * B^k (mod M) คิดเหมือน prefix sums แต่ต้องคูณ B^k เพื่อเลื่อนหลักของ h[l] ให้ตรงกันก่อนลบ '
-      + 'ที่นี่ใช้ M = 2^61 - 1 (จำนวนเฉพาะ) คูณผ่าน unsigned __int128 แล้วลดด้วยทริก 2^61 = 1 และตรึง base = 131 ให้เลขเหมือนเดิมทุกครั้ง (ตอนใช้จริงควรสุ่ม base) '
+      + 'ใช้ M = 2^61 - 1 (จำนวนเฉพาะ) คูณผ่าน unsigned __int128 แล้วลดด้วยทริก 2^61 = 1 ส่วน base มาจาก rng() % (MOD - 1000) + 500 ตัวเลือกใน Edit input ใช้กำหนดว่า rng() ได้ค่าอะไร '
       + 'สตริงเท่ากัน hash เท่ากันแน่นอน ส่วนต่างกันแต่ hash บังเอิญเท่ากัน (collision) เกิดได้ แต่ถ้า M ใหญ่โอกาสต่อการเทียบหนึ่งครั้งเล็กมาก เตรียม O(n) แล้วตอบคำถามละ O(1)',
     complexity: 'O(N + Q)',
     Illustration: RollingHashIllustration,
