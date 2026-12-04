@@ -24,7 +24,6 @@ const EXCEPTIONS: Record<string, string> = {
   'ring-buffer': 'methods copied from CP-Author header-problems; data-structures/verbatimSources.test.ts',
   'heap-operations': 'methods copied from CP-Author header-problems lib; data-structures/verbatimSources.test.ts',
   // MVP (PR #62) modules that still show lines the lesson does not have; being made verbatim on this branch.
-  dijkstra: 'PENDING: source init and the directed/undirected variants differ from the lesson',
   'binary-heap': 'PENDING: shows a cut-down heap that is not the lesson or library text',
 };
 
