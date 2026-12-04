@@ -101,9 +101,9 @@ function trace({ target, fuel, stations: input }: RefuelInput): Step<RoadView>[]
   const axisMax = Math.max(target, ...input.map(([x]) => x), fuel + input.reduce((s, [, f]) => s + f, 0));
   const steps: Step<RoadView>[] = [];
   const state: StationState[] = st.map(() => 'ahead');
-  let order: typeof st = input.map(([x, f], idx) => ({ x, f, idx }));
+  const order: typeof st = input.map(([x, f], idx) => ({ x, f, idx }));
   let orderState: StationState[] = order.map(() => 'ahead');
-  let heap: number[] = [];
+  const heap: number[] = [];
   let reach = fuel;
   let stops = 0;
   let i = 0;

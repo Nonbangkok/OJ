@@ -89,7 +89,7 @@ function trace({ n }: ClimbStairsInput): Step<DpStripView>[] {
     filled = i;
     for (let step = 1; step <= 3; step++) {
       if (i - step < 0) {
-        push([L.loopStep, L.add], `ข้าม: i - step = ${i} - ${step} = ${i - step} < 0 ก้าวแบบนี้ลึกลงไปต่ำกว่าพื้น ไม่นับ จึงไม่บวกอะไร ways[${i}] ยังเป็น ${ways[i]}`, { i, step, current: i });
+        push(step === 1 ? [L.loopI, L.loopStep, L.add] : [L.loopStep, L.add], `ข้าม: i - step = ${i} - ${step} = ${i - step} < 0 ก้าวแบบนี้ลึกลงไปต่ำกว่าพื้น ไม่นับ จึงไม่บวกอะไร ways[${i}] ยังเป็น ${ways[i]}`, { i, step, current: i });
         continue;
       }
       const raw = ways[i] + ways[i - step];
@@ -97,7 +97,7 @@ function trace({ n }: ClimbStairsInput): Step<DpStripView>[] {
       const before = ways[i];
       ways[i] = raw % MOD;
       push(
-        [L.loopStep, L.add],
+        step === 1 ? [L.loopI, L.loopStep, L.add] : [L.loopStep, L.add],
         `บวก ก้าวสุดท้ายเป็น ${step} ขั้น มาจากขั้น ${i - step}: ways[${i}] = ${before} + ways[${i - step}] = ${before} + ${ways[i - step]} = ${raw}`
           + (wrapped ? ` เกิน MOD เลย % MOD เหลือ ${ways[i]}` : ''),
         { i, step, current: i, reads: [i - step] },

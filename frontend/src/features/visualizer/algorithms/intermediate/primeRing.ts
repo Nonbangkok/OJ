@@ -67,12 +67,16 @@ const L = (() => {
     put: lineOf('ring[pos] = v;', loop),
     rec: lineOf('place(pos + 1);', loop),
     undo: lineOf('used[v] = false;', loop),
+    ret: lineOf('return;', full),
+    fnEnd: lineOf('used[v] = false;', loop) + 2,
     init0: lineOf('ring[0] = 1;', main),
     init1: lineOf('used[1] = true;', main),
     callMain: lineOf('place(1);', main),
     out: lineOf("cout << ways", main),
   };
 })();
+
+if (code.split('\n')[L.fnEnd - 1] !== '}') throw new Error('primeRing code: expected the closing brace of place()');
 
 const isPrime = (x: number): boolean => {
   if (x < 2) return false;
@@ -148,6 +152,7 @@ function trace({ n }: PrimeRingInput): Step<BacktrackView>[] {
           : `ปิดวง: ring[${n - 1}] + ring[0] = ${ring[n - 1]} + ${ring[0]} = ${sum} ไม่ใช่จำนวนเฉพาะ วงนี้ใช้ไม่ได้ ways ยังเป็น ${ways}`,
       );
       closing = null;
+      push([L.ret], `คืนค่า place(${p}) กลับไปที่ตำแหน่ง ${p - 1} ที่เรียกมา`);
       return;
     }
     push([L.full], `pos = ${p} ยังไม่เท่า n = ${n} ต้องหาตัวที่จะวางต่อใน ring[${p}]`);
@@ -162,6 +167,8 @@ function trace({ n }: PrimeRingInput): Step<BacktrackView>[] {
       const sum = ring[p - 1] + cand;
       const prime = isPrime(sum);
       trying = { pos: p, v: cand, sum, prime };
+      cols[p - 1][cand - 2] = 'trying';
+      push([L.loop, L.prune], `ทดสอบ v = ${cand}: ring[${p - 1}] + v = ${ring[p - 1]} + ${cand} = ${sum} ${prime ? 'เป็นจำนวนเฉพาะ' : 'ไม่ใช่จำนวนเฉพาะ'}`);
       if (!prime) {
         cols[p - 1][cand - 2] = 'pruned';
         push([L.loop, L.prune], `ตัดกิ่ง v = ${cand}: ring[${p - 1}] + v = ${ring[p - 1]} + ${cand} = ${sum} ไม่ใช่จำนวนเฉพาะ ทุกวงที่ต่อจากตรงนี้ใช้ไม่ได้อยู่แล้ว (pruning)`);
@@ -184,6 +191,7 @@ function trace({ n }: PrimeRingInput): Step<BacktrackView>[] {
     }
     v = null;
     cols[p - 1].fill('idle');
+    push([L.fnEnd], `คืนค่า place(${p}) ลองครบทุก v แล้ว ล้างตัวเลือกของตำแหน่ง ${p} กลับไปที่ตำแหน่ง ${p - 1} ที่เรียกมา`);
   };
 
   ring[0] = 1;

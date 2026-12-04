@@ -23,7 +23,8 @@ export default function FractionalRenderer({ view }: { view: FractionalView }) {
   const { cap, items, left, total, axisMax } = view;
   const H = fractionalHeight(items.length);
   const x = (u: number): number => PLOT_X + (u / axisMax) * PLOT_W;
-  let used = 0;
+  // Where each item's piece starts in the bag: the sum of the takes before it.
+  const starts = items.map((_, k) => items.slice(0, k).reduce((sum, it) => sum + it.take, 0));
   return (
     <div className={styles.root}>
       <svg
@@ -38,12 +39,11 @@ export default function FractionalRenderer({ view }: { view: FractionalView }) {
         <text className={styles.hdr} x={W - 8} y={16} textAnchor="end" data-testid="cap-left">cap = {left}</text>
         <text className={styles.hdr} x={LABEL_W} y={TOP + 12} textAnchor="end">bag</text>
         <rect className={styles.shape} x={x(0)} y={TOP} width={x(cap) - x(0)} height={BAR_H + 4} rx={3} data-testid="bag" />
-        {items.map((it) => {
-          if (it.take <= 0) return null;
-          const x0 = x(used);
-          used += it.take;
-          return <rect key={it.label} className={styles.fillbar} x={x0} y={TOP + 1} width={x(used) - x0} height={BAR_H + 2} data-testid="bag-piece" data-label={it.label} />;
-        })}
+        {items.map((it, k) =>
+          it.take <= 0 ? null : (
+            <rect key={it.label} className={styles.fillbar} x={x(starts[k])} y={TOP + 1} width={x(starts[k] + it.take) - x(starts[k])} height={BAR_H + 2} data-testid="bag-piece" data-label={it.label} />
+          ),
+        )}
         {items.map((it, row) => {
           const y = TOP + 28 + row * ROW_H + (ROW_H - BAR_H) / 2;
           return (

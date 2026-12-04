@@ -96,6 +96,42 @@ describe('prime ring (state space search) module', () => {
     }
   });
 
+  it('tests a value in its own step, before it is pruned or placed, showing the trying cell and edge', () => {
+    const steps = primeRing.trace({ n: 6 });
+    steps.forEach((st, k) => {
+      if (!st.narration.startsWith('ทดสอบ')) return;
+      expect(lit(st.line)).toContain('if (!isPrime(ring[pos - 1] + v)) continue;');
+      expect(st.view.trying).not.toBeNull();
+      const { pos, v } = st.view.trying as { pos: number; v: number };
+      expect(st.view.cols[pos - 1][v - 2]).toBe('trying');
+      const next = steps[k + 1];
+      expect(next.narration.startsWith('ตัดกิ่ง') || next.narration.startsWith('วาง ')).toBe(true);
+      expect(next.view.cols[pos - 1][v - 2]).toBe(next.narration.startsWith('ตัดกิ่ง') ? 'pruned' : 'chosen');
+    });
+    expect(steps.some((s) => s.view.cols.flat().includes('trying'))).toBe(true);
+    // Every non-used candidate is tested exactly once before its prune or choose step.
+    const tested = steps.filter((s) => s.narration.startsWith('ทดสอบ')).length;
+    const decided = steps.filter((s) => s.narration.startsWith('ตัดกิ่ง') || s.narration.startsWith('วาง ')).length;
+    expect(tested).toBe(decided);
+  });
+
+  it('returns from every place(): the column clears before the parent undoes', () => {
+    const steps = primeRing.trace({ n: 6 });
+    const calls = steps.filter((s) => s.narration.startsWith('เรียก')).length;
+    const returns = steps.filter((s) => s.narration.startsWith('คืนค่า'));
+    expect(returns.length).toBe(calls);
+    steps.forEach((st, k) => {
+      if (!st.narration.startsWith('คืนค่า')) return;
+      expect(lit(st.line)).toMatch(/^\}|return;/m);
+      if (st.view.trying === null && st.narration.includes('ล้างตัวเลือก')) {
+        const pos = Number(/place\((\d+)\)/.exec(st.narration)?.[1]);
+        expect(st.view.cols[pos - 1].every((c) => c === 'idle')).toBe(true);
+      }
+      const next = steps[k + 1];
+      if (next && next.narration.startsWith('undo')) expect(next.line).not.toEqual(st.line);
+    });
+  });
+
   it('chooses and undoes in pairs: every placed value is later undone', () => {
     const steps = primeRing.trace({ n: 6 });
     expect(steps.filter((s) => s.narration.startsWith('วาง ')).length).toBe(steps.filter((s) => s.narration.startsWith('undo')).length);

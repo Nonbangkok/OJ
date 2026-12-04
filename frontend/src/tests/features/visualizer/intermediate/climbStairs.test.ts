@@ -86,6 +86,17 @@ describe('climbing stairs (dp basics) module', () => {
     expect(text.some((t) => t.includes('cout << ways[n]'))).toBe(true);
   });
 
+  it('lights the for (int i ...) line when i advances', () => {
+    const steps = climbStairs.trace({ n: 4 });
+    const firstOfEach = steps.filter((s) => s.view.reads.length === 1 && s.vars.step === 1);
+    expect(firstOfEach).toHaveLength(4);
+    for (const s of steps) {
+      const text = lit(s.line);
+      if (s.vars.step === 1) expect(text).toContain('for (int i = 1; i <= n; i++)');
+      else if (s.vars.step !== undefined) expect(text).not.toContain('for (int i = 1; i <= n; i++)');
+    }
+  });
+
   it('keeps the trace under MAX_STEPS at the limit', () => {
     const steps = climbStairs.trace({ n: 40 });
     expect(steps.length).toBeLessThan(VISUALIZER.MAX_STEPS);

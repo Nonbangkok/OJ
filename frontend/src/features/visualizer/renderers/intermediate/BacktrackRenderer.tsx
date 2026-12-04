@@ -88,7 +88,7 @@ export default function BacktrackRenderer({ view }: { view: BacktrackView }) {
   };
 
   const values = Array.from({ length: n - 1 }, (_, i) => i + 2);
-  const legend: [CandidateState, string][] = [['trying', 'trying'], ['chosen', 'placed'], ['pruned', 'pruned'], ['used', 'in ring'], ['done', 'undone']];
+  const legend: [CandidateState, string][] = [['trying', 'trying'], ['chosen', 'placed'], ['pruned', 'pruned'], ['used', 'used'], ['done', 'undone']];
 
   return (
     <div className={styles.root}>
@@ -138,7 +138,7 @@ export default function BacktrackRenderer({ view }: { view: BacktrackView }) {
 
         <text className={styles.ways} x={12} y={H - 10} data-testid="ways">ways = {ways}</text>
         {legend.map(([state, label], i) => (
-          <g key={state} className={styles.legend} fontSize={11} transform={`translate(${GRID_X - 30 + i * 50}, ${H - LEGEND_Y})`}>
+          <g key={state} className={styles.legend} fontSize={12} transform={`translate(${GRID_X - 30 + i * 50}, ${H - LEGEND_Y})`}>
             <g className={styles[`c_${state}`]}>{glyph(state, 6, 0)}</g>
             <text x={6} y={14} textAnchor="middle">{label}</text>
           </g>
