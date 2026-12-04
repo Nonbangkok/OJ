@@ -1,0 +1,113 @@
+.root {
+  padding: 0.75rem 0.5rem;
+  overflow-x: auto;
+}
+
+/* Drawn near 1:1 from its own width; shrinks with the canvas down to an inline min-width, then scrolls. */
+.svg {
+  display: block;
+  max-width: 100%;
+  /* Fits the wide viewer's canvas height (a size container); 100cqh is the viewport height elsewhere. */
+  max-height: calc(100cqh - 1.5rem);
+  height: auto;
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.infoHead,
+.infoLine,
+.caption {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  fill: var(--text-primary);
+}
+
+.infoHead {
+  font-weight: 600;
+}
+
+.caption {
+  fill: var(--text-muted);
+}
+
+/* Bars: thick = the cell the loop is on, solid = already passed, dashed = subtracted by rangeSum. */
+.bar rect {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.barLabel {
+  fill: var(--text-muted);
+}
+
+.barValue {
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.bar_visited rect {
+  fill: var(--viz-highlight-bg);
+  stroke: var(--viz-visited);
+  stroke-width: 2.5;
+}
+
+.bar_current rect {
+  fill: var(--viz-highlight-bg);
+  stroke: var(--viz-current);
+  stroke-width: 4;
+}
+
+.bar_current .barLabel,
+.bar_current .barValue {
+  fill: var(--viz-current);
+}
+
+.bar_minus rect {
+  stroke: var(--viz-result);
+  stroke-dasharray: 5 3;
+}
+
+.cell rect {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.cellValue {
+  font-weight: 600;
+  fill: var(--text-primary);
+}
+
+.cellIndex {
+  fill: var(--text-muted);
+}
+
+.cell_cover rect {
+  fill: var(--viz-highlight-bg);
+  stroke: var(--viz-current);
+  stroke-width: 3;
+}
+
+.cell_plus rect {
+  stroke: var(--viz-visited);
+  stroke-width: 2.5;
+}
+
+.cell_minus rect {
+  stroke: var(--viz-result);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+}
+
+.cell_target rect {
+  stroke: var(--viz-frontier);
+  stroke-width: 4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar rect,
+  .cell rect {
+    transition: stroke 0.2s ease, stroke-width 0.2s ease, fill 0.2s ease;
+  }
+}
