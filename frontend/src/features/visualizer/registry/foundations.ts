@@ -1,4 +1,4 @@
-import { BinarySearchAnswerIllustration, SlidingWindowFixedIllustration, SlidingWindowFlexibleIllustration, TwoPointersDistanceIllustration, TwoPointersIllustration } from '../illustrations/foundations';
+import { BinarySearchAnswerIllustration, SlidingWindowFixedIllustration, SortClashIllustration, SlidingWindowFlexibleIllustration, TwoPointersDistanceIllustration, TwoPointersIllustration } from '../illustrations/foundations';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -96,5 +96,24 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(n log R)',
     Illustration: BinarySearchAnswerIllustration,
     load: () => import('../algorithms/foundations/binarySearchAnswer'),
+  },
+  {
+    slug: 'sort-adjacent-clash',
+    name: 'Sort, then check neighbours',
+    nameTh: 'เรียงก่อน แล้วเช็กแค่ตัวที่ติดกัน',
+    tags: ['sort', 'เรียง', 'std::sort', 'pair', 'sort pair', 'meeting', 'นัดประชุม', 'interval', 'ช่วง', 'clash', 'ชนกัน', 'adjacent', 'ติดกัน', 'overlap'],
+    track: 'foundations',
+    order: 210,
+    lessonSlug: 'containers-sorting',
+    summaryTh: 'มีนัดประชุมสองนัดชนกันไหม ถ้าเรียงตามเวลาเริ่มก่อน ก็เช็กแค่ n - 1 คู่ที่อยู่ติดกันพอ',
+    howItWorksTh:
+      'โจทย์ที่ดูเหมือนต้องเทียบทุกคู่ (O(N^2)) มักกลายเป็นเดินรอบเดียวหลังจากเรียง เพราะของที่เกี่ยวข้องกันจะมาอยู่ติดกัน '
+      + 'แต่ละนัดคือช่วง [s, e) เก็บเป็น pair (s, e) ใน vector พอ sort แล้ว pair เรียงตาม s ก่อน ถ้า s เท่ากันค่อยดู e ให้เอง ไม่ต้องเขียน comparator '
+      + 'ถ้ามีนัดชนกันสักคู่ ก็ต้องมีคู่ที่อยู่ติดกันชนกันด้วย จึงเช็กแค่ m[i + 1].first < m[i].second ของ n - 1 คู่ (นัดถัดไปเริ่มก่อนนัดนี้จบ) '
+      + 'หน้านี้วาด sort เป็นก้าวเดียว (แถวย้ายไปอยู่ที่ที่เรียงแล้ว) เพราะบทเรียนเรียก std::sort ตรง ๆ ไม่ได้เขียนวิธีเรียงให้ดู '
+      + 'เวลารวม O(N log N) จากการเรียง บวก O(N) จากการเดิน',
+    complexity: 'O(n log n)',
+    Illustration: SortClashIllustration,
+    load: () => import('../algorithms/foundations/sortClash'),
   },
 ];

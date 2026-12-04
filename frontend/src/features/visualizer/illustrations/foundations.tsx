@@ -191,3 +191,51 @@ export function BinarySearchAnswerIllustration() {
     </Frame>
   );
 }
+
+/** Meetings after sort(): bars stacked in start order, with the dashed overlap band of one clashing neighbour pair. */
+export function SortClashIllustration() {
+  const x0 = 20;
+  const x1 = 180;
+  const at = (f: number) => x0 + f * (x1 - x0);
+  const bars = [
+    [0.0, 0.25],
+    [0.15, 0.5],
+    [0.45, 0.7],
+    [0.75, 0.95],
+  ];
+  const rowY = (k: number) => 12 + k * 20;
+  return (
+    <Frame>
+      {bars.map(([s, e], k) => (
+        <rect
+          key={k}
+          x={at(s)}
+          y={rowY(k)}
+          width={at(e) - at(s)}
+          height={14}
+          rx={3}
+          fill="var(--viz-highlight-bg)"
+          stroke={k === 0 || k === 1 ? 'var(--viz-result)' : 'var(--viz-muted)'}
+          strokeWidth={k === 0 || k === 1 ? 2.5 : 1.5}
+          strokeDasharray={k === 0 || k === 1 ? '5 3' : undefined}
+        />
+      ))}
+      <rect
+        x={at(0.15)}
+        y={rowY(0) - 2}
+        width={at(0.25) - at(0.15)}
+        height={rowY(1) + 16 - (rowY(0) - 2)}
+        rx={3}
+        fill="none"
+        stroke="var(--viz-result)"
+        strokeWidth={2.5}
+        strokeDasharray="5 3"
+      />
+      <g fontSize="11" fontWeight={700} style={{ fill: 'var(--viz-current)', fontFamily: 'var(--font-family-mono)', fontVariantLigatures: 'none' }}>
+        <text x={2} y={rowY(2) + 11}>i</text>
+        <text x={2} y={rowY(3) + 11}>i+1</text>
+      </g>
+      <line x1={x0} x2={x1} y1={92} y2={92} stroke="var(--text-muted)" strokeWidth={1.5} />
+    </Frame>
+  );
+}
