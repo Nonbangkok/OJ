@@ -51,30 +51,175 @@
   padding: 0;
 }
 
+/* Variables: chips for scalars, rows of cells for arrays and containers, a grid for a matrix. */
 .vars {
   margin: 0;
-  display: grid;
-  gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
   font-size: 0.8125rem;
 }
 
-.varRow {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-}
-
 .varName {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--text-muted);
-  min-width: 5em;
 }
 
-.varValue {
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 1.9rem;
+  padding: 3px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--background-primary);
+}
+
+.chipValue {
   margin: 0;
   color: var(--text-primary);
   overflow-wrap: anywhere;
+}
+
+/* Changed since the previous step: a thicker accent outline and a bold value, not colour alone. */
+.chip[data-changed] {
+  border: 2px solid var(--viz-changed);
+  padding: 2px 9px;
+}
+
+.chip[data-changed] .chipValue {
+  font-weight: 600;
+}
+
+.varBlock {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.blockValue {
+  margin: 0;
+  min-width: 0;
+}
+
+.changeDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--viz-changed);
+}
+
+.varBlock[data-changed] > .varName {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 3px;
+}
+
+.slot {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.slotMark,
+.slotIndex {
+  min-height: 1em;
+  font-size: 0.6875rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.slotMark {
+  color: var(--viz-current);
+  font-weight: 600;
+}
+
+.slotIndex {
+  color: var(--text-faint);
+}
+
+.cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25em;
+  height: 1.9rem;
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--background-primary);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.cell[data-highlight] {
+  border: 2px solid var(--viz-current);
+  background: var(--viz-highlight-bg);
+  padding: 0 5px;
+}
+
+/* A bar under the value marks a cell that changed; it shows on highlighted cells too. */
+.cell[data-changed] {
+  box-shadow: inset 0 -3px 0 var(--viz-changed);
+  font-weight: 600;
+}
+
+.cell[data-variant='ghost'] {
+  border-style: dashed;
+  border-color: var(--viz-muted);
+  background: transparent;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  height: 1.9rem;
+  padding: 0 4px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.empty {
+  color: var(--text-muted);
+}
+
+.matrixWrap {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.matrix {
+  display: grid;
+  gap: 3px;
+  align-items: center;
+  justify-items: center;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .narration {

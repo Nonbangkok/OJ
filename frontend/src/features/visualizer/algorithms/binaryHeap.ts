@@ -1,5 +1,6 @@
 import type { AlgorithmModule, Options, ParseError, Step } from '../types';
 import { lineFinder } from '../codeLines';
+import { arrayVar } from '../varShapes';
 import { parseIntStrict, splitLines, tokens } from '../parseUtil';
 import TreeRenderer, { type HeapView } from '../renderers/TreeRenderer';
 
@@ -212,7 +213,15 @@ function trace(input: HeapInput): Step<HeapView>[] {
     steps.push({
       line,
       narration,
-      vars: { ...extra, mSize: size, mData: data.slice(0, size), tmp },
+      vars: {
+        ...extra,
+        mSize: size,
+        // The gap (an empty slot) draws as a dash; idx and the parent p / child c point at their cells.
+        mData: arrayVar(data.slice(0, size), {
+          marks: Object.fromEntries((['idx', 'p', 'c'] as const).map((k) => [k, typeof extra[k] === 'number' ? extra[k] : null])),
+        }),
+        tmp,
+      },
       view: { slots: [...data], size, gap, tmp, compare, op: opText },
     });
 

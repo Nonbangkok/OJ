@@ -65,8 +65,10 @@
   --viz-wall: #3f3f46;
   --viz-result: #b91c1c;
   --viz-muted: #a1a1aa;
-  /* Lit code lines. */
+  /* Lit code lines, tinted variable cells, and the "changed since the last step" mark. */
   --viz-code-lit-bg: #e8effc;
+  --viz-highlight-bg: #dde8fd;
+  --viz-changed: #b45309;
 
   /* Tint triplets (background / text / border) every status family maps to. */
   --tint-neutral-bg: #f4f4f5;
@@ -314,6 +316,8 @@
   --viz-result: #f85149;
   --viz-muted: #6e7681;
   --viz-code-lit-bg: #1c2a3f;
+  --viz-highlight-bg: #1d3352;
+  --viz-changed: #d29922;
 
   --tint-neutral-bg: #21262d;
   --tint-neutral-fg: #c9d1d9;

@@ -143,7 +143,7 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
           <details className={`${styles.panel} ${styles.vars}`} open={panelsOpen}>
             <summary id={varsTitleId} className={styles.panelTitle}>Variables</summary>
             <div className={styles.varsBody}>
-              <VariablesPanel vars={step?.vars ?? {}} labelledBy={varsTitleId} />
+              <VariablesPanel vars={step?.vars ?? {}} prev={player.index > 0 ? steps[player.index - 1]?.vars : undefined} labelledBy={varsTitleId} />
             </div>
           </details>
         </div>

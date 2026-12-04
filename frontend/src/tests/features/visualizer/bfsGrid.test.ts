@@ -82,6 +82,8 @@ describe('bfs grid module', () => {
     if (!('value' in r)) throw new Error('parse failed');
     const steps = bfsGrid.trace(r.value);
     const last = steps[steps.length - 1];
+    expect(steps[0].vars.q).toEqual({ kind: 'queue', items: ['(0,0)'] });
+    expect(last.vars.q).toEqual({ kind: 'queue', items: [] });
     expect(last.vars.reached).toBe(15);
     expect(last.vars.farthest).toBe(8);
   });

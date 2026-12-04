@@ -144,7 +144,7 @@ describe('dijkstra module', () => {
     const lone = dijkstra.trace(valueOf('3 0 2'));
     const last = lone[lone.length - 1];
     expect(last.view.nodes.map((nd) => nd.label)).toEqual(['∞', '0', '∞']);
-    expect(last.vars.dist).toEqual([null, '∞', 0, '∞']);
+    expect(last.vars.dist).toEqual({ kind: 'array', items: [null, '∞', 0, '∞'] });
     expect(last.view.edges).toEqual([]);
   });
 
@@ -228,7 +228,7 @@ describe('dijkstra module', () => {
           // Every pop evaluates the stale check, so both kinds light it; vars tell them apart.
           expect(text).toContain('if (d > dist[u]) continue;');
           const { d, u } = s.vars as { d: number; u: number };
-          const dist = s.vars.dist as (number | string | null)[];
+          const dist = (s.vars.dist as unknown as { items: (number | string | null)[] }).items;
           kinds.add(d > (dist[u] as number) ? 'stale' : 'pop');
           expect(s.view.nodes.filter((nd) => nd.state === 'current')).toHaveLength(1);
         } else if (text.includes('cout')) {
@@ -251,12 +251,26 @@ describe('dijkstra module', () => {
     expect(text).not.toMatch(/ผ่อนคลาย|สุดทางแล้ว|ลงคิว/);
   });
 
-  it('shows the pq sorted as "(d,u)" and a stale pop is skipped', () => {
+  it('tints the relaxed dist[v] and points u and v at their cells', () => {
+    const steps = dijkstra.trace(valueOf('3 3 1\n1 2 5\n1 3 1\n3 2 1', dir));
+    type Dist = { kind: 'array'; items: unknown[]; highlight?: number[]; marks?: Record<string, number> };
+    for (const s of steps) {
+      const dist = s.vars.dist as unknown as Dist;
+      expect(dist.kind).toBe('array');
+      const improved = /อัปเดต dist\[(\d+)\]/.exec(s.narration);
+      expect(dist.highlight).toEqual(improved ? [Number(improved[1])] : undefined);
+      if (typeof s.vars.u === 'number') expect(dist.marks?.u).toBe(s.vars.u);
+      if (typeof s.vars.v === 'number') expect(dist.marks?.v).toBe(s.vars.v);
+    }
+    expect(steps.some((s) => (s.vars.dist as unknown as Dist).highlight !== undefined)).toBe(true);
+  });
+
+  it('shows the pq as (d, u) pairs, smallest first, and a stale pop is skipped', () => {
     // Triangle 1-2 (5), 1-3 (1), 3-2 (1): (5,2) goes in first, 3 then improves dist[2] to 2, so (5,2) pops stale.
     const input = valueOf('3 3 1\n1 2 5\n1 3 1\n3 2 1', dir);
     const steps = dijkstra.trace(input);
-    const pqs = steps.map((s) => s.vars.pq as string[]);
-    expect(pqs[0]).toEqual(['(0,1)']);
+    const pqs = steps.map((s) => (s.vars.pq as unknown as { kind: 'pairs'; items: [number, number][] }).items.map(([d, u]) => `(${d},${u})`));
+    expect(steps[0].vars.pq).toEqual({ kind: 'pairs', items: [[0, 1]] });
     expect(pqs.some((q) => q.join() === '(1,3),(5,2)')).toBe(true);
     expect(steps.some((s) => /ของหมดอายุ/.test(s.narration))).toBe(true);
   });

@@ -1,6 +1,24 @@
 import type { ComponentType } from 'react';
 
-export type VarValue = string | number | boolean | null | ReadonlyArray<string | number | null>;
+/** One value in the Variables panel. `null` draws as a dash; `Infinity` and the string '∞' draw as ∞. */
+export type Scalar = string | number | boolean | null;
+
+/**
+ * What a step reports for one variable. Plain scalars and plain arrays stay valid; the object shapes
+ * tell the Variables panel how to draw the value (build them with the helpers in `varShapes.ts`).
+ */
+export type VarValue =
+  | Scalar
+  /** Indexed cells. */
+  | ReadonlyArray<Scalar>
+  /** Indexed cells; `highlight` cells are tinted, `marks` are pointer labels (`{ lo: 0, hi: 5 }`) above their index. */
+  | { kind: 'array'; items: ReadonlyArray<Scalar>; highlight?: ReadonlyArray<number>; marks?: Readonly<Record<string, number>> }
+  /** Queue and deque list front first; a stack lists bottom first, so its top is the last item. */
+  | { kind: 'queue' | 'stack' | 'deque'; items: ReadonlyArray<Scalar> }
+  /** Cells holding "(a, b)", e.g. a priority queue of (d, u). */
+  | { kind: 'pairs'; items: ReadonlyArray<readonly [Scalar, Scalar]> }
+  /** A small grid; `highlight` lists [row, col] cells to tint. */
+  | { kind: 'matrix'; rows: ReadonlyArray<ReadonlyArray<Scalar>>; highlight?: ReadonlyArray<readonly [number, number]> };
 
 export interface Step<V> {
   line: number[];

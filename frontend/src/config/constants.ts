@@ -97,7 +97,10 @@ export const VISUALIZER = {
   MAX_STEPS: 5000,
   BASE_STEP_MS: 800,
   SPEEDS: [0.5, 1, 2, 4],
-  VAR_ARRAY_PREVIEW: 16,
+  /** Cells an array, queue, stack, deque or pairs variable draws before "+k more". */
+  VAR_ARRAY_PREVIEW: 24,
+  /** Rows and columns a matrix variable draws before "+k more". */
+  VAR_MATRIX_PREVIEW: 12,
 } as const;
 
 /**

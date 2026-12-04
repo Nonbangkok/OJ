@@ -1,5 +1,6 @@
 import type { AlgorithmModule, Options, ParseError, Step } from '../types';
 import { lineFinder } from '../codeLines';
+import { arrayVar, pairsVar } from '../varShapes';
 import { byLine, lineCountError, parseIntStrict, splitLines, tokens } from '../parseUtil';
 import GraphRenderer, { type GraphView } from '../renderers/GraphRenderer';
 import { layoutGraph } from '../renderers/graphLayout';
@@ -184,7 +185,8 @@ function trace(input: DijkstraInput): Step<GraphView>[] {
   const steps: Step<GraphView>[] = [];
 
   const label = (v: number): string => (dist[v] === Infinity ? '∞' : String(dist[v]));
-  const pqText = (): string[] => [...pq].sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([d, u]) => `(${d},${u})`);
+  // Smallest first, the order the min-heap pops them.
+  const pqSorted = (): [number, number][] => [...pq].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 
   const push = (
     line: number[],
@@ -193,6 +195,7 @@ function trace(input: DijkstraInput): Step<GraphView>[] {
     current: number | null,
     active: number | null = null,
     tree = false,
+    updated: number | null = null,
   ) => {
     const nodeState = (v: number): NodeState =>
       v === current ? 'current' : settled.has(v) ? 'settled' : dist[v] !== Infinity ? 'frontier' : 'idle';
@@ -203,8 +206,12 @@ function trace(input: DijkstraInput): Step<GraphView>[] {
       narration,
       vars: {
         ...extra,
-        dist: [null, ...Array.from({ length: n }, (_, i) => (dist[i + 1] === Infinity ? '∞' : dist[i + 1]))],
-        pq: pqText(),
+        // Index 0 is unused (nodes are 1-indexed); u and v point at their cells, the relaxed v is tinted.
+        dist: arrayVar([null, ...Array.from({ length: n }, (_, i) => (dist[i + 1] === Infinity ? '∞' : dist[i + 1]))], {
+          highlight: updated === null ? [] : [updated],
+          marks: { u: typeof extra.u === 'number' ? extra.u : null, v: typeof extra.v === 'number' ? extra.v : null },
+        }),
+        pq: pairsVar(pqSorted()),
       },
       view: {
         directed,
@@ -270,6 +277,8 @@ function trace(input: DijkstraInput): Step<GraphView>[] {
           vars,
           u,
           edge,
+          false,
+          v,
         );
       } else {
         push(

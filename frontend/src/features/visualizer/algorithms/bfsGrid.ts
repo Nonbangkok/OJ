@@ -1,5 +1,6 @@
 import type { AlgorithmModule, Options, ParseError, Step } from '../types';
 import { lineFinder } from '../codeLines';
+import { queueVar } from '../varShapes';
 import { parseIntStrict, splitLines, tokens } from '../parseUtil';
 import GridRenderer, { type GridCellState, type GridView } from '../renderers/GridRenderer';
 
@@ -175,7 +176,7 @@ function trace(input: GridInput): Step<GridView>[] {
     steps.push({
       line,
       narration,
-      vars: { q: queue.slice(head).map(([r, c]) => pos(r, c)), reached, farthest },
+      vars: { q: queueVar(queue.slice(head).map(([r, c]) => pos(r, c))), reached, farthest },
       view: snapshot(probe),
     });
 

@@ -309,6 +309,22 @@ describe('binary heap module', () => {
     expect(text).not.toMatch(/โหนด|สลับ/);
   });
 
+  it('shows mData as cells with the gap as a dash and idx / p / c pointing at their slots', () => {
+    const steps = binaryHeap.trace(valueOf('push 3\npush 5\npush 9\npush 4\npop\npop'));
+    type Data = { kind: 'array'; items: (number | null)[]; marks?: Record<string, number> };
+    for (const s of steps) {
+      const data = s.vars.mData as unknown as Data;
+      expect(data.kind).toBe('array');
+      expect(data.items).toEqual(s.view.slots.slice(0, s.view.size));
+      if (s.view.gap !== null) expect(data.items[s.view.gap]).toBeNull();
+      for (const k of ['idx', 'p', 'c']) {
+        expect(data.marks?.[k]).toBe(typeof s.vars[k] === 'number' ? s.vars[k] : undefined);
+      }
+    }
+    expect(steps.some((s) => (s.vars.mData as unknown as Data).marks?.p !== undefined)).toBe(true);
+    expect(steps.some((s) => (s.vars.mData as unknown as Data).marks?.c !== undefined)).toBe(true);
+  });
+
   it('keeps the slots array at the peak heap size so the layout stays put', () => {
     const steps = binaryHeap.trace(valueOf('push 1\npush 2\npush 3\npop\npop'));
     for (const s of steps) expect(s.view.slots).toHaveLength(3);
