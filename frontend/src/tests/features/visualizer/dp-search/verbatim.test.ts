@@ -1,0 +1,35 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import fibMemo from '../../../../features/visualizer/algorithms/dp-search/fibMemo';
+import type { AlgorithmModule, Options } from '../../../../features/visualizer/types';
+
+/**
+ * The anti-goal of the Visualizer: it never disagrees with the lesson's code. Every line a module shows
+ * (and every codeFor variant's line) must appear, character for character, in the CP-Author lesson it
+ * came from. Lines a module trimmed on purpose carry the marker below and are the only exceptions.
+ * The lesson repo sits next to this one; the test skips when it is absent.
+ */
+const TRIMMED = '(trimmed';
+const LESSONS = path.resolve(__dirname, '../../../../../../../CP-Author/lessons/intermediate');
+const available = fs.existsSync(LESSONS);
+
+const CASES: [string, AlgorithmModule<any, any>, string, Options[]][] = [
+  ['fib-memo', fibMemo, '04-dynamic-programming/dp-basics.md', [{}]],
+];
+
+const rstrip = (s: string) => s.replace(/\s+$/, '');
+
+(available ? describe : describe.skip)('shown code is verbatim from the lesson', () => {
+  it.each(CASES)('%s', (_name, module, lessonFile, variants) => {
+    const lesson = new Set(fs.readFileSync(path.join(LESSONS, lessonFile), 'utf8').split('\n').map(rstrip));
+    const shown = [module.code, ...variants.map((o) => (module.codeFor ? module.codeFor(o) : module.code))];
+    const missing: string[] = [];
+    for (const text of shown) {
+      for (const line of text.split('\n')) {
+        if (line.trim() === '' || line.includes(TRIMMED)) continue;
+        if (!lesson.has(rstrip(line))) missing.push(line);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+});
