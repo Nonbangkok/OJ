@@ -87,13 +87,79 @@ export function anchoredShift(oldStart: number, oldSize: number, newStart: numbe
   return best;
 }
 
-/** Compares the boxes of two commits. Keys that left need nothing: they are simply gone. */
-export function planMotion(prev: ReadonlyMap<string, MotionBox>, next: ReadonlyMap<string, MotionBox>): MotionPlan {
-  const plan: MotionPlan = { moved: [], entered: [], changed: [] };
+/** A translation of the whole drawing (CSS px, new minus old). */
+export interface Shift {
+  dx: number;
+  dy: number;
+}
+
+const NO_SHIFT: Shift = { dx: 0, dy: 0 };
+
+/** Keys within this distance (per axis) of the common translation move with the drawing. */
+const SHIFT_TOLERANCE_PX = 1.5;
+/** Fewer keys in both commits than this never count as a drawing that moved as a whole. */
+const MIN_SHIFT_KEYS = 3;
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/**
+ * The translation shared by most of the drawing between two commits: when more than half of the keys present in
+ * both moved by one vector (within SHIFT_TOLERANCE_PX), the drawing itself moved (it re-centred because a part
+ * appeared or went), and that vector is returned; otherwise none. Only keys of unchanged size vote, by their centre.
+ */
+export function commonShift(prev: ReadonlyMap<string, MotionBox>, next: ReadonlyMap<string, MotionBox>): Shift {
+  let common = 0;
+  const deltas: [number, number][] = [];
   for (const [key, box] of next) {
     const old = prev.get(key);
-    if (!old) {
+    if (!old) continue;
+    common += 1;
+    if (Math.abs(old.w - box.w) >= 0.5 || Math.abs(old.h - box.h) >= 0.5) continue;
+    deltas.push([box.x - old.x, box.y - old.y]);
+  }
+  if (common < MIN_SHIFT_KEYS || deltas.length * 2 <= common) return NO_SHIFT;
+  // The median lies inside any cluster holding more than half of the deltas; refine it on the cluster's own members.
+  let cx = median(deltas.map((d) => d[0]));
+  let cy = median(deltas.map((d) => d[1]));
+  let members: [number, number][] = [];
+  for (let round = 0; round < 3; round += 1) {
+    members = deltas.filter(([dx, dy]) => Math.abs(dx - cx) <= SHIFT_TOLERANCE_PX && Math.abs(dy - cy) <= SHIFT_TOLERANCE_PX);
+    if (members.length === 0) return NO_SHIFT;
+    cx = median(members.map((d) => d[0]));
+    cy = median(members.map((d) => d[1]));
+  }
+  if (members.length * 2 <= common) return NO_SHIFT;
+  if (Math.abs(cx) < MOVE_EPSILON_PX && Math.abs(cy) < MOVE_EPSILON_PX) return NO_SHIFT;
+  return { dx: cx, dy: cy };
+}
+
+export interface PlanOptions {
+  /** Keys may travel. Off (a panel of values), moved keys simply take their new place; enters and pulses still play. Default true. */
+  slide?: boolean;
+}
+
+/**
+ * Compares the boxes of two commits. Keys that left need nothing: they are simply gone. A translation shared by
+ * most of the drawing (commonShift) is not motion: it is taken out of every move first, so a drawing that only
+ * re-centred shows its new place at once, as its unkeyed labels do, and only what moved within it travels.
+ */
+export function planMotion(prev: ReadonlyMap<string, MotionBox>, next: ReadonlyMap<string, MotionBox>, options: PlanOptions = {}): MotionPlan {
+  const { slide = true } = options;
+  const plan: MotionPlan = { moved: [], entered: [], changed: [] };
+  const shift = slide ? commonShift(prev, next) : NO_SHIFT;
+  for (const [key, box] of next) {
+    const found = prev.get(key);
+    if (!found) {
       plan.entered.push(key);
+      continue;
+    }
+    const old = shift === NO_SHIFT ? found : { ...found, x: found.x + shift.dx, y: found.y + shift.dy };
+    if (!slide) {
+      if (old.value !== null && box.value !== null && old.value !== box.value) plan.changed.push(key);
       continue;
     }
     const valueChanged = old.value !== null && box.value !== null && old.value !== box.value;

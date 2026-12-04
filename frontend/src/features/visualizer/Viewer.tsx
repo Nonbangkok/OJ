@@ -158,7 +158,8 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
           <details className={`${styles.panel} ${styles.vars}`} open={panelsOpen}>
             <summary id={varsTitleId} className={styles.panelTitle}>Variables</summary>
             <div className={styles.varsBody}>
-              <MotionLayer {...motion} trackHeight={false}>
+              {/* Chips only fade in and pulse here: a chip that came or went reflows the row, which is not motion. */}
+              <MotionLayer {...motion} trackHeight={false} slide={false}>
                 <VariablesPanel vars={step?.vars ?? {}} prev={player.index > 0 ? steps[player.index - 1]?.vars : undefined} labelledBy={varsTitleId} />
               </MotionLayer>
             </div>

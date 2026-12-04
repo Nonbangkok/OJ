@@ -169,17 +169,24 @@ export interface MotionLayerProps {
   duration: number;
   /** Count a height change of the layer as a resize. Off where the height follows the content. Default true. */
   trackHeight?: boolean;
+  /**
+   * Keys travel to their new place. Off for a panel of values (the Variables panel), where a place changes only
+   * because a neighbour came or went: moved keys then take their new place at once, while new keys still fade in
+   * and changed values still pulse. Default true.
+   */
+  slide?: boolean;
   className?: string;
   children: ReactNode;
 }
 
 /**
  * FLIP animator over descendants carrying `data-motion-key`. After every commit it records each key's
- * box relative to the layer; when the step changed by one, keys that moved travel from their old box,
+ * box relative to the layer; when the step changed by one, keys that moved within the drawing travel from
+ * their old box (a translation shared by most keys, a drawing that re-centred, is not motion and snaps),
  * new keys fade and grow in, and keys whose `data-motion-value` changed pulse once. Jumps, a resize
  * of the layer and prefers-reduced-motion show the new step as is. The final frame never differs.
  */
-export function MotionLayer({ stepKey, singleStep, duration, trackHeight = true, className, children }: MotionLayerProps) {
+export function MotionLayer({ stepKey, singleStep, duration, trackHeight = true, slide = true, className, children }: MotionLayerProps) {
   const layerRef = useRef<HTMLDivElement | null>(null);
   const recorded = useRef<{ stepKey: unknown; size: LayerSize; boxes: Map<string, MotionBox> } | null>(null);
   const running = useRef<Animation[]>([]);
@@ -207,7 +214,7 @@ export function MotionLayer({ stepKey, singleStep, duration, trackHeight = true,
       resized: before !== null && layerResized(before.size, snap.size, trackHeight),
       canAnimate: canAnimate(),
     });
-    if (animate && before) play(planMotion(before.boxes, snap.boxes), snap.elements, duration, list);
+    if (animate && before) play(planMotion(before.boxes, snap.boxes, { slide }), snap.elements, duration, list);
   });
 
   useLayoutEffect(() => {
