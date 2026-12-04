@@ -1,4 +1,4 @@
-import { BinaryExponentiationIllustration, BitmaskIllustration, RecursionIllustration } from '../illustrations/foundations-b';
+import { BinaryExponentiationIllustration, BitmaskIllustration, RecursionIllustration, SetMapPqIllustration, SubmaskIllustration } from '../illustrations/foundations-b';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -58,5 +58,39 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(2^n · n) direct, O(2^n) incremental',
     Illustration: BitmaskIllustration,
     load: () => import('../algorithms/foundations-b/bitmaskSubsets'),
+  },
+  {
+    slug: 'set-map-pq',
+    name: 'set, map, priority_queue',
+    nameTh: 'set, map, priority_queue',
+    tags: ['set', 'map', 'priority_queue', 'priority queue', 'heap', 'min-heap', 'multiset', 'lower_bound', 'frequency', 'counting', 'STL', 'container', 'นับความถี่', 'ลำดับความสำคัญ', 'ฮีป', 'เซต', 'แมป'],
+    track: 'foundations',
+    order: 220,
+    lessonSlug: 'set-map-pq',
+    summaryTh: 'ดู map นับความถี่ set จองห้องด้วย lower_bound และ priority_queue ต่อเชือก ทีละคำสั่ง',
+    howItWorksTh:
+      'สามตัวอย่างเต็มจากบทเรียน เลือกดูได้จาก Program ที่ Edit input ตัวแรก map<long long, int> นับความถี่ cnt[x]++ ถ้ายังไม่มี key นี้ map จะสร้างให้ด้วย value = 0 ก่อน และ key เรียงจากน้อยไปมากเสมอ '
+      + 'ตัวที่สอง set<int> เก็บห้องที่ว่างอยู่ lower_bound(x) กระโดดไปห้องว่างเลขแรกที่ >= x ใน O(log N) แล้ว erase(it) ลบตัวนั้นตัวเดียว ส่วน insert ค่าที่มีอยู่แล้วจะไม่ถูกเพิ่ม '
+      + 'ตัวที่สาม priority_queue ที่ใส่ greater<> ให้ top() เป็นตัวน้อยสุด ต่อเชือกโดยหยิบสองเส้นสั้นสุดออกมารวมกันแล้วใส่กลับ ในภาพเรียงตัวที่จะ pop ก่อนไว้ซ้ายสุด (ข้างในจริงเป็นฮีป ไม่ได้เรียงเป็นลำดับแบบนี้)',
+    complexity: 'O(log N) per operation',
+    Illustration: SetMapPqIllustration,
+    load: () => import('../algorithms/foundations-b/setMapPq'),
+  },
+  {
+    slug: 'submask-enumeration',
+    name: 'Submask enumeration',
+    nameTh: 'ไล่ submask ของ mask',
+    tags: ['submask', 'submask enumeration', 'bitmask', 'bit trick', '(s - 1) & mask', '3^n', 'subset of a mask', 'บิตมาสก์', 'ซับมาสก์', 'เซตย่อยของ mask'],
+    track: 'foundations',
+    order: 621,
+    lessonSlug: 'bitmasks',
+    summaryTh: 'ไล่เฉพาะเซตย่อยของ mask ตัวหนึ่ง ด้วยท่า s = (s - 1) & mask',
+    howItWorksTh:
+      'submask ของ mask คือเลขที่เปิดบิตได้เฉพาะบิตที่ mask เปิดอยู่ ท่ามาตรฐานคือเริ่มที่ s = mask แล้วทำ s = (s - 1) & mask ซ้ำ ๆ '
+      + 's - 1 ทำให้บิต 1 ที่ต่ำที่สุดของ s กลายเป็น 0 และบิตที่ต่ำกว่ามันกลายเป็น 1 หมด จากนั้น & mask ตัดบิตที่ไม่อยู่ใน mask ทิ้ง ผลที่ได้คือ submask ตัวถัดไปที่เล็กกว่าพอดี '
+      + 'ไล่จากมากไปน้อยจนถึง 0 (ทำงานกับ 0 ก่อนแล้วค่อย break) mask ที่มีบิตเปิด k ตัวมี submask 2^k ตัว และถ้าไล่ submask ของทุก mask รวมกันจะเป็น 3^N',
+    complexity: 'O(2^k) for a mask with k bits set',
+    Illustration: SubmaskIllustration,
+    load: () => import('../algorithms/foundations-b/submaskEnumeration'),
   },
 ];

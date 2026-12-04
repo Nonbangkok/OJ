@@ -91,3 +91,54 @@ export function BitmaskIllustration() {
     </svg>
   );
 }
+
+/** A sorted container (a set) with a new value dropped into its place: begin() on the first cell, the new cell thick. Same tokens as ContainerRenderer.module.css. */
+export function SetMapPqIllustration() {
+  const values = [1, 3, 4, 5, 7];
+  const NEW = 2;
+  const CELL = 28;
+  const x = (i: number) => 24 + i * (CELL + 6);
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <text x={x(0) + CELL / 2} y={22} textAnchor="middle" fontSize="11" fontWeight="700" style={{ fill: 'var(--viz-frontier)' }}>begin()</text>
+      <g fontSize="13" textAnchor="middle">
+        {values.map((v, i) => (
+          <g key={v} style={{ color: i === NEW ? 'var(--viz-current)' : 'var(--viz-visited)' }}>
+            <rect x={x(i)} y={32} width={CELL} height={CELL} rx={5} fill="none" stroke="currentColor" strokeWidth={i === NEW ? 4 : 2} />
+            <text x={x(i) + CELL / 2} y={51} fontWeight="700" style={{ fill: 'var(--text-primary)' }}>{v}</text>
+          </g>
+        ))}
+      </g>
+      <path d={`M${x(NEW) + CELL / 2} 84 v-8 l-4 5 m4 -5 l4 5`} fill="none" stroke="var(--viz-current)" strokeWidth={2} />
+      <text x={100} y={92} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-muted)' }}>insert(4): O(log N)</text>
+    </svg>
+  );
+}
+
+/** A mask (1011) and the submasks (s - 1) & mask visits: the bits outside the mask stay 0, so each row is a smaller subset of it. Same tokens as BitsRenderer.module.css. */
+export function SubmaskIllustration() {
+  const rows: { bits: number[]; label: string }[] = [
+    { bits: [1, 0, 1, 1], label: 'mask' },
+    { bits: [1, 0, 1, 0], label: 's' },
+    { bits: [1, 0, 0, 1], label: 's' },
+    { bits: [1, 0, 0, 0], label: 's' },
+  ];
+  const CELL = 18;
+  const x = (i: number) => 66 + i * (CELL + 4);
+  const y = (r: number) => 8 + r * (CELL + 5);
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {rows.map((row, r) => (
+        <g key={r} fontSize="11" textAnchor="middle">
+          <text x={58} y={y(r) + 13} textAnchor="end" fontWeight="700" style={{ fill: 'var(--text-primary)' }}>{row.label}</text>
+          {row.bits.map((bit, i) => (
+            <g key={i} style={{ color: bit === 1 ? 'var(--viz-current)' : 'var(--viz-muted)' }}>
+              <rect x={x(i)} y={y(r)} width={CELL} height={CELL} rx={3} fill={bit === 1 ? 'var(--viz-highlight-bg)' : 'none'} stroke="currentColor" strokeWidth={bit === 1 ? 2 : 1.25} opacity={r === 0 ? 1 : 0.9} />
+              <text x={x(i) + CELL / 2} y={y(r) + 13} fontWeight="700" fill="currentColor">{bit}</text>
+            </g>
+          ))}
+        </g>
+      ))}
+    </svg>
+  );
+}
