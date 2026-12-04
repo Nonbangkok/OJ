@@ -81,3 +81,49 @@ export function GraphBfsIllustration() {
     </Svg>
   );
 }
+
+/** A stack of boxes drawn bottom up; the top one is the current frame (blue), the rest wait (amber, dashed). */
+function StackBoxes({ x, labels }: { x: number; labels: string[] }) {
+  const H = 15;
+  const bottom = 86;
+  return (
+    <g>
+      {labels.map((label, i) => {
+        const top = i === labels.length - 1;
+        const y = bottom - (i + 1) * (H + 2);
+        return (
+          <g key={label} style={{ color: top ? 'var(--viz-current)' : 'var(--viz-frontier)' }}>
+            <rect x={x} y={y} width={30} height={H} rx={3} fill="none" stroke="currentColor" strokeWidth={top ? 2.5 : 1.5} strokeDasharray={top ? undefined : '3 2'} />
+            <text x={x + 15} y={y + 11} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-primary)' }}>{label}</text>
+          </g>
+        );
+      })}
+      <line x1={x - 3} y1={bottom} x2={x + 33} y2={bottom} stroke="var(--viz-muted)" strokeWidth={1.5} />
+    </g>
+  );
+}
+
+/** DFS (recursive): one deep path down the graph, with the call stack of waiting dfs(u) frames beside it. */
+export function GraphDfsIllustration() {
+  const p: Pt[] = [
+    { x: 22, y: 22 },
+    { x: 62, y: 38 },
+    { x: 104, y: 24 },
+    { x: 140, y: 52 },
+  ];
+  const side: Pt = { x: 62, y: 74 };
+  return (
+    <Svg>
+      <Line a={p[0]} b={p[1]} tone="visited" />
+      <Line a={p[1]} b={p[2]} tone="visited" />
+      <Line a={p[2]} b={p[3]} tone="visited" />
+      <Line a={p[1]} b={side} />
+      <Node at={p[0]} label="1" tone="frontier" />
+      <Node at={p[1]} label="2" tone="frontier" />
+      <Node at={p[2]} label="4" tone="frontier" />
+      <Node at={p[3]} label="5" tone="current" />
+      <Node at={side} label="3" tone="muted" />
+      <StackBoxes x={162} labels={['dfs(1)', 'dfs(2)', 'dfs(4)', 'dfs(5)']} />
+    </Svg>
+  );
+}
