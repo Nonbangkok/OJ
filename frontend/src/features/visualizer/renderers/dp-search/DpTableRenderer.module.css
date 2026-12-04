@@ -10,7 +10,7 @@
   padding: 0 0.5rem;
   margin: 0 0 0.75rem;
   text-align: center;
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem * var(--viz-fit-text, 1));
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -31,21 +31,21 @@
 
 .colLabel,
 .corner {
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--viz-fit-text, 1));
   font-weight: 600;
   color: var(--text-muted);
   text-align: center;
-  padding: 0.125rem 0.25rem;
+  padding: calc(0.125rem * var(--viz-fit, 1)) calc(0.25rem * var(--viz-fit, 1));
   white-space: nowrap;
 }
 
 .rowLabel {
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--viz-fit-text, 1));
   font-weight: 600;
   color: var(--text-muted);
   text-align: right;
   white-space: nowrap;
-  padding: 0 0.5rem;
+  padding: 0 calc(0.5rem * var(--viz-fit, 1));
   /* Stays put while a wide table scrolls under it. */
   position: sticky;
   left: 0;
@@ -54,11 +54,11 @@
 }
 
 .cell {
-  min-width: 2rem;
-  height: 2rem;
+  min-width: calc(2rem * var(--viz-fit, 1));
+  height: calc(2rem * var(--viz-fit, 1));
   box-sizing: border-box;
   text-align: center;
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem * var(--viz-fit-text, 1));
   font-weight: 600;
   color: var(--text-primary);
   border: 2px solid var(--viz-muted);
@@ -104,18 +104,6 @@
   border-width: 3px;
   padding: 0;
   text-decoration: underline;
-}
-
-/* A phone is about 360px wide: tighten the cells so a typical table fits without scrolling. */
-@media (max-width: 480px) {
-  .cell {
-    min-width: 1.75rem;
-    font-size: 0.75rem;
-  }
-
-  .rowLabel {
-    padding: 0 0.25rem;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

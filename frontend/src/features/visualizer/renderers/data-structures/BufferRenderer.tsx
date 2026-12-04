@@ -1,3 +1,4 @@
+import { FitSvg, textScaleBounds, useFitScale } from '../../motion';
 import styles from './BufferRenderer.module.css';
 
 /** spare = past mSize (it may still hold a stale value), read / write = the two ends of the copy this step. */
@@ -35,6 +36,8 @@ export interface BufferView {
   held: { label: string; value: number | null } | null;
   /** The operation being traced, e.g. "push 7". */
   op: string;
+  /** View only: the largest drawing (viewBox units) any step of the trace needs, so the scale holds as the capacity grows. */
+  size?: { width: number; height: number };
 }
 
 export const GRID_COLS = 8;
@@ -63,19 +66,37 @@ const RING_MIN_R = 56;
 const RING_SIDE = 46;
 const RING_TOP = 50;
 const RING_GAP = 8;
-const DISPLAY_SCALE = 1.1;
-const MIN_SCALE = 0.85;
+/** The root's padding (0.75rem x 0.5rem): canvas px that do not scale. */
+const INSET_X = 16;
+const INSET_Y = 24;
 const GLYPH = 0.6;
 
 const ringRadius = (cap: number): number => Math.max(RING_MIN_R, Math.ceil((cap * RING_PITCH) / (2 * Math.PI)));
 const ringWidth = (cap: number): number => 2 * (ringRadius(cap) + RING_SIDE);
 const ringHeight = (cap: number): number => 2 * ringRadius(cap) + RING_TOP * 2 + NAME_H;
 
+/** Keys the value texts of a panel: a value that moves to another slot of its panel is the same key, so it slides. Equal values are told apart by their order. */
+function valueKeys(panel: BufferPanel): (string | undefined)[] {
+  const seen = new Map<number, number>();
+  return panel.cells.map((cell) => {
+    if (cell.value === null) return undefined;
+    const k = seen.get(cell.value) ?? 0;
+    seen.set(cell.value, k + 1);
+    return `val-${panel.name}-${cell.value}#${k}`;
+  });
+}
+
 interface Box {
   x: number;
   y: number;
   w: number;
   h: number;
+}
+
+/** The viewBox size of this step's drawing. */
+export function bufferLayoutSize(view: BufferView): { width: number; height: number } {
+  const { W, H } = layoutPanels(view);
+  return { width: W, height: H };
 }
 
 function layoutPanels(view: BufferView): { boxes: Box[]; W: number; H: number } {
@@ -105,6 +126,7 @@ function layoutPanels(view: BufferView): { boxes: Box[]; W: number; H: number } 
 }
 
 function GridPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
+  const keys = valueKeys(panel);
   const rows = Math.ceil(panel.cells.length / GRID_COLS);
   return (
     <g data-testid="buffer-panel" data-name={panel.name}>
@@ -121,8 +143,16 @@ function GridPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
           const here = (panel.marks ?? []).filter((m) => m.index === i);
           return (
             <g key={i} className={`${styles.cell} ${styles[`cell_${cell.state}`]}`} data-testid="buffer-cell" data-state={cell.state} data-index={i}>
-              <rect x={x + 2} y={top + 2} width={CELL_W - 2} height={CELL_H - 4} rx={4} />
-              <text x={x + 2 + (CELL_W - 2) / 2} y={top + CELL_H / 2} className={styles.cellValue} fontSize={VALUE_FONT} textAnchor="middle" dominantBaseline="central">
+              <rect x={x + 2} y={top + 2} width={CELL_W - 2} height={CELL_H - 4} rx={4} data-motion-key={`slot-${panel.name}-${i}`} data-motion-value={cell.state} />
+              <text
+                x={x + 2 + (CELL_W - 2) / 2}
+                y={top + CELL_H / 2}
+                className={styles.cellValue}
+                fontSize={VALUE_FONT}
+                textAnchor="middle"
+                dominantBaseline="central"
+                data-motion-key={keys[i]}
+              >
                 {text}
               </text>
               <text x={x + 2 + (CELL_W - 2) / 2} y={top + CELL_H + INDEX_FONT - 2} className={styles.cellIndex} fontSize={INDEX_FONT} textAnchor="middle">
@@ -139,6 +169,7 @@ function GridPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
                   dominantBaseline="central"
                   data-testid="buffer-mark"
                   data-name={m.name}
+                  data-motion-key={`mark-${panel.name}-${m.name}`}
                 >
                   {m.name}
                 </text>
@@ -152,6 +183,7 @@ function GridPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
 }
 
 function RingPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
+  const keys = valueKeys(panel);
   const cap = panel.cells.length;
   const R = ringRadius(cap);
   const cx = box.x + box.w / 2;
@@ -174,8 +206,8 @@ function RingPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
         const text = cell.value === null ? '' : String(cell.value);
         return (
           <g key={i} className={`${styles.cell} ${styles[`cell_${cell.state}`]}`} data-testid="buffer-cell" data-state={cell.state} data-index={i}>
-            <circle cx={p.x} cy={p.y} r={RING_CELL} />
-            <text x={p.x} y={p.y} className={styles.cellValue} fontSize={RING_FONT} textAnchor="middle" dominantBaseline="central">
+            <circle cx={p.x} cy={p.y} r={RING_CELL} data-motion-key={`slot-${panel.name}-${i}`} data-motion-value={cell.state} />
+            <text x={p.x} y={p.y} className={styles.cellValue} fontSize={RING_FONT} textAnchor="middle" dominantBaseline="central" data-motion-key={keys[i]}>
               {text}
             </text>
             <text x={label.x} y={label.y} className={styles.cellIndex} fontSize={INDEX_FONT} textAnchor="middle" dominantBaseline="central">
@@ -184,7 +216,7 @@ function RingPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
             {here.map((m, k) => {
               const t = at(i, R + RING_CELL + 12 + k * (MARK_FONT + 1));
               return (
-                <text key={m.name} x={t.x} y={t.y} className={styles.mark} fontSize={MARK_FONT} textAnchor="middle" dominantBaseline="central" data-testid="buffer-mark" data-name={m.name}>
+                <text key={m.name} x={t.x} y={t.y} className={styles.mark} fontSize={MARK_FONT} textAnchor="middle" dominantBaseline="central" data-testid="buffer-mark" data-name={m.name} data-motion-key={`mark-${panel.name}-${m.name}`}>
                   {m.name}
                 </text>
               );
@@ -198,18 +230,21 @@ function RingPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
 
 export default function BufferRenderer({ view }: { view: BufferView }) {
   const { boxes, W, H } = layoutPanels(view);
+  // The scale comes from the largest drawing of the trace, so it does not change when the capacity doubles.
+  const natural = view.size ?? { width: W, height: H };
+  const bounds = textScaleBounds(NAME_FONT, VALUE_FONT);
+  const fit = useFitScale(natural.width, natural.height, { ...bounds, insetX: INSET_X, insetY: INSET_Y });
   const heldState = view.held && view.held.value !== null ? 'held' : 'empty';
   const heldX = W - PAD - HELD.w;
   const main = view.panels[0];
   const label = `${main ? `${main.name}, ` : ''}${view.facts.map((f) => `${f.label} ${f.value}`).join(', ')}: ${view.op}`;
   return (
     <div className={styles.root}>
-      <svg
+      <FitSvg
+        viewWidth={W}
+        viewHeight={H}
+        fit={{ min: fit, max: fit }}
         className={styles.svg}
-        viewBox={`0 0 ${W} ${H}`}
-        width={W * DISPLAY_SCALE}
-        height={H * DISPLAY_SCALE}
-        style={{ minWidth: `${Math.round(W * MIN_SCALE)}px` }}
         role="img"
         aria-label={label}
       >
@@ -223,11 +258,11 @@ export default function BufferRenderer({ view }: { view: BufferView }) {
         </text>
         {view.held ? (
           <g className={`${styles.held} ${styles[`held_${heldState}`]}`} data-testid="buffer-held" data-state={heldState}>
-            <rect x={heldX} y={2} width={HELD.w} height={HELD.h - 6} rx={6} />
+            <rect x={heldX} y={2} width={HELD.w} height={HELD.h - 6} rx={6} data-motion-key="held" data-motion-value={heldState} />
             <text x={heldX + 8} y={2 + (HELD.h - 6) / 2} className={styles.heldLabel} fontSize={NAME_FONT} dominantBaseline="central">
               {view.held.label}
             </text>
-            <text x={heldX + HELD.w - 8} y={2 + (HELD.h - 6) / 2} className={styles.heldValue} fontSize={VALUE_FONT} textAnchor="end" dominantBaseline="central" data-testid="buffer-held-value">
+            <text x={heldX + HELD.w - 8} y={2 + (HELD.h - 6) / 2} className={styles.heldValue} fontSize={VALUE_FONT} textAnchor="end" dominantBaseline="central" data-testid="buffer-held-value" data-motion-key={view.held.value === null ? undefined : 'held-value'} data-motion-value={String(view.held.value ?? '')}>
               {view.held.value ?? ''}
             </text>
           </g>
@@ -235,7 +270,7 @@ export default function BufferRenderer({ view }: { view: BufferView }) {
         {view.panels.map((p, i) =>
           view.layout === 'ring' ? <RingPanel key={`${p.name}${i}`} panel={p} box={boxes[i]} /> : <GridPanel key={`${p.name}${i}`} panel={p} box={boxes[i]} />,
         )}
-      </svg>
+      </FitSvg>
     </div>
   );
 }

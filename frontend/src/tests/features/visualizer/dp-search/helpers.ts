@@ -27,3 +27,12 @@ export const litText = (module: AlgorithmModule<unknown, unknown>, step: Step<un
   const code = (module.codeFor ? module.codeFor(options) : module.code).split('\n');
   return step.line.map((l) => code[l - 1]).join('\n');
 };
+
+/** Every data-motion-key of a drawing: unique, and never nested inside another keyed element. */
+export function motionKeys(container: HTMLElement): string[] {
+  const els = Array.from(container.querySelectorAll('[data-motion-key]'));
+  const keys = els.map((el) => `${el.closest('[data-motion-scope]')?.getAttribute('data-motion-scope') ?? ''}|${el.getAttribute('data-motion-key')}`);
+  expect(new Set(keys).size).toBe(keys.length);
+  for (const el of els) expect(el.querySelector('[data-motion-key]')).toBeNull();
+  return els.map((el) => el.getAttribute('data-motion-key') as string);
+}

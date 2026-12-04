@@ -164,7 +164,7 @@ describe('BufferRenderer', () => {
     expectInsideViewBox(container);
   });
 
-  it('sizes the text so it stays at least 11px on a desktop and a phone canvas, and says how big the drawing is', () => {
+  it('keeps its smallest text at 11px or more at the smallest fit, and says how big the drawing is', () => {
     const wide = view({
       layout: 'ring',
       panels: [panel('mData', 8), panel('arr', 16)],
@@ -172,17 +172,32 @@ describe('BufferRenderer', () => {
     for (const v of [view({ panels: [panel('mData', 16)] }), wide]) {
       const { container, unmount } = render(<BufferRenderer view={v} />);
       const svg = container.querySelector('svg') as SVGSVGElement;
-      const [, , W] = (svg.getAttribute('viewBox') as string).split(' ').map(Number);
-      const floor = parseFloat(svg.style.minWidth);
-      for (const canvas of [556, 320]) {
-        const scale = Math.max(floor, Math.min(Number(svg.getAttribute('width')), canvas)) / W;
-        for (const t of Array.from(svg.querySelectorAll('text'))) {
-          const size = num(t, 'font-size') || 14;
-          expect(size * scale).toBeGreaterThanOrEqual(11);
-        }
+      // FitSvg never goes below the scale that keeps its smallest font (13) at 11px.
+      const minScale = 11 / 13;
+      expect(Number(svg.getAttribute('data-fit-scale'))).toBeGreaterThanOrEqual(minScale);
+      for (const t of Array.from(svg.querySelectorAll('text'))) {
+        const size = num(t, 'font-size') || 14;
+        expect(size * minScale).toBeGreaterThanOrEqual(10.99);
       }
       expect(svg.getAttribute('aria-label')).toContain('mData');
       unmount();
     }
+  });
+});
+
+describe('BufferRenderer motion keys', () => {
+  it('keys slots by position and values by value, so a shifted value slides and equal ones stay apart', () => {
+    const data = [10, 20, 20, null].map((value, i) => ({ value, state: (i < 3 ? 'used' : 'spare') as CellState }));
+    const { container } = render(<BufferRenderer view={view({ panels: [panel('mData', 4, { cells: data, marks: [{ name: 'pos', index: 1 }] })] })} />);
+    const keys = Array.from(container.querySelectorAll('[data-motion-key]')).map((e) => e.getAttribute('data-motion-key'));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toEqual(expect.arrayContaining(['slot-mData-0', 'slot-mData-3', 'val-mData-10#0', 'val-mData-20#0', 'val-mData-20#1', 'mark-mData-pos']));
+    expect(keys.some((k) => k?.startsWith('val-mData-null'))).toBe(false);
+    for (const el of Array.from(container.querySelectorAll('[data-motion-key]'))) expect(el.querySelector('[data-motion-key]')).toBeNull();
+  });
+
+  it('scales from the whole trace when the view carries its largest size, and never above it', () => {
+    const { container } = render(<BufferRenderer view={view({ size: { width: 800, height: 600 } })} />);
+    expect(container.querySelector('svg')?.getAttribute('data-fit-scale')).toBe('1');
   });
 });
