@@ -36,7 +36,7 @@ export default function JobsRenderer({ view }: { view: JobsView }) {
         style={{ maxWidth: `${W * 1.5}px` }}
         role="img"
         aria-label={`${jobs.length} jobs run back to back from time 0, with their deadlines`}
-        fontSize={13}
+        fontSize={15}
       >
         <text className={styles.stat} x={PLOT_X} y={16} data-testid="worst">worst = {worst === null ? '-∞' : worst}</text>
         <text className={styles.hdr} x={W - 6} y={TOP - 8} textAnchor="end">time - d</text>

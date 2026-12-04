@@ -26,7 +26,9 @@ const GRID_X = 220;
 const GRID_Y = 40;
 const CELL_W = 28;
 const CELL_H = 21;
-const FONT = 13;
+// 15 and 14.5 in a 440-wide drawing stay 11px or more when a phone shrinks the drawing to about 0.77.
+const FONT = 15;
+const LEGEND_FONT = 14.5;
 const LEGEND_Y = 22;
 
 export const backtrackSize = (): { W: number; H: number } => ({ W, H: GRID_Y + 7 * CELL_H + 54 });
@@ -138,7 +140,7 @@ export default function BacktrackRenderer({ view }: { view: BacktrackView }) {
 
         <text className={styles.ways} x={12} y={H - 10} data-testid="ways">ways = {ways}</text>
         {legend.map(([state, label], i) => (
-          <g key={state} className={styles.legend} fontSize={12} transform={`translate(${GRID_X - 30 + i * 50}, ${H - LEGEND_Y})`}>
+          <g key={state} className={styles.legend} fontSize={LEGEND_FONT} transform={`translate(${GRID_X - 40 + i * 56}, ${H - LEGEND_Y})`}>
             <g className={styles[`c_${state}`]}>{glyph(state, 6, 0)}</g>
             <text x={6} y={14} textAnchor="middle">{label}</text>
           </g>

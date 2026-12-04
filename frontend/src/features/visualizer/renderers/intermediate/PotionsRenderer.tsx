@@ -26,7 +26,7 @@ export default function PotionsRenderer({ view }: { view: PotionsView }) {
         style={{ maxWidth: `${W * 1.5}px` }}
         role="img"
         aria-label={`${bottles.length} potions in a row, hp ${hp ?? 0}`}
-        fontSize={13}
+        fontSize={15}
       >
         <text className={styles.stat} x={LM} y={20} data-testid="hp">hp = {hp ?? 0}</text>
         {bottles.map((b, i) => (

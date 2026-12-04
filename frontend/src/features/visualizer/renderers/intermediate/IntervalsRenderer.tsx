@@ -13,14 +13,15 @@ export interface IntervalsView {
 
 /** Drawing units; the svg scales to the canvas width, so a 12-row input is the tallest it gets. */
 const W = 440;
-const LABEL_W = 78;
+const LABEL_W = 92;
 const PLOT_X = LABEL_W + 4;
 const PLOT_W = W - PLOT_X - 12;
 const TOP = 30;
 const ROW_H = 28;
 const BAR_H = 16;
 const AXIS_H = 28;
-const FONT = 13;
+// 15 in a 440-wide drawing is still 11px or more when a phone shrinks the drawing to about 0.77.
+const FONT = 15;
 
 export const intervalsHeight = (rows: number): number => TOP + rows * ROW_H + AXIS_H;
 

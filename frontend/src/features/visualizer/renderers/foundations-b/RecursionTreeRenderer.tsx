@@ -38,7 +38,10 @@ export const REC = {
   MIN_W: 280,
   LABEL_FONT: 13,
   VALUE_FONT: 12,
-  EDGE_FONT: 11,
+  /** Smallest font in the drawing; MIN_SCALE keeps it at 11px or more as rendered. */
+  EDGE_FONT: 12,
+  /** The drawing never renders narrower than this share of its own width (12px text at 11/12 is 11px). */
+  MIN_SCALE: 11 / 12,
   /** Average glyph width as a fraction of the font size. */
   GLYPH: 0.6,
 } as const;
@@ -91,7 +94,7 @@ export default function RecursionTreeRenderer({ view }: { view: RecursionView })
         viewBox={`0 0 ${W} ${H}`}
         width={W}
         height={H}
-        style={{ minWidth: `${Math.round(W * 0.85)}px` }}
+        style={{ minWidth: `${Math.ceil(W * REC.MIN_SCALE)}px` }}
         role="img"
         aria-label={`Recursion tree with ${nodes.length} ${nodes.length === 1 ? 'call' : 'calls'}`}
       >
