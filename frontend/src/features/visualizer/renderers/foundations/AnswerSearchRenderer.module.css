@@ -3,20 +3,15 @@
 }
 
 .legend {
-  margin: 0.25rem 0;
+  margin: calc(0.25rem * var(--viz-fit, 1)) 0;
   text-align: center;
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--viz-fit, 1));
   color: var(--text-muted);
 }
 
-/* Fills the canvas width; a very tall window is the only cap. */
+/* FitSvg sizes it (inline) to the largest box that fits; 15 units of text in a 440-unit box. */
 .svg {
-  display: block;
-  width: 100%;
-  max-height: min(60vh, calc(100cqh - 12rem));
-  margin: 0 auto;
   font-variant-numeric: tabular-nums;
-  /* 15 units in a 440-unit box is about 11.6px on the narrowest canvas (340px wide at a 390px viewport). */
   font-size: 15px;
 }
 
@@ -83,22 +78,22 @@
 }
 
 .check {
-  margin: 0.75rem auto 0;
+  margin: calc(0.75rem * var(--viz-fit, 1)) auto 0;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--viz-fit, 1));
   font-variant-numeric: tabular-nums;
 }
 
 .caption {
   caption-side: top;
-  padding-bottom: 0.25rem;
-  font-size: 0.8125rem;
+  padding-bottom: calc(0.25rem * var(--viz-fit, 1));
+  font-size: calc(0.8125rem * var(--viz-fit, 1));
   color: var(--text-secondary);
 }
 
 .check th,
 .check td {
-  padding: 0.125rem 0.75rem;
+  padding: calc(0.125rem * var(--viz-fit, 1)) calc(0.75rem * var(--viz-fit, 1));
   text-align: center;
   border-bottom: 1px solid var(--border-color);
   font-weight: 500;

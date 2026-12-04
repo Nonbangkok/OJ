@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import { FitSvg, textScaleBounds, useFitScale } from '../../motion';
 import styles from './IntervalsRenderer.module.css';
 
 export interface IntervalRow {
@@ -31,6 +33,12 @@ const X1 = 424;
 
 /** The viewBox is 440 wide and as tall as its rows need. */
 export const VIEW_BOX = { width: 440, height: (rows: number) => TOP + rows * ROW_H + 28 } as const;
+
+/**
+ * Size at scale 1 (CSS px) of the caption above and the readout under the drawing, matching
+ * IntervalsRenderer.module.css; the root's own padding does not scale.
+ */
+export const INTERVALS_LAYOUT = { CAPTION_PX: 20, READOUT_PX: 32, PAD_X_PX: 16, PAD_Y_PX: 24 } as const;
 
 const scale = (v: number, max: number) => X0 + (Math.max(0, Math.min(v, max)) / Math.max(1, max)) * (X1 - X0);
 const rowTop = (k: number) => TOP + k * ROW_H;
@@ -68,6 +76,12 @@ export function layoutIntervals(view: IntervalsView): Box[] {
 export default function IntervalsRenderer({ view }: { view: IntervalsView }) {
   const { rows, axisMax, sorted, active, clashAt, readout } = view;
   const height = VIEW_BOX.height(rows.length);
+  // Text is 12px (the caption) to 15 units (the bars' labels); the caption and readout scale with the drawing.
+  const fit = useFitScale(VIEW_BOX.width, height + INTERVALS_LAYOUT.CAPTION_PX + INTERVALS_LAYOUT.READOUT_PX, {
+    ...textScaleBounds(12, FONT_SIZE),
+    insetX: INTERVALS_LAYOUT.PAD_X_PX,
+    insetY: INTERVALS_LAYOUT.PAD_Y_PX,
+  });
   const axisY = TOP + rows.length * ROW_H;
   const step = axisMax <= 20 ? 5 : 10;
   const ticks = Array.from({ length: Math.floor(axisMax / step) + 1 }, (_, k) => k * step);
@@ -75,19 +89,20 @@ export default function IntervalsRenderer({ view }: { view: IntervalsView }) {
   const stateOf = (k: number) => (active !== null && (k === active || k === active + 1) ? 'current' : inClash(k) ? 'clash' : 'idle');
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} style={{ '--viz-fit': fit } as CSSProperties}>
       <p className={styles.caption}>{sorted ? 'm after sort: ordered by s, then e' : 'm in input order'}</p>
-      <svg className={styles.svg} viewBox={`0 0 ${VIEW_BOX.width} ${height}`} role="img" aria-label={`${rows.length} meetings on a time axis from 0 to ${axisMax}`}>
+      <FitSvg className={styles.svg} viewWidth={VIEW_BOX.width} viewHeight={height} fit={{ min: fit, max: fit }} role="img" aria-label={`${rows.length} meetings on a time axis from 0 to ${axisMax}`}>
         {ticks.map((t) => (
           <line key={t} className={styles.grid} x1={scale(t, axisMax)} x2={scale(t, axisMax)} y1={TOP} y2={axisY} />
         ))}
         {rows.map((row, k) => (
           <g key={row.id}>
-            <text className={styles.label} data-testid="interval-label" x={LABEL_X} y={rowTop(k) + 18}>{`#${row.id}`}</text>
+            <text className={styles.label} data-testid="interval-label" data-motion-key={`label-${row.id}`} x={LABEL_X} y={rowTop(k) + 18}>{`#${row.id}`}</text>
             <rect
               className={styles.bar}
               data-testid="interval-bar"
               data-state={stateOf(k)}
+              data-motion-key={`bar-${row.id}`}
               x={scale(row.s, axisMax)}
               y={rowTop(k) + 5}
               width={Math.max(2, scale(row.e, axisMax) - scale(row.s, axisMax))}
@@ -107,6 +122,7 @@ export default function IntervalsRenderer({ view }: { view: IntervalsView }) {
               className={styles.overlap}
               data-testid="overlap"
               data-state="clash"
+              data-motion-key={`overlap-${i}`}
               x={x0}
               y={rowTop(i) + 3}
               width={Math.max(2, scale(Math.min(a.e, b.e), axisMax) - x0)}
@@ -117,15 +133,15 @@ export default function IntervalsRenderer({ view }: { view: IntervalsView }) {
         })}
         {active !== null && (
           <g className={styles.pointer}>
-            <text data-testid="pointer-i" x={4} y={rowTop(active) + 18}>i</text>
-            <text data-testid="pointer-i1" x={4} y={rowTop(active + 1) + 18}>i + 1</text>
+            <text data-testid="pointer-i" data-motion-key="ptr-i" x={4} y={rowTop(active) + 18}>i</text>
+            <text data-testid="pointer-i1" data-motion-key="ptr-i1" x={4} y={rowTop(active + 1) + 18}>i + 1</text>
           </g>
         )}
         <line className={styles.axis} x1={X0} x2={X1} y1={axisY + 2} y2={axisY + 2} />
         {ticks.map((t) => (
           <text key={t} className={styles.tick} x={scale(t, axisMax)} y={axisY + 19} textAnchor="middle">{t}</text>
         ))}
-      </svg>
+      </FitSvg>
       <div className={styles.readout} data-testid="readout">{readout}</div>
     </div>
   );

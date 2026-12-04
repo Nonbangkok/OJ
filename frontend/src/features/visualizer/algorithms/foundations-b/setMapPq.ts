@@ -391,10 +391,16 @@ function traceRope(input: ContainerInput): Step<ContainerView>[] {
   return steps;
 }
 
+/** Gives every step the room the container needs at its fullest (view-only: the renderer's scale stays put as the container fills). */
+function withCapacity(steps: Step<ContainerView>[]): Step<ContainerView>[] {
+  const capacity = Math.max(0, ...steps.map((s) => s.view.cells.length + (s.view.pointer !== null && s.view.pointer.index >= s.view.cells.length ? 1 : 0)));
+  return steps.map((s) => ({ ...s, view: { ...s.view, capacity } }));
+}
+
 function trace(input: ContainerInput): Step<ContainerView>[] {
-  if (input.program === 'rooms') return traceRooms(input);
-  if (input.program === 'rope') return traceRope(input);
-  return traceCount(input);
+  if (input.program === 'rooms') return withCapacity(traceRooms(input));
+  if (input.program === 'rope') return withCapacity(traceRope(input));
+  return withCapacity(traceCount(input));
 }
 
 function parseNumbers(lines: string[], lineNo: number, n: number, min: number, max: number, errors: ParseError[]): number[] {

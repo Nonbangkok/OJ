@@ -1,27 +1,41 @@
 .root {
-  padding: 0.25rem 0.5rem;
+  padding: calc(0.25rem * var(--merge-text, 1)) 0.5rem;
 }
 
 .row {
   display: grid;
-  grid-template-columns: 1.75rem 1fr;
+  grid-template-columns: calc(1.75rem * var(--merge-text, 1)) 1fr;
   align-items: start;
 }
 
 .name {
-  margin: 0.75rem 0 0;
+  margin: calc(0.75rem * var(--merge-text, 1)) 0 0;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--merge-text, 1));
   font-weight: 700;
   color: var(--text-secondary);
 }
 
+/*
+ * A compact PointerRowRenderer keeps scale 1 (its inline --viz-fit is 1). Here the three rows share one
+ * scale, so the variables its rules read are set again, ahead of the inline ones, and its slots (which
+ * share the width, up to 2.75rem) may grow with it.
+ */
+.row [role='img'] {
+  --viz-fit: var(--merge-fit, 1) !important;
+  --viz-fit-text: var(--merge-text, 1) !important;
+}
+
+.row [data-index] {
+  max-width: calc(2.75rem * var(--merge-fit, 1)) !important;
+}
+
 .readout {
-  min-height: 1.5rem;
+  min-height: calc(1.5rem * var(--merge-text, 1));
   text-align: center;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--merge-text, 1));
   color: var(--text-primary);
 }
