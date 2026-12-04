@@ -4,12 +4,15 @@ import { CommandPaletteProvider } from '../../../components/shell/CommandPalette
 import submissionService from '../../../services/submissionService';
 import { useAuth } from '../../../context/AuthContext';
 import { useSearchIndex } from '../../../features/spotlight/useSearchIndex';
+import { useVisualizers, type SpotlightVisualizer } from '../../../features/spotlight/useVisualizers';
 import type { SearchIndex, UserSuggestion } from '../../../types';
 
 jest.mock('../../../services/submissionService', () => ({ __esModule: true, default: { searchUsers: jest.fn() } }));
 jest.mock('../../../features/spotlight/useSearchIndex', () => ({ useSearchIndex: jest.fn() }));
 jest.mock('../../../context/AuthContext', () => ({ useAuth: jest.fn() }));
-jest.mock('../../../context/SettingsContext', () => ({ useSettings: () => ({ isPrivateMode: false }) }));
+jest.mock('../../../features/spotlight/useVisualizers', () => ({ useVisualizers: jest.fn() }));
+let mockPrivateMode = false;
+jest.mock('../../../context/SettingsContext', () => ({ useSettings: () => ({ isPrivateMode: mockPrivateMode }) }));
 const mockToggleTheme = jest.fn();
 jest.mock('../../../context/ThemeContext', () => ({ useTheme: () => ({ theme: 'light', toggleTheme: mockToggleTheme }) }));
 
@@ -48,6 +51,12 @@ const fixtureIndex = (): SearchIndex => ({
     ],
   },
 });
+
+const fixtureVisualizers: SpotlightVisualizer[] = [
+  { slug: 'dijkstra', name: "Dijkstra's algorithm", nameTh: 'ไดค์สตรา', tags: ['graph', 'priority'], to: '/visualizer/dijkstra' },
+  { slug: 'binary-heap', name: 'Binary heap', nameTh: 'ฮีปทวิภาค', tags: ['heap', 'fixUp'], to: '/visualizer/binary-heap' },
+  { slug: 'knapsack', name: '0/1 knapsack', nameTh: 'เป้ 0/1', tags: ['dp', 'dynamic programming'], to: '/visualizer/knapsack' },
+];
 
 const asRole = (role: 'user' | 'staff') =>
   jest.mocked(useAuth).mockReturnValue({ user: { id: 1, username: 'n', role, hasAvatar: false } } as ReturnType<typeof useAuth>);
@@ -95,13 +104,15 @@ describe('CommandPalette', () => {
     asRole('user');
     jest.mocked(useSearchIndex).mockReturnValue({ index: fixtureIndex(), loading: false });
     jest.mocked(submissionService.searchUsers).mockResolvedValue([]);
+    jest.mocked(useVisualizers).mockImplementation((enabled) => (enabled ? fixtureVisualizers : null));
+    mockPrivateMode = false;
   });
   afterEach(() => jest.useRealTimers());
 
   it('opens with Ctrl+K', () => {
     renderApp();
     expect(openPalette()).toBeInTheDocument();
-    expect(screen.getByRole('combobox')).toHaveAttribute('placeholder', 'Search problems, lessons, contests, people…');
+    expect(screen.getByRole('combobox')).toHaveAttribute('placeholder', 'Search problems, lessons, visualizations, contests, people…');
   });
 
   it('does not open on / while typing', () => {
@@ -241,6 +252,48 @@ describe('CommandPalette', () => {
     expect(submissionService.searchUsers).not.toHaveBeenCalled();
   });
 
+  it('finds a visualization by name and opens its viewer', () => {
+    const router = renderApp();
+    openPalette();
+    type('dijkstra');
+    const [option] = groupOptions('Visualizations');
+    expect(option).toHaveTextContent("Dijkstra's algorithm");
+    expect(option).toHaveTextContent('Visualization · ไดค์สตรา');
+    expect(option.querySelector('mark')).toHaveTextContent(/^Dijkstra$/);
+    fireEvent.click(option);
+    expect(router.state.location.pathname).toBe('/visualizer/dijkstra');
+  });
+
+  it('finds a visualization by its Thai name or a tag', () => {
+    renderApp();
+    openPalette();
+    type('ฮีป');
+    expect(groupOptions('Visualizations')[0]).toHaveTextContent('Binary heap');
+    type('dynamic programming');
+    expect(groupOptions('Visualizations')[0]).toHaveTextContent('0/1 knapsack');
+  });
+
+  it('shows visualizations to guests in public mode, even without an index', () => {
+    asGuest();
+    jest.mocked(useSearchIndex).mockReturnValue({ index: null, loading: false });
+    renderApp();
+    openPalette();
+    type('knapsack');
+    expect(groupOptions('Visualizations')[0]).toHaveTextContent('0/1 knapsack');
+    expect(useVisualizers).toHaveBeenLastCalledWith(true);
+  });
+
+  it('hides visualizations from guests in private mode', () => {
+    asGuest();
+    mockPrivateMode = true;
+    jest.mocked(useSearchIndex).mockReturnValue({ index: null, loading: false });
+    renderApp();
+    openPalette();
+    type('knapsack');
+    expect(headings()).not.toContain('Visualizations');
+    expect(useVisualizers).toHaveBeenLastCalledWith(false);
+  });
+
   it('staff see the Hidden badge', () => {
     asRole('staff');
     renderApp();
@@ -253,6 +306,7 @@ describe('CommandPalette', () => {
 
   it('with no index, typed queries still find pages', () => {
     jest.mocked(useSearchIndex).mockReturnValue({ index: null, loading: false });
+    jest.mocked(useVisualizers).mockReturnValue(null);
     renderApp();
     openPalette();
     type('prob');

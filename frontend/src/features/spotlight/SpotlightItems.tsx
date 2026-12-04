@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { Command } from 'cmdk';
-import { BookOpen, Check, FlagCheckered, ListChecks, PaperPlaneTilt, User } from '@phosphor-icons/react';
+import { BookOpen, Check, FlagCheckered, Graph, ListChecks, PaperPlaneTilt, User } from '@phosphor-icons/react';
 import { StatusBadge, StatusMark, VerdictText } from '../../components/ui';
 import { formatTimeAgo } from '../../utils/formatters';
 import type {
   HomeContinue, SearchIndexContest, SearchIndexLesson, SearchIndexProblem, SearchIndexSubmission,
 } from '../../types';
+import type { SpotlightVisualizer } from './useVisualizers';
 import styles from '../../components/shell/CommandPalette.module.css';
 
 type Select = () => void;
@@ -91,6 +92,18 @@ export function ContestItem({ contest, ranges, value, onSelect }: {
       <FlagCheckered size={16} aria-hidden="true" />
       <Highlight text={contest.title} ranges={ranges} />
       <Aside><span className={styles.meta}>{CONTEST_STATUS_LABEL[contest.status] ?? 'Contest'}</span></Aside>
+    </Command.Item>
+  );
+}
+
+export function VisualizerItem({ visualizer, ranges, value, onSelect }: {
+  visualizer: SpotlightVisualizer; ranges?: [number, number][]; value: string; onSelect: Select;
+}) {
+  return (
+    <Command.Item value={value} onSelect={onSelect} className={styles.item}>
+      <Graph size={16} aria-hidden="true" />
+      <Highlight text={visualizer.name} ranges={ranges} />
+      <Aside><span className={styles.meta}>Visualization · {visualizer.nameTh}</span></Aside>
     </Command.Item>
   );
 }

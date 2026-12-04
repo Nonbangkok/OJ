@@ -12,14 +12,15 @@ import { SPOTLIGHT } from '../../config/constants';
 import { useSearchIndex } from '../../features/spotlight/useSearchIndex';
 import { rank } from '../../features/spotlight/fuzzy';
 import { readRecent, visibleRecent, type RecentEntry } from '../../features/spotlight/recent';
+import { useVisualizers, type SpotlightVisualizer } from '../../features/spotlight/useVisualizers';
 import {
-  ContestItem, ContinueItem, LessonItem, PersonItem, ProblemItem, SubmissionItem,
+  ContestItem, ContinueItem, LessonItem, PersonItem, ProblemItem, SubmissionItem, VisualizerItem,
 } from '../../features/spotlight/SpotlightItems';
 import type { SearchIndex, SearchIndexLesson, SearchIndexProblem, UserSuggestion } from '../../types';
 import { navItemsFor } from './navItems';
 import styles from './CommandPalette.module.css';
 
-const LIMIT = { problems: 8, lessons: 5, contests: 5, people: 5, submissions: 3, recent: 5 } as const;
+const LIMIT = { problems: 8, lessons: 5, visualizers: 5, contests: 5, people: 5, submissions: 3, recent: 5 } as const;
 const THEME_ACTION = 'Toggle theme';
 /** Among equal scores: attempted, then solved, then untried. */
 const STATUS_ORDER = { attempted: 0, solved: 1 } as const;
@@ -39,6 +40,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const { isPrivateMode } = useSettings();
   const { toggleTheme } = useTheme();
   const { index, loading } = useSearchIndex(true);
+  // Same gate as the /visualizer routes (PrivateRoute).
+  const visualizers = useVisualizers(Boolean(user) || !isPrivateMode);
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   // Read once per opening: the palette mounts each time it opens.
@@ -65,14 +68,14 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const allPages = navItemsFor(user?.role ?? null, { privateMode: isPrivateMode });
   const pages = live ? rank(live, allPages, (p) => [{ text: p.label }]).map((hit) => hit.item) : allPages;
   const showTheme = !live || rank(live, [THEME_ACTION], (text) => [{ text }]).length > 0;
-  const groups = live ? typedGroups(live, index, user ? userResult : null, go) : openingGroups(user ? index : null, recentEntries, go);
+  const groups = live ? typedGroups(live, index, visualizers, user ? userResult : null, go) : openingGroups(user ? index : null, recentEntries, go);
 
   return (
     <Dialog open title="Search" onClose={onClose} initialFocusRef={inputRef}>
       <Command shouldFilter={false} label="Search" className={styles.command}>
         <div className={styles.inputRow}>
           <MagnifyingGlass size={16} aria-hidden="true" />
-          <Command.Input ref={inputRef} value={query} onValueChange={setQuery} placeholder="Search problems, lessons, contests, people…" className={styles.input} />
+          <Command.Input ref={inputRef} value={query} onValueChange={setQuery} placeholder="Search problems, lessons, visualizations, contests, people…" className={styles.input} />
         </div>
         <Command.List className={styles.list}>
           {/* Before the first index arrives, an empty list means "not yet", not "nothing". */}
@@ -155,6 +158,7 @@ function recentItem(entry: RecentEntry, index: SearchIndex, go: (to: string) => 
 function typedGroups(
   live: string,
   index: SearchIndex | null,
+  visualizers: SpotlightVisualizer[] | null,
   people: { term: string; items: UserSuggestion[] } | null,
   go: (to: string) => void,
 ): Group[] {
@@ -162,7 +166,6 @@ function typedGroups(
   if (index) {
     const problems = rank(live, index.problems, (p) => [{ text: p.title }, { text: p.id, isId: true }], byStatus, LIMIT.problems);
     const lessons = rank(live, index.lessons, (l) => [{ text: l.title }, { text: l.trackTitle }], undefined, LIMIT.lessons);
-    const contests = rank(live, index.contests, (c) => [{ text: c.title }], undefined, LIMIT.contests);
     groups.push(
       { key: 'problems', heading: 'Problems', score: problems[0]?.score ?? 0, items: problems.map((hit) => (
         <ProblemItem key={hit.item.id} value={`problem-${hit.item.id}`} problem={hit.item} ranges={titleRanges(hit)}
@@ -172,14 +175,27 @@ function typedGroups(
         <LessonItem key={hit.item.slug} value={`lesson-${hit.item.slug}`} lesson={hit.item} ranges={titleRanges(hit)}
           onSelect={() => go(lessonPath(hit.item))} />
       )) },
-      { key: 'contests', heading: 'Contests', score: contests[0]?.score ?? 0, items: contests.map((hit) => (
-        <ContestItem key={hit.item.id} value={`contest-${hit.item.id}`} contest={hit.item} ranges={titleRanges(hit)}
-          onSelect={() => go(`/contests/${hit.item.id}`)} />
-      )) },
     );
-    // Stable sort: equal scores keep Problems, Lessons, Contests.
-    groups.sort((a, b) => b.score - a.score);
   }
+  if (visualizers) {
+    // Name, Thai name, slug words, then tags (e.g. "dp", "ฮีป").
+    const hits = rank(live, visualizers, (v) => [
+      { text: v.name }, { text: v.nameTh }, { text: v.slug }, ...v.tags.map((text) => ({ text })),
+    ], undefined, LIMIT.visualizers);
+    groups.push({ key: 'visualizers', heading: 'Visualizations', score: hits[0]?.score ?? 0, items: hits.map((hit) => (
+      <VisualizerItem key={hit.item.slug} value={`visualizer-${hit.item.slug}`} visualizer={hit.item} ranges={titleRanges(hit)}
+        onSelect={() => go(hit.item.to)} />
+    )) });
+  }
+  if (index) {
+    const contests = rank(live, index.contests, (c) => [{ text: c.title }], undefined, LIMIT.contests);
+    groups.push({ key: 'contests', heading: 'Contests', score: contests[0]?.score ?? 0, items: contests.map((hit) => (
+      <ContestItem key={hit.item.id} value={`contest-${hit.item.id}`} contest={hit.item} ranges={titleRanges(hit)}
+        onSelect={() => go(`/contests/${hit.item.id}`)} />
+    )) });
+  }
+  // Stable sort: equal scores keep Problems, Lessons, Visualizations, Contests.
+  groups.sort((a, b) => b.score - a.score);
   // Compare with the live query: results for an older query are hidden at once.
   const users = people && people.term === live ? people.items.slice(0, LIMIT.people) : [];
   groups.push({ key: 'people', heading: 'People', score: -Infinity, items: users.map((u) => (
