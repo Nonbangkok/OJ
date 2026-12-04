@@ -1,7 +1,9 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
 import { ArrowLeft } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
+import { VISUALIZER } from '../../config/constants';
 import { ActionMenu, Button, InlineError } from '../../components/ui';
+import { CanvasSizeContext, MotionLayer, motionDuration, useMeasureCanvas } from './motion';
 import { CodePanel } from './panels/CodePanel';
 import { InputDialog } from './panels/InputDialog';
 import { LessonLinks } from './panels/LessonLinks';
@@ -19,7 +21,7 @@ interface InputState {
 }
 
 /** Phones start with Code and Variables folded so the canvas, narration and player come first. */
-const startsFolded = () => typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px)').matches;
+const startsFolded = () => typeof window.matchMedia === 'function' && window.matchMedia(VISUALIZER.PHONE_QUERY).matches;
 
 const withDefaults = (module: AnyAlgorithmModule, options?: Options): Options => ({
   ...Object.fromEntries(module.options.map((o) => [o.key, o.defaultValue])),
@@ -89,6 +91,7 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
   const code = useMemo(() => (module.codeFor ? module.codeFor(input.options) : module.code), [module, input.options]);
   const player = usePlayer(steps.length, steps);
   usePlayerKeys(player);
+  const [canvas, canvasRef] = useMeasureCanvas();
 
   const apply = (text: string, options: Options) => {
     player.pause();
@@ -98,13 +101,25 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
 
   const step = steps[player.index];
   const { Renderer } = module;
+  // Motion between consecutive steps only (Next, Prev, Play); a jump or a new trace simply shows the step.
+  const motion = { stepKey: step, singleStep: player.navigation === 'step', duration: motionDuration(player.speed) };
 
   return (
     <>
       <div className={styles.layout}>
         <div className={styles.stage}>
-          <div className={styles.canvas} aria-label="Visualization" role="region">
-            {step ? <Renderer view={step.view} /> : <InlineError message="This input could not be traced." />}
+          <div
+            ref={canvasRef}
+            className={styles.canvas}
+            aria-label="Visualization"
+            role="region"
+            style={{ '--viz-scale': canvas.scale } as CSSProperties}
+          >
+            <CanvasSizeContext value={canvas}>
+              <MotionLayer {...motion} trackHeight={!canvas.phone} className={styles.canvasLayer}>
+                {step ? <Renderer view={step.view} /> : <InlineError message="This input could not be traced." />}
+              </MotionLayer>
+            </CanvasSizeContext>
           </div>
           <div className={styles.narration}>
             <Narration index={player.index} total={steps.length} text={step?.narration ?? ''} playing={player.playing} />
@@ -143,7 +158,9 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
           <details className={`${styles.panel} ${styles.vars}`} open={panelsOpen}>
             <summary id={varsTitleId} className={styles.panelTitle}>Variables</summary>
             <div className={styles.varsBody}>
-              <VariablesPanel vars={step?.vars ?? {}} prev={player.index > 0 ? steps[player.index - 1]?.vars : undefined} labelledBy={varsTitleId} />
+              <MotionLayer {...motion} trackHeight={false}>
+                <VariablesPanel vars={step?.vars ?? {}} prev={player.index > 0 ? steps[player.index - 1]?.vars : undefined} labelledBy={varsTitleId} />
+              </MotionLayer>
             </div>
           </details>
         </div>

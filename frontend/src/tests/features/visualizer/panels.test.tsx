@@ -10,7 +10,7 @@ import { arrayVar, dequeVar, matrixVar, pairsVar, queueVar, stackVar } from '../
 import { VISUALIZER } from '../../../config/constants';
 
 const makePlayer = (over: Partial<Player> = {}): Player => ({
-  index: 2, playing: false, speed: 1, setIndex: jest.fn(), next: jest.fn(), prev: jest.fn(),
+  index: 2, playing: false, speed: 1, navigation: 'jump', setIndex: jest.fn(), next: jest.fn(), prev: jest.fn(),
   first: jest.fn(), last: jest.fn(), toggle: jest.fn(), pause: jest.fn(), setSpeed: jest.fn(), ...over,
 });
 

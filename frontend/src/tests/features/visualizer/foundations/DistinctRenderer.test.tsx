@@ -21,7 +21,9 @@ describe('DistinctRenderer', () => {
     expect(screen.getByTestId('printed').textContent).toBe('printed: 3 4 4 3');
     const mid = steps.find((s) => s.view.window && s.view.window[1] - s.view.window[0] === 3) as (typeof steps)[number];
     render(<distinct.Renderer view={mid.view} />);
-    expect(screen.getAllByTestId('window-bar').length).toBeGreaterThanOrEqual(4);
+    // One bar spans the four cells of the window.
+    const bar = screen.getByTestId('window-bar');
+    expect(Number(bar.getAttribute('data-to')) - Number(bar.getAttribute('data-from'))).toBe(3);
   });
 
   it('fits twelve distinct values: twelve cnt columns', () => {

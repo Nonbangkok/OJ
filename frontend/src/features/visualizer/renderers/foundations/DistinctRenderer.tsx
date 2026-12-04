@@ -18,7 +18,8 @@ export default function DistinctRenderer({ view }: { view: DistinctView }) {
   const { vals, counts, touched, distinct, printed } = view;
   return (
     <div className={styles.root}>
-      <PointerRowRenderer view={view} />
+      {/* scale 1: the row shares the canvas with the cnt strip below (the W1 wave sizes this drawing). */}
+      <PointerRowRenderer view={view} scale={1} />
       {counts.length > 0 && (
         <table className={styles.strip} aria-label="cnt by value rank">
           <tbody>

@@ -29,7 +29,21 @@ describe('GridRenderer', () => {
     expect(cells[3].className).toMatch(/current/);
     expect(cells[2].className).toMatch(/frontier/);
     expect(cells[0].className).toMatch(/visited/);
-    expect(cells[4].className).toMatch(/probe/);
-    expect(cells[0].className).not.toMatch(/probe/);
+    // The probe is one outline over its cell, keyed so it slides from cell to cell.
+    const probe = screen.getByTestId('grid-probe');
+    expect([probe.getAttribute('data-row'), probe.getAttribute('data-col')]).toEqual(['1', '1']);
+    // Absolutely positioned, it must name both lines: an auto end line would stretch it to the grid's edge.
+    expect(probe.style.gridRow).toBe('2 / span 1');
+    expect(probe.style.gridColumn).toBe('2 / span 1');
+    expect(probe.getAttribute('data-motion-key')).toBe('probe');
+  });
+
+  it('keys every cell with its state and distance, so a cell pulses as it changes', () => {
+    render(<GridRenderer view={view} />);
+    const cells = screen.getAllByTestId('grid-cell');
+    expect(cells[0].getAttribute('data-motion-key')).toBe('cell-0-0');
+    expect(cells[0].getAttribute('data-motion-value')).toBe('visited:0');
+    expect(cells[1].getAttribute('data-motion-value')).toBeNull();
+    expect(cells[4].getAttribute('data-motion-value')).toBe('open:2');
   });
 });
