@@ -5,6 +5,7 @@ import minCostStones from '../../../../features/visualizer/algorithms/dp-search/
 import lisQuadratic from '../../../../features/visualizer/algorithms/dp-search/lisQuadratic';
 import coinChange from '../../../../features/visualizer/algorithms/dp-search/coinChange';
 import noThreeWorkdays from '../../../../features/visualizer/algorithms/dp-search/noThreeWorkdays';
+import waterJug from '../../../../features/visualizer/algorithms/dp-search/waterJug';
 import type { AlgorithmModule, Options } from '../../../../features/visualizer/types';
 
 /**
@@ -22,6 +23,7 @@ const CASES: [string, AlgorithmModule<any, any>, string, Options[]][] = [
   ['min-cost-stones', minCostStones, '04-dynamic-programming/dp-basics.md', [{}]],
   ['lis-quadratic', lisQuadratic, '04-dynamic-programming/dp-basics.md', [{}]],
   ['no-three-workdays', noThreeWorkdays, '04-dynamic-programming/dp-basics.md', [{}]],
+  ['water-jug-bfs', waterJug, '03-search/state-space-search.md', [{}]],
   ['coin-change', coinChange, '04-dynamic-programming/dp-basics.md', [{ variant: 'combos' }, { variant: 'orders' }, { variant: 'fewest' }]],
 ];
 

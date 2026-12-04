@@ -150,3 +150,33 @@ export function WorkdaysIllustration() {
     </Svg>
   );
 }
+
+/** The (a, b) grid with BFS distances spreading out from (0, 0): done cells solid, queued cells dashed. */
+export function WaterJugIllustration() {
+  const dist = [
+    [0, 2, 3, 4],
+    [1, 3, 4, 5],
+    [2, 4, 5, 6],
+  ];
+  const queued = (r: number, c: number) => dist[r][c] >= 5;
+  const x = (c: number) => 38 + c * 32;
+  const y = (r: number) => 12 + r * 26;
+  return (
+    <Svg>
+      {dist.map((row, r) =>
+        row.map((d, c) => {
+          const color = r === 0 && c === 0 ? 'var(--viz-current)' : queued(r, c) ? 'var(--viz-frontier)' : 'var(--viz-visited)';
+          return (
+            <g key={`${r}${c}`} style={{ color }}>
+              <rect x={x(c)} y={y(r)} width={28} height={22} rx={4} fill="none" stroke="currentColor" strokeWidth={r === 0 && c === 0 ? 3.5 : 2} strokeDasharray={queued(r, c) ? '4 3' : undefined} />
+              <text x={x(c) + 14} y={y(r) + 15} textAnchor="middle" fontSize="12" style={{ fill: 'var(--text-primary)' }}>{d}</text>
+            </g>
+          );
+        }),
+      )}
+      <path d={`M${x(3) + 28} ${y(2)} v8 h-8 z`} fill="var(--viz-result)" transform="translate(-9 -8)" />
+      <text x={12} y={y(1) + 15} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-muted)' }}>a</text>
+      <text x={x(1) + 14} y={92} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-muted)' }}>b</text>
+    </Svg>
+  );
+}

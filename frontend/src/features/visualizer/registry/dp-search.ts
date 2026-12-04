@@ -1,4 +1,4 @@
-import { FibMemoIllustration, MinCostStonesIllustration, LisIllustration, CoinChangeIllustration, WorkdaysIllustration } from '../illustrations/dp-search';
+import { FibMemoIllustration, MinCostStonesIllustration, LisIllustration, CoinChangeIllustration, WorkdaysIllustration, WaterJugIllustration } from '../illustrations/dp-search';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -97,5 +97,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(n)',
     Illustration: WorkdaysIllustration,
     load: () => import('../algorithms/dp-search/noThreeWorkdays'),
+  },
+  {
+    slug: 'water-jug-bfs',
+    name: 'Water jug BFS over states',
+    nameTh: 'เหยือกน้ำสองใบ (BFS บน state)',
+    tags: ['water jug', 'jugs', 'bfs', 'state space', 'state', 'queue', 'shortest', 'visited', 'dist', 'เหยือกน้ำ', 'บีเอฟเอส', 'ก้าวน้อยที่สุด', 'ชั้น', 'คิว'],
+    track: 'intermediate',
+    order: 312,
+    lessonSlug: 'state-space-search',
+    summaryTh: 'BFS บน state (a, b) ของเหยือกสองใบ: ไล่เป็นชั้นจาก (0,0) เจอเป้าหมายครั้งแรกคือจำนวนก้าวน้อยที่สุด',
+    howItWorksTh:
+      'state คือคู่ (a, b) น้ำในเหยือก A กับ B มี (A + 1)(B + 1) แบบ แต่ละ state ทำได้หกอย่าง เติมเต็ม เททิ้ง และเทจากใบหนึ่งไปอีกใบ '
+      + 'BFS เริ่มที่ (0,0) ด้วย dist = 0 หยิบ state ที่หัวคิวออกมา ถ้า a หรือ b เท่ากับ D ก็จบ (เจอครั้งแรกคือก้าวน้อยที่สุด เพราะคิวเรียงตามระยะ) '
+      + 'ไม่อย่างนั้นลองทั้งหกแบบ ตัวที่ dist ยังเป็น -1 ก็จด dist + 1 แล้วเข้าคิว (จดตอน push ไม่ใช่ตอน pop) ตัวที่เคยเห็นแล้วไม่เข้าคิวซ้ำ '
+      + 'ในภาพตารางคือทุก state เลขในช่องคือ dist เส้นประคือรอในคิว ตารางด้านล่างคือ state ที่เจอในแต่ละชั้น ทุก state เข้าคิวไม่เกินหนึ่งครั้ง งานรวมจึงเป็น O(S · 6)',
+    complexity: 'O(A·B)',
+    Illustration: WaterJugIllustration,
+    load: () => import('../algorithms/dp-search/waterJug'),
   },
 ];
