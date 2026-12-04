@@ -1,14 +1,14 @@
 .root {
   padding: 0.75rem 0.5rem;
-  overflow-x: auto;
+  /* A tall tree scrolls inside the canvas instead of shrinking its labels. */
+  max-height: 100cqh;
+  overflow: auto;
 }
 
-/* Drawn near 1:1 from its own width; shrinks with the canvas down to an inline min-width, then scrolls. */
+/* Drawn near 1:1 from its own width; shrinks with the canvas down to an inline min-width, then scrolls sideways; height never shrinks it (the .root scrolls vertically). */
 .svg {
   display: block;
   max-width: 100%;
-  /* Fits the wide viewer's canvas height (a size container); 100cqh is the viewport height elsewhere. */
-  max-height: calc(100cqh - 3.5rem);
   height: auto;
   margin: 0 auto;
   font-variant-numeric: tabular-nums;

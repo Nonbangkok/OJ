@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { render, screen } from '@testing-library/react';
 import DistMatrixRenderer, {
   CELL_REM,
@@ -63,5 +65,19 @@ describe('DistMatrixRenderer', () => {
       <DistMatrixRenderer view={view({ labels, cells: labels.map(() => labels.map(() => 99)), k: 7, current: [7, 7] })} />,
     );
     expect(container.querySelectorAll('td')).toHaveLength(64);
+  });
+
+  it('has CSS that matches CELL_REM / GAP_REM, and a 3-digit value (693) fits the cell', () => {
+    const css = readFileSync(join(__dirname, '../../../../features/visualizer/renderers/graphs/DistMatrixRenderer.module.css'), 'utf8');
+    const cell = /\.cell\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    const table = /\.table\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(parseFloat(/min-width:\s*([\d.]+)rem/.exec(cell)?.[1] ?? 'NaN')).toBe(CELL_REM);
+    expect(parseFloat(/border-spacing:\s*([\d.]+)rem/.exec(table)?.[1] ?? 'NaN')).toBe(GAP_REM);
+    const fontRem = parseFloat(/font-size:\s*([\d.]+)rem/.exec(cell)?.[1] ?? 'NaN');
+    const border = 2 / 16; // 2px each side, in rem
+    // three tabular digits are about 0.62em each; they must fit inside the cell's content box
+    expect(3 * 0.62 * fontRem).toBeLessThanOrEqual(CELL_REM - 2 * border);
+    render(<DistMatrixRenderer view={view({ cells: [[0, 693, null], [693, 0, 4], [null, 4, 0]] })} />);
+    expect(screen.getAllByTestId('dist-cell')[1].textContent).toBe('693');
   });
 });

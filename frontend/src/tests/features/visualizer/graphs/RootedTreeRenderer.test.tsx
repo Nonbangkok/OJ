@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { render, screen } from '@testing-library/react';
 import RootedTreeRenderer, { type RootedTreeView } from '../../../../features/visualizer/renderers/graphs/RootedTreeRenderer';
 import { BOTTOM, LEVEL, R, SLOT, TOP, layoutRootedTree } from '../../../../features/visualizer/renderers/graphs/rootedTreeLayout';
@@ -96,5 +98,28 @@ describe('RootedTreeRenderer', () => {
       expect(cy - r).toBeGreaterThanOrEqual(0);
       expect(cy + r).toBeLessThanOrEqual(H);
     }
+  });
+});
+
+describe('RootedTreeRenderer on-screen scale', () => {
+  const css = readFileSync(join(__dirname, '../../../../features/visualizer/renderers/graphs/RootedTreeRenderer.module.css'), 'utf8');
+  const rule = (sel: string) => new RegExp(`(^|\\n)${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(css)?.[2] ?? '';
+
+  it('never shrinks a deep chain with the canvas height: no max-height on the svg, the root scrolls instead', () => {
+    expect(rule('.svg')).not.toMatch(/max-height/);
+    expect(rule('.svg')).not.toMatch(/(^|[^-])height:(?!\s*auto)/);
+    expect(rule('.root')).toMatch(/overflow:\s*auto/);
+  });
+
+  it('draws a 10-node chain at 1.25x with a >= 0.85x floor, so 13px labels stay >= 11px on screen', () => {
+    const chain = fromParents(...Array.from({ length: 9 }, (_, i) => i + 1));
+    render(<RootedTreeRenderer view={view(chain)} />);
+    const svg = screen.getByRole('img');
+    const g = layoutRootedTree(chain);
+    expect(Number(svg.getAttribute('height'))).toBeCloseTo(g.H * 1.25);
+    expect(Number(svg.getAttribute('width'))).toBeCloseTo(g.W * 1.25);
+    const minW = parseFloat((svg as unknown as HTMLElement).style.minWidth);
+    expect(minW / g.W).toBeGreaterThanOrEqual(0.85 - 0.01);
+    expect(13 * (minW / g.W)).toBeGreaterThanOrEqual(11);
   });
 });
