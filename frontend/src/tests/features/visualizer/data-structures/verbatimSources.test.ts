@@ -5,14 +5,15 @@ import shiftingElements from '../../../../features/visualizer/algorithms/data-st
 import arrayStack from '../../../../features/visualizer/algorithms/data-structures/arrayStack';
 import ringBuffer from '../../../../features/visualizer/algorithms/data-structures/ringBuffer';
 import heapOperations from '../../../../features/visualizer/algorithms/data-structures/heapOperations';
+import { CP_AUTHOR_HEADER_PROBLEMS, describeWithCpAuthor } from '../cpAuthorPath';
 
 /** The sibling CP-Author checkout, like the backend suites (skipped when it is absent). */
 const PROBLEMS = process.env.HEADER_PROBLEMS_CONTENT
   ? path.join(process.env.HEADER_PROBLEMS_CONTENT, 'problems')
-  : path.resolve(__dirname, '../../../../../../../CP-Author/header-problems/problems');
+  : path.join(CP_AUTHOR_HEADER_PROBLEMS, 'problems');
 const LIB = path.resolve(PROBLEMS, '../lib');
 const present = fs.existsSync(PROBLEMS);
-const maybe = present ? describe : describe.skip;
+const maybe = describeWithCpAuthor(present, 'header-problems/problems');
 
 const rstrip = (l: string): string => l.replace(/\s+$/, '');
 const indentOf = (l: string): number => l.length - l.trimStart().length;

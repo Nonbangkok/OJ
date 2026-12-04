@@ -1,19 +1,21 @@
 import fs from 'fs';
 import path from 'path';
+import { CP_AUTHOR_LESSONS, describeWithCpAuthor } from './cpAuthorPath';
 import { VISUALIZERS } from '../../../features/visualizer/registry';
 import type { AnyAlgorithmModule, Options, OptionSpec } from '../../../features/visualizer/types';
 
 /**
  * Catalog-wide guard for the spec's main anti-goal: a visualization must never disagree with the lesson's code.
- * Every entry's shown code, and every `codeFor` variant over all option combinations, must be one contiguous
- * piece of its CP-Author lesson file (trailing whitespace ignored). This runs over the whole registry, so a new
+ * Every entry's shown code, and every `codeFor` variant over all option combinations, must be whole lines of ONE
+ * fenced code block of its CP-Author lesson (trailing whitespace ignored). The lesson is found the way the Learn API
+ * finds it: `lessonSlug` is a `lessons[].slug` in some `module.json`, whose `file` is the lesson. An unknown slug fails. This runs over the whole registry, so a new
  * entry is checked without anyone remembering to add it to a per-wave test.
  *
  * EXCEPTIONS are entries whose code is not one contiguous piece of the lesson on purpose. Each one names the
  * per-wave test that checks it line for line instead. An exception that is no longer needed fails this test.
- * The suite skips when the sibling CP-Author checkout is absent.
+ * The suite skips when the sibling CP-Author checkout is absent, and fails under CI (see cpAuthorPath.ts).
  */
-const LESSONS = path.resolve(process.cwd(), '..', '..', 'CP-Author', 'lessons');
+const LESSONS = CP_AUTHOR_LESSONS;
 
 const EXCEPTIONS: Record<string, string> = {
   recursion: 'joins three lesson blocks and trims main; foundations-b/verbatim.test.ts checks each run',
@@ -45,13 +47,30 @@ function onlyLessonEdits(base: string, variant: string, edits: [string, string][
   return a.every((line, i) => line === b[i] || edits.some(([from, to]) => line.trim() === from && b[i].trim() === to));
 }
 
+/** Learn slug -> lesson file, read from every module.json (`lessons[].slug` / `lessons[].file`). */
 function findLessonFiles(dir: string, out: Map<string, string>): Map<string, string> {
   for (const name of fs.readdirSync(dir)) {
     const full = path.join(dir, name);
     if (fs.statSync(full).isDirectory()) findLessonFiles(full, out);
-    else if (name.endsWith('.md')) out.set(name.slice(0, -3), full);
+    else if (name === 'module.json') {
+      const meta = JSON.parse(fs.readFileSync(full, 'utf8')) as { lessons?: { slug: string; file: string }[] };
+      for (const l of meta.lessons ?? []) out.set(l.slug, path.join(dir, l.file));
+    }
   }
   return out;
+}
+
+/** The bodies of the lesson's fenced code blocks, each wrapped in newlines so a match must start and end on a line. */
+function fencedBlocks(lesson: string): string[] {
+  const blocks: string[] = [];
+  let current: string[] | null = null;
+  for (const line of lesson.split('\n')) {
+    if (/^\s*```/.test(line)) {
+      if (current) blocks.push(`\n${current.join('\n')}\n`);
+      current = current ? null : [];
+    } else if (current) current.push(line);
+  }
+  return blocks;
 }
 
 function optionCombos(specs: OptionSpec[]): Options[] {
@@ -71,17 +90,18 @@ function shownCodes(module: AnyAlgorithmModule): string[] {
 
 const have = fs.existsSync(LESSONS);
 
-(have ? describe : describe.skip)('every catalog entry shows its lesson code verbatim', () => {
+describeWithCpAuthor(have, 'the lessons folder')('every catalog entry shows its lesson code verbatim', () => {
   const lessons = have ? findLessonFiles(LESSONS, new Map()) : new Map<string, string>();
 
   it.each(VISUALIZERS.map((e) => [e.slug, e] as const))('%s', async (slug, entry) => {
     const file = lessons.get(entry.lessonSlug);
-    expect(file).toBeDefined();
-    const lesson = norm(fs.readFileSync(file as string, 'utf8'));
+    expect({ lessonSlug: entry.lessonSlug, found: file !== undefined }).toEqual({ lessonSlug: entry.lessonSlug, found: true });
+    const blocks = fencedBlocks(norm(fs.readFileSync(file as string, 'utf8')));
+    const inOneFence = (code: string) => blocks.some((b) => b.includes(`\n${norm(code)}\n`));
     const module = (await entry.load()).default;
     const edits = LESSON_EDITS[slug] ?? [];
     const offending = shownCodes(module).filter(
-      (code) => !lesson.includes(norm(code)) && !(code !== module.code && edits.length > 0 && onlyLessonEdits(module.code, code, edits)),
+      (code) => !inOneFence(code) && !(code !== module.code && edits.length > 0 && onlyLessonEdits(module.code, code, edits)),
     );
     if (EXCEPTIONS[slug]) {
       // Stale exception: the code became a contiguous copy, so the exception should go.

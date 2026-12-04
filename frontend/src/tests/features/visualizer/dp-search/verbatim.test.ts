@@ -9,6 +9,7 @@ import waterJug from '../../../../features/visualizer/algorithms/dp-search/water
 import meetInTheMiddle from '../../../../features/visualizer/algorithms/dp-search/meetInTheMiddle';
 import maxSubarrayDc from '../../../../features/visualizer/algorithms/dp-search/maxSubarrayDc';
 import type { AlgorithmModule, Options } from '../../../../features/visualizer/types';
+import { CP_AUTHOR_LESSONS, describeWithCpAuthor } from '../cpAuthorPath';
 
 /**
  * The anti-goal of the Visualizer: it never disagrees with the lesson's code. Every line a module shows
@@ -17,7 +18,7 @@ import type { AlgorithmModule, Options } from '../../../../features/visualizer/t
  * The lesson repo sits next to this one; the test skips when it is absent.
  */
 const TRIMMED = '(trimmed';
-const LESSONS = path.resolve(__dirname, '../../../../../../../CP-Author/lessons/intermediate');
+const LESSONS = path.join(CP_AUTHOR_LESSONS, 'intermediate');
 const available = fs.existsSync(LESSONS);
 
 const CASES: [string, AlgorithmModule<any, any>, string, Options[]][] = [
@@ -33,7 +34,7 @@ const CASES: [string, AlgorithmModule<any, any>, string, Options[]][] = [
 
 const rstrip = (s: string) => s.replace(/\s+$/, '');
 
-(available ? describe : describe.skip)('shown code is verbatim from the lesson', () => {
+describeWithCpAuthor(available, 'lessons/intermediate')('shown code is verbatim from the lesson', () => {
   it.each(CASES)('%s', (_name, module, lessonFile, variants) => {
     const lessonText = fs.readFileSync(path.join(LESSONS, lessonFile), 'utf8').split('\n').map(rstrip).join('\n');
     const lesson = new Set(lessonText.split('\n'));

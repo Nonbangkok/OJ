@@ -1,9 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { entries } from '../../../../features/visualizer/registry/graphs';
+import { CP_AUTHOR_LESSONS, describeWithCpAuthor } from '../cpAuthorPath';
 
-// frontend/src/tests/features/visualizer/graphs -> the repo root is six levels up; CP-Author is its sibling.
-const LESSONS = join(__dirname, '../../../../../../..', 'CP-Author', 'lessons');
+// The CP-Author checkout is resolved by cpAuthorPath.ts.
+const LESSONS = CP_AUTHOR_LESSONS;
 const present = existsSync(LESSONS);
 
 function lessonFile(slug: string): string {
@@ -25,7 +26,7 @@ const optionCombos = (specs: { key: string; choices: { value: string }[] }[]): R
     [{}],
   );
 
-(present ? describe : describe.skip)('shown code is the lesson code, verbatim', () => {
+describeWithCpAuthor(present, 'the lessons folder')('shown code is the lesson code, verbatim', () => {
   it.each(entries.map((e) => [e.slug, e] as const))('%s', async (_slug, entry) => {
     const lesson = readFileSync(lessonFile(entry.lessonSlug), 'utf8');
     const lessonLines = new Set(lesson.split('\n').map(trimEnd));
