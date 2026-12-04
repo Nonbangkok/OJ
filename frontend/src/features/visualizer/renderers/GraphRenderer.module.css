@@ -1,0 +1,115 @@
+.root {
+  padding: 0.75rem 0.5rem;
+}
+
+/* Fills the canvas cell; only a very tall window is capped, so the drawing never dwarfs the page. */
+.svg {
+  display: block;
+  width: 100%;
+  max-height: 80vh;
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Edges: width and dashing carry the state besides colour. */
+.edge path {
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.edge_active path {
+  stroke: var(--viz-read);
+  stroke-width: 3.5;
+}
+
+.edge_tree path {
+  stroke: var(--viz-visited);
+  stroke-width: 3.5;
+}
+
+.edge_active .weight {
+  fill: var(--viz-read);
+}
+
+.edge_tree .weight {
+  fill: var(--viz-visited);
+}
+
+.weight {
+  font-weight: 600;
+  fill: var(--text-muted);
+  /* A halo in the page colour keeps the weight readable where it crosses a line. */
+  paint-order: stroke;
+  stroke: var(--background-primary);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.arrow_idle {
+  fill: var(--viz-muted);
+}
+
+.arrow_active {
+  fill: var(--viz-read);
+}
+
+.arrow_tree {
+  fill: var(--viz-visited);
+}
+
+/* Nodes: dashed = waiting in the queue, thick = settled, thickest = being processed. */
+.node circle {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.node_frontier circle {
+  stroke: var(--viz-frontier);
+  stroke-width: 3;
+  stroke-dasharray: 4 3;
+}
+
+.node_settled circle {
+  stroke: var(--viz-visited);
+  stroke-width: 3;
+}
+
+.node_current circle {
+  stroke: var(--viz-current);
+  stroke-width: 4.5;
+}
+
+.nodeId {
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.dist {
+  font-weight: 600;
+  fill: var(--text-muted);
+  /* Same halo as the weights: an edge leaving the node downwards passes under this label. */
+  paint-order: stroke;
+  stroke: var(--background-primary);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.node_current .dist {
+  fill: var(--viz-current);
+}
+
+.node_settled .dist {
+  fill: var(--viz-visited);
+}
+
+.node_frontier .dist {
+  fill: var(--viz-frontier);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .edge path,
+  .node circle {
+    transition: stroke 0.2s ease, stroke-width 0.2s ease;
+  }
+}

@@ -3,6 +3,7 @@ import cpp from 'highlight.js/lib/languages/cpp';
 import java from 'highlight.js/lib/languages/java';
 import python from 'highlight.js/lib/languages/python';
 import type { LearnLessonProblem } from '../../types';
+import { problemPath } from './paths';
 
 /**
  * Turns a lesson's stored HTML (sanitized at import, spec §4) into the HTML the
@@ -48,8 +49,6 @@ function statusShape(doc: Document, path: string): SVGSVGElement {
   svg.append(stroke);
   return svg;
 }
-
-export const problemPath = (id: string): string => `/problems/${encodeURIComponent(id)}`;
 
 const languageOf = (code: Element): string | null => {
   const match = /(?:^|\s)language-([A-Za-z0-9_+-]+)/.exec(code.getAttribute('class') ?? '');

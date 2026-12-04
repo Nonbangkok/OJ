@@ -92,6 +92,14 @@ export const SPOTLIGHT = {
   PEOPLE_DEBOUNCE_MS: 200,
 } as const;
 
+/** Algorithm visualizer: trace size cap, autoplay base interval (ms at 1x), speed choices, variable-panel array preview length. */
+export const VISUALIZER = {
+  MAX_STEPS: 5000,
+  BASE_STEP_MS: 800,
+  SPEEDS: [0.5, 1, 2, 4],
+  VAR_ARRAY_PREVIEW: 16,
+} as const;
+
 /**
  * Learn pages. COMPACT_QUERY must match the `max-width: 1100px` block in
  * features/learn/Learn.module.css: below it the lesson's rail moves above the

@@ -133,6 +133,30 @@ describe('ActionMenu', () => {
         });
     });
 
+    describe('rich item content', () => {
+        it('shows `content` in place of the label and keeps `label` as the typeahead text', async () => {
+            const user = setupUser();
+            const onPick = jest.fn();
+            renderMenu({
+                items: [
+                    { key: 'a', label: 'Alpha', onClick: jest.fn() },
+                    { key: 'b', label: 'Range Count', content: <span><strong>P0002</strong> Range Count <em>Solved</em></span>, onClick: onPick },
+                ],
+            });
+            trigger().focus();
+            await user.keyboard('{Enter}');
+            const items = await screen.findAllByRole('menuitem');
+            await waitFor(() => expect(items[0]).toHaveFocus());
+            expect(items[1]).toHaveTextContent('P0002 Range Count Solved');
+            expect(within(items[1]).getByText('Solved').tagName).toBe('EM');
+            expect(items[0]).toHaveTextContent('Alpha');
+            await user.keyboard('r');
+            await waitFor(() => expect(items[1]).toHaveFocus());
+            await user.keyboard('{Enter}');
+            expect(onPick).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('accessibility', () => {
         it('keeps menu/menuitem roles and trigger aria wiring through the portal', () => {
             renderMenu();

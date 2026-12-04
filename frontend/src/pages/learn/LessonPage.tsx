@@ -12,9 +12,8 @@ import learnService from '../../services/learnService';
 import { useRecordRecent } from '../../features/spotlight/useRecordRecent';
 import { markSearchIndexStale } from '../../features/spotlight/useSearchIndex';
 import LessonContent from '../../features/learn/LessonContent';
-import { problemPath } from '../../features/learn/lessonHtml';
+import { LEARN_PATH, lessonPath, problemPath, trackPath } from '../../features/learn/paths';
 import { useLearnData } from '../../features/learn/useLearnData';
-import { LEARN_PATH, lessonPath, trackPath } from '../../features/learn/paths';
 import type { LearnLessonProblem, LearnLessonResponse, LessonTocEntry } from '../../types';
 import styles from '../../features/learn/Learn.module.css';
 

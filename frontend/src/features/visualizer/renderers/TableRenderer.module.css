@@ -1,0 +1,63 @@
+.root {
+  overflow: auto;
+  padding: 1.25rem 0.5rem;
+}
+
+.table {
+  border-collapse: separate;
+  border-spacing: 2px;
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.colLabel,
+.corner {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 0.125rem 0.25rem;
+}
+
+.rowLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+  white-space: nowrap;
+  padding: 0 0.5rem;
+}
+
+.chosen {
+  color: var(--viz-result);
+}
+
+.cell {
+  min-width: 2.25rem;
+  height: 2rem;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  border: 2px solid var(--viz-muted);
+  border-radius: 4px;
+  background: var(--background-primary);
+}
+
+.read {
+  border-color: var(--viz-read);
+  color: var(--viz-read);
+}
+
+.current {
+  border-color: var(--viz-current);
+  color: var(--viz-current);
+  border-width: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell {
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+}

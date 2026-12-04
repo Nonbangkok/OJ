@@ -1,6 +1,6 @@
 import type { Icon } from '@phosphor-icons/react';
 import {
-  BookOpen, Books, CalendarBlank, ChartLine, FlagBanner, GearSix, House, ListChecks, Notebook, PaperPlaneTilt, PencilRuler, Ranking, Users,
+  BookOpen, Books, CalendarBlank, ChartLine, FlagBanner, GearSix, Graph, House, ListChecks, Notebook, PaperPlaneTilt, PencilRuler, Ranking, Users,
 } from '@phosphor-icons/react';
 import type { UserRole } from '../../types';
 
@@ -15,6 +15,7 @@ export interface NavItem {
 const PRACTICE: NavItem[] = [
   { key: 'home', label: 'Home', to: '/', icon: House, group: 'practice' },
   { key: 'learn', label: 'Learn', to: '/learn', icon: BookOpen, group: 'practice' },
+  { key: 'visualizer', label: 'Visualizer', to: '/visualizer', icon: Graph, group: 'practice' },
   { key: 'problems', label: 'Problems', to: '/problems', icon: ListChecks, group: 'practice' },
   { key: 'submissions', label: 'Submissions', to: '/submissions', icon: PaperPlaneTilt, group: 'practice' },
   { key: 'ranking', label: 'Ranking', to: '/scoreboard', icon: Ranking, group: 'practice' },

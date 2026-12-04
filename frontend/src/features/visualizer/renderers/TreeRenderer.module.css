@@ -1,0 +1,105 @@
+.root {
+  padding: 0.75rem 0.5rem;
+  overflow-x: auto;
+}
+
+/* Drawn near 1:1 from its own width; shrinks with the canvas down to an inline min-width, then scrolls. */
+.svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.edge {
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.edgeGap {
+  stroke-dasharray: 4 3;
+}
+
+/* Nodes and array cells: dashed outline = the gap, thick = being compared. */
+.node circle,
+.cell rect {
+  fill: var(--background-primary);
+  stroke: var(--viz-visited);
+  stroke-width: 2;
+}
+
+.nodeValue {
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+/* Array cells are narrow at 31 slots, so their values are regular weight. */
+.cellValue {
+  font-weight: 500;
+  fill: var(--text-primary);
+}
+
+.cellIndex {
+  fill: var(--text-muted);
+}
+
+.node_compare circle,
+.cell_compare rect {
+  stroke: var(--viz-read);
+  stroke-width: 4;
+}
+
+.node_compare .nodeValue,
+.cell_compare .cellValue {
+  fill: var(--viz-read);
+}
+
+.node_gap circle,
+.cell_gap rect {
+  stroke: var(--viz-frontier);
+  stroke-width: 3;
+  stroke-dasharray: 5 3;
+}
+
+.cell_unused rect {
+  stroke: var(--viz-muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+/* tmp: a solid box while it holds a value, dashed while empty. */
+.tmpBox rect {
+  fill: var(--background-primary);
+  stroke: var(--viz-current);
+  stroke-width: 3;
+}
+
+.tmp_empty rect {
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.tmpBox[data-compare='true'] rect {
+  stroke: var(--viz-read);
+  stroke-width: 5;
+}
+
+.tmpLabel {
+  font-weight: 600;
+  fill: var(--text-muted);
+}
+
+.tmpValue {
+  font-weight: 700;
+  fill: var(--viz-current);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .node circle,
+  .cell rect,
+  .tmpBox rect {
+    transition: stroke 0.2s ease, stroke-width 0.2s ease;
+  }
+}

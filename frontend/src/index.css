@@ -57,6 +57,15 @@
   /* Grey crescent of the Grader logo (GraderLogo.tsx). */
   --logo-accent: #a6a6a6;
 
+  /* Algorithm visualizer (features/visualizer): state colours drawn from the tint/code palette. */
+  --viz-current: #1d4ed8;
+  --viz-visited: #15803d;
+  --viz-frontier: #b45309;
+  --viz-read: #8250df;
+  --viz-wall: #3f3f46;
+  --viz-result: #b91c1c;
+  --viz-muted: #a1a1aa;
+
   /* Tint triplets (background / text / border) every status family maps to. */
   --tint-neutral-bg: #f4f4f5;
   --tint-neutral-fg: #3f3f46;
@@ -293,6 +302,15 @@
   --accent-primary: #e6edf3;
   --accent-primary-hover: #c9d1d9;
   --logo-accent: #a6a6a6;
+
+  /* Algorithm visualizer state colours. */
+  --viz-current: #79c0ff;
+  --viz-visited: #3fb950;
+  --viz-frontier: #d29922;
+  --viz-read: #d2a8ff;
+  --viz-wall: #8b949e;
+  --viz-result: #f85149;
+  --viz-muted: #6e7681;
 
   --tint-neutral-bg: #21262d;
   --tint-neutral-fg: #c9d1d9;

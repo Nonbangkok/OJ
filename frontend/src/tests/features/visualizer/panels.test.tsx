@@ -1,0 +1,195 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { CodePanel } from '../../../features/visualizer/panels/CodePanel';
+import { InputDialog } from '../../../features/visualizer/panels/InputDialog';
+import { Narration } from '../../../features/visualizer/panels/Narration';
+import { PlayerBar } from '../../../features/visualizer/panels/PlayerBar';
+import { VariablesPanel } from '../../../features/visualizer/panels/VariablesPanel';
+import type { Player } from '../../../features/visualizer/usePlayer';
+import type { AnyAlgorithmModule } from '../../../features/visualizer/types';
+
+const makePlayer = (over: Partial<Player> = {}): Player => ({
+  index: 2, playing: false, speed: 1, setIndex: jest.fn(), next: jest.fn(), prev: jest.fn(),
+  first: jest.fn(), last: jest.fn(), toggle: jest.fn(), pause: jest.fn(), setSpeed: jest.fn(), ...over,
+});
+
+describe('CodePanel', () => {
+  it('marks exactly the active lines', () => {
+    const { container } = render(<CodePanel code={'int a;\nint b;\nint c;\nint d;\nint e;'} lines={[3, 4]} />);
+    const active = container.querySelectorAll('[aria-current="true"]');
+    expect(active).toHaveLength(2);
+    expect(active[0].textContent).toContain('int c;');
+    expect(active[1].textContent).toContain('int d;');
+    expect(container.querySelectorAll('[data-line]')).toHaveLength(5);
+  });
+
+  describe('scrolling to the lit lines', () => {
+    const LINE = 20;
+    const BOX = 100;
+    const code = Array.from({ length: 30 }, (_, i) => `int v${i + 1};`).join('\n');
+    let rectSpy: jest.SpyInstance;
+    let heightSpy: jest.SpyInstance;
+    let scrollIntoView: jest.Mock;
+    let scrollTo: jest.SpyInstance;
+
+    beforeEach(() => {
+      // Lines are LINE px tall from the top of the box's content; the box shows BOX px.
+      rectSpy = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        const line = Number(this.getAttribute('data-line'));
+        const box = this.closest('[role="region"]') as HTMLElement | null;
+        const shift = box ? box.scrollTop : 0;
+        const top = line ? (line - 1) * LINE - shift : 0;
+        return { top, bottom: line ? top + LINE : BOX, left: 0, right: 0, width: 0, height: line ? LINE : BOX, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+      });
+      heightSpy = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.getAttribute('role') === 'region' ? BOX : 0;
+      });
+      scrollIntoView = jest.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+      scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      rectSpy.mockRestore();
+      heightSpy.mockRestore();
+      scrollTo.mockRestore();
+    });
+
+    it('scrolls only its own box, centring the lit block', () => {
+      const { rerender } = render(<CodePanel code={code} lines={[10, 11]} />);
+      const box = screen.getByRole('region', { name: 'Code' });
+      // Lines 10-11 span 180..220, centre 200; the box is 100 tall.
+      expect(box.scrollTop).toBe(150);
+      rerender(<CodePanel code={code} lines={[3]} />);
+      // Line 3 spans 40..60, centre 50: scrolled back to the top.
+      expect(box.scrollTop).toBe(0);
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('centres the last lit line when the lit block is taller than the box', () => {
+      render(<CodePanel code={code} lines={[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]} />);
+      // Line 12 spans 220..240, centre 230.
+      expect(screen.getByRole('region', { name: 'Code' }).scrollTop).toBe(180);
+    });
+  });
+});
+
+describe('VariablesPanel', () => {
+  it('truncates long arrays, shows - for null', () => {
+    const arr = Array.from({ length: 20 }, (_, i) => i);
+    render(<VariablesPanel vars={{ dist: arr, mid: null, inf: '∞' }} />);
+    expect(screen.getByText(/… \(\+4\)/)).toBeTruthy();
+    expect(screen.getByText(/\b15\b/)).toBeTruthy();
+    expect(screen.queryByText(/\b16\b/)).toBeNull();
+    expect(screen.getByText('-')).toBeTruthy();
+    expect(screen.getByText('∞')).toBeTruthy();
+  });
+});
+
+describe('Narration', () => {
+  it('shows the step counter and text in a live region', () => {
+    render(<Narration index={0} total={7} text="เริ่มต้น" playing={false} />);
+    expect(screen.getByText('Step 1/7')).toBeTruthy();
+    expect(screen.getByText('เริ่มต้น')).toBeTruthy();
+    expect(document.querySelector('[aria-live="polite"]')).toBeTruthy();
+  });
+
+  it('stops announcing while playing, so autoplay does not flood a screen reader', () => {
+    const { container, rerender } = render(<Narration index={0} total={7} text="a" playing />);
+    expect(container.firstElementChild).toHaveAttribute('aria-live', 'off');
+    rerender(<Narration index={0} total={7} text="a" playing={false} />);
+    expect(container.firstElementChild).toHaveAttribute('aria-live', 'polite');
+  });
+});
+
+describe('PlayerBar', () => {
+  it('wires the transport buttons', () => {
+    const player = makePlayer();
+    render(<PlayerBar player={player} total={10} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(player.next).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(player.prev).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'First' }));
+    expect(player.first).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Last' }));
+    expect(player.last).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(player.toggle).toHaveBeenCalled();
+  });
+
+  it('marks only the transport controls and the scrubber for the Space shortcut', () => {
+    render(<PlayerBar player={makePlayer()} total={10} />);
+    for (const name of ['First', 'Previous', 'Play', 'Next', 'Last']) {
+      expect(screen.getByRole('button', { name }).closest('[data-viz-transport]')).not.toBeNull();
+    }
+    expect(screen.getByLabelText('Step').closest('[data-viz-transport]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: '2×' }).closest('[data-viz-transport]')).toBeNull();
+  });
+
+  it('tells assistive tech the 1-based step on the scrubber', () => {
+    render(<PlayerBar player={makePlayer({ index: 2 })} total={10} />);
+    const scrubber = screen.getByRole('slider', { name: 'Step' });
+    expect(scrubber).toHaveAttribute('aria-valuetext', 'Step 3 of 10');
+  });
+
+  it('disables First/Previous on the first step and Next/Last on the last', () => {
+    const state = () => ['First', 'Previous', 'Next', 'Last'].map((name) => (screen.getByRole('button', { name }) as HTMLButtonElement).disabled);
+    const { rerender } = render(<PlayerBar player={makePlayer({ index: 0 })} total={10} />);
+    expect(state()).toEqual([true, true, false, false]);
+    rerender(<PlayerBar player={makePlayer({ index: 4 })} total={10} />);
+    expect(state()).toEqual([false, false, false, false]);
+    rerender(<PlayerBar player={makePlayer({ index: 9 })} total={10} />);
+    expect(state()).toEqual([false, false, true, true]);
+    rerender(<PlayerBar player={makePlayer({ index: 0 })} total={1} />);
+    expect(state()).toEqual([true, true, true, true]);
+  });
+
+  it('flips Play to Pause while playing, scrubs and sets speed', () => {
+    const player = makePlayer({ playing: true });
+    render(<PlayerBar player={player} total={10} />);
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Step'), { target: { value: '5' } });
+    expect(player.setIndex).toHaveBeenCalledWith(5);
+    fireEvent.click(screen.getByRole('button', { name: '2×' }));
+    expect(player.setSpeed).toHaveBeenCalledWith(2);
+    expect(screen.getByRole('button', { name: '0.5×' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '4×' })).toBeTruthy();
+  });
+});
+
+describe('InputDialog', () => {
+  const makeModule = (parse: AnyAlgorithmModule['parse']): AnyAlgorithmModule => ({
+    code: '', inputFormat: 'n then n numbers', examples: [],
+    options: [{ key: 'mode', label: 'Mode', choices: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }], defaultValue: 'a' }],
+    parse, trace: () => [], Renderer: () => null,
+  });
+  const setup = (parse: AnyAlgorithmModule['parse'], text = 'x') => {
+    const onApply = jest.fn();
+    render(<InputDialog open module={makeModule(parse)} text={text} options={{ mode: 'a' }} onApply={onApply} onClose={jest.fn()} />);
+    return onApply;
+  };
+
+  it('lists errors and does not apply', () => {
+    const onApply = setup(() => ({ ok: false, errors: [{ line: 2, message: 'bad number' }, { line: 0, message: 'empty' }] }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(screen.getByText('Line 2: bad number')).toBeTruthy();
+    expect(screen.getByText('empty')).toBeTruthy();
+    expect(onApply).not.toHaveBeenCalled();
+    expect(screen.getByText('n then n numbers')).toBeTruthy();
+  });
+
+  it('fix button replaces the text', () => {
+    setup(() => ({ ok: false, errors: [{ line: 1, message: 'm' }], fix: { label: 'Use 3 numbers', text: '3\n1 2 3' } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use 3 numbers' }));
+    expect((screen.getByLabelText('Input') as HTMLTextAreaElement).value).toBe('3\n1 2 3');
+  });
+
+  it('applies valid input with chosen options', () => {
+    const onApply = setup(() => ({ ok: true, value: 1 }), '1\n5');
+    fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'b' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(onApply).toHaveBeenCalledWith('1\n5', { mode: 'b' });
+  });
+});

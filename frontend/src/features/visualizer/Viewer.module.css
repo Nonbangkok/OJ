@@ -1,0 +1,187 @@
+.page {
+  display: grid;
+  gap: 16px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.back:hover,
+.back:focus-visible {
+  color: var(--text-primary);
+}
+
+.dot {
+  color: var(--text-faint);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.track {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 26rem);
+  grid-template-areas:
+    'canvas code'
+    'canvas vars'
+    'narration narration'
+    'controls controls';
+  grid-template-rows: auto 1fr auto auto;
+  gap: 12px;
+}
+
+.canvas {
+  grid-area: canvas;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 16rem;
+  min-width: 0;
+  overflow: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-primary);
+}
+
+.canvas > * {
+  width: 100%;
+  min-width: 0;
+}
+
+.panel {
+  min-width: 0;
+}
+
+.code {
+  grid-area: code;
+}
+
+/* CodePanel's own box scrolls; cap it so the first screen stays on the visualization. */
+.code > div {
+  max-height: 22rem;
+}
+
+.vars {
+  grid-area: vars;
+}
+
+.panelTitle {
+  margin-bottom: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.narration {
+  grid-area: narration;
+}
+
+.controls {
+  grid-area: controls;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.inputActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.about {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+  max-width: 48rem;
+}
+
+.aboutTitle {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.aboutText {
+  margin: 0 0 8px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+.complexity {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.complexity code {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  color: var(--text-primary);
+}
+
+@media (max-width: 767px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'canvas'
+      'narration'
+      'controls'
+      'code'
+      'vars';
+    grid-template-rows: none;
+  }
+
+  .canvas {
+    min-height: 12rem;
+  }
+
+  /* Title and track wrap onto their own lines; the separators would dangle. */
+  .dot {
+    display: none;
+  }
+
+  .titleRow {
+    gap: 4px 12px;
+  }
+}

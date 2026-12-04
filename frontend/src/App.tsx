@@ -32,6 +32,8 @@ import NotFound from './pages/notfound/NotFound';
 import LearnHome from './pages/learn/LearnHome';
 import TrackPage from './pages/learn/TrackPage';
 import LessonPage from './pages/learn/LessonPage';
+import VisualizerHome from './pages/visualizer/VisualizerHome';
+import VisualizerPage from './pages/visualizer/VisualizerPage';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import Admin from './pages/admin/Admin';
@@ -134,6 +136,8 @@ export const appRoutes = createRoutesFromElements(
       <Route path="/learn" element={<PrivateRoute><LearnHome /></PrivateRoute>} />
       <Route path="/learn/:trackSlug" element={<PrivateRoute><TrackPage /></PrivateRoute>} />
       <Route path="/learn/:trackSlug/:lessonSlug" element={<PrivateRoute><LessonPage /></PrivateRoute>} />
+      <Route path="/visualizer" element={<PrivateRoute><VisualizerHome /></PrivateRoute>} />
+      <Route path="/visualizer/:algoSlug" element={<PrivateRoute><VisualizerPage /></PrivateRoute>} />
       {/* Anything no other route matches (including unknown /admin and
           /contests/:id sub-paths) gets a real 404 page, not the router's
           developer error screen. */}
