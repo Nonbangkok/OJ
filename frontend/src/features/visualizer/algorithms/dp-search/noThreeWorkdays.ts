@@ -77,9 +77,9 @@ function trace(input: WorkdaysInput): Step<DpTableView>[] {
         rows: buildRows(
           [
             { label: 'a[i]', kind: 'input', values: aRow() },
-            { label: 'dp[i][0] rest', kind: 'dp', values: dpv[0] },
-            { label: 'dp[i][1]', kind: 'dp', values: dpv[1] },
-            { label: 'dp[i][2]', kind: 'dp', values: dpv[2] },
+            { label: 'k=0 rest', kind: 'dp', values: dpv[0] },
+            { label: 'k=1', kind: 'dp', values: dpv[1] },
+            { label: 'k=2', kind: 'dp', values: dpv[2] },
           ],
           marks,
         ),

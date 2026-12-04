@@ -86,7 +86,8 @@ export function layoutCallTree(nodes: CallNode[], stripCells: number): Layout {
     x: x.map((v) => v + shift),
     y: depth.map((d) => TOP + d * LEVEL_GAP),
     stripTop,
-    stripX: PAD + (Math.max(treeW, stripW) - stripW) / 2,
+    // Left-aligned under a wider tree: on a phone the drawing scrolls sideways and the strip stays in the first view.
+    stripX: PAD,
   };
 }
 

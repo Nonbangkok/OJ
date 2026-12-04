@@ -38,7 +38,7 @@
 }
 
 .cell {
-  min-width: 2.25rem;
+  min-width: 2rem;
   height: 2rem;
   box-sizing: border-box;
   text-align: center;
@@ -85,6 +85,18 @@
   border-width: 3px;
   padding: 0;
   text-decoration: underline;
+}
+
+/* A phone is about 360px wide: tighten the cells so a typical table fits without scrolling. */
+@media (max-width: 480px) {
+  .cell {
+    min-width: 1.75rem;
+    font-size: 0.75rem;
+  }
+
+  .rowLabel {
+    padding: 0 0.25rem;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
