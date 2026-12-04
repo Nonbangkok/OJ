@@ -12,7 +12,7 @@
   row-gap: 0.25rem;
   align-items: center;
   /* Shrinks the cells so a long string fits the canvas; never below 0.875rem, so longer ones scroll. */
-  --cell: min(2rem, max(0.875rem, calc((100cqw - 5.25rem - var(--cols) * 0.125rem) / var(--cols))));
+  --cell: min(2rem, max(0.875rem, calc((100cqw - 5.25rem - var(--cols, 1) * 0.125rem) / var(--cols, 1))));
 }
 
 .name {
