@@ -1,5 +1,7 @@
+/* Line heights are set (not "normal", which the Thai UI font makes tall): monoHeightAt assumes them. */
 .root {
   overflow-x: auto;
+  line-height: 1.2;
   padding: calc(1rem * var(--viz-fit, 1)) calc(0.5rem * var(--viz-fit, 1));
   color: var(--text-primary);
 }
@@ -11,11 +13,12 @@
   margin: 0 auto;
 }
 
+/* A slot is as wide as its cell: a long tag (pop_back) spills over its neighbours' empty tag rows instead of widening the row. */
 .slot {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: calc(2.5rem * var(--viz-fit, 1));
+  width: calc(2.5rem * var(--viz-fit, 1));
 }
 
 .slot[data-window='out'] {
@@ -43,7 +46,11 @@
 }
 
 .tag {
-  min-height: calc(1rem * var(--viz-fit, 1));
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  white-space: nowrap;
+  min-height: max(calc(1rem * var(--viz-fit, 1)), calc(0.75rem * 1.2 * var(--viz-fit-text, 1)));
   font-size: calc(0.75rem * var(--viz-fit-text, 1));
   font-weight: 700;
   font-family: var(--font-family-mono);
@@ -92,7 +99,7 @@
 .answer {
   margin-top: calc(0.25rem * var(--viz-fit, 1));
   min-width: calc(2rem * var(--viz-fit, 1));
-  min-height: calc(1.5rem * var(--viz-fit, 1));
+  min-height: max(calc(1.5rem * var(--viz-fit, 1)), calc(0.8125rem * 1.2 * var(--viz-fit-text, 1)));
   text-align: center;
   font-size: calc(0.8125rem * var(--viz-fit-text, 1));
   font-weight: 600;
@@ -112,6 +119,15 @@
   color: var(--text-secondary);
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
+}
+
+/* A row is as tall as a chip, with or without chips in it. */
+.struct {
+  min-height: calc(0.25rem * var(--viz-fit, 1) + 4px + 1.6rem * 1.2 * var(--viz-fit-text, 1));
+}
+
+.outputs {
+  min-height: calc(0.25rem * var(--viz-fit, 1) + 4px + 1.2rem);
 }
 
 .struct,
@@ -153,8 +169,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The top's thicker border is paid for by a pixel less padding: every chip is the same size. */
 .chip[data-top='yes'] {
   border-width: 3px;
+  padding: calc(0.125rem * var(--viz-fit, 1) - 1px) calc(0.375rem * var(--viz-fit, 1) - 1px);
 }
 
 .chip b {

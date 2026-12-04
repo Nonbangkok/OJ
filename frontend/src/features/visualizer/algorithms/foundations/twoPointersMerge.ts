@@ -213,11 +213,11 @@ const twoPointersMerge: AlgorithmModule<MergeInput, MergeStepView> = {
     const a = pointerRowReserve(steps.map((s) => s.view.a));
     const b = pointerRowReserve(steps.map((s) => s.view.b));
     const out = pointerRowReserve(steps.map((s) => s.view.out));
-    for (const step of steps) {
-      step.view.a.reserve = a;
-      step.view.b.reserve = b;
-      step.view.out.reserve = out;
-    }
+    steps.forEach((step, i) => {
+      step.view.a.reserve = a[i];
+      step.view.b.reserve = b[i];
+      step.view.out.reserve = out[i];
+    });
     return steps;
   },
   Renderer: MergeRenderer,
