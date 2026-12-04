@@ -21,7 +21,7 @@ const STATE_WORD: Record<SortedEdgeState, string> = {
 };
 
 /** The three parts share the canvas by sizes computed here, so each part's own fit sees its box and not the whole canvas. */
-const PAD = 4;
+const PAD = 2;
 const GAP = 4;
 const SIDE_GAP = 8;
 /** From this canvas width on the forest and the edge list sit beside the graph instead of under it. */
@@ -38,7 +38,19 @@ const GRAPH_MAX = 2;
 const FOREST_W = 400;
 const FOREST_H = 140;
 const FOREST_MAX = 1.75;
-const FOREST_MIN_H = 97;
+const FOREST_MIN_H = 96;
+/** An edge chip (12px text, "1-3 w 1 now") is about this wide and tall at the widest; the list is sized from them so it never scrolls. */
+const CHIP_W = 104;
+const CHIP_H = 24;
+const CHIP_GAP = 4;
+const LIST_PAD_X = 16;
+
+/** Height of the sorted edge list holding `edges` chips in a box `width` wide: every chip visible. */
+export function listHeight(edges: number, width: number): number {
+  const perRow = Math.max(1, Math.floor((width - LIST_PAD_X + CHIP_GAP) / (CHIP_W + CHIP_GAP)));
+  const rows = Math.max(1, Math.ceil(edges / perRow));
+  return rows * CHIP_H + (rows - 1) * CHIP_GAP;
+}
 
 export interface Box {
   width: number;
@@ -56,13 +68,15 @@ export interface KruskalLayout {
 const clamp = (lo: number, v: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** Boxes of the three parts for a canvas; all zero (natural flow) while the canvas is unmeasured or on a phone. */
-export function kruskalLayout(canvas: CanvasSize): KruskalLayout {
+export function kruskalLayout(canvas: CanvasSize, edges = 0): KruskalLayout {
   const none: Box = { width: 0, height: 0 };
   if (!(canvas.width > 0) || !(canvas.height > 0) || canvas.phone) return { mode: 'free', graph: none, forest: none, list: none };
   const avail = canvas.height - 2 * PAD;
   if (canvas.width < SIDE_MIN_WIDTH) {
-    const forestH = clamp(Math.round(avail * 0.2), 100, 168);
-    const listH = clamp(Math.round(avail * 0.12), 64, 98);
+    const listH = listHeight(edges, canvas.width);
+    let forestH = clamp(Math.round(avail * 0.2), FOREST_MIN_H, 168);
+    // A tight canvas: the forest gives way to the graph, which has a readable height of its own.
+    if (avail - forestH - listH - 2 * GAP < GRAPH_FLOOR_H) forestH = FOREST_MIN_H;
     const graphH = Math.max(GRAPH_FLOOR_H, avail - forestH - listH - 2 * GAP);
     return {
       mode: 'stack',
@@ -74,13 +88,14 @@ export function kruskalLayout(canvas: CanvasSize): KruskalLayout {
   const wanted = clamp(GRAPH_MIN, (avail - GRAPH_INSET) / GRAPH_H, GRAPH_MAX);
   const graphW = Math.min(Math.round(GRAPH_W * wanted + GRAPH_PAD_X), Math.round(canvas.width * 0.55));
   const restW = canvas.width - graphW - SIDE_GAP;
+  const listH = listHeight(edges, restW);
   const forestScale = Math.min(FOREST_MAX, Math.max(0, (restW - 16) / FOREST_W));
-  const forestH = clamp(Math.round(FOREST_H * forestScale), FOREST_MIN_H, Math.max(FOREST_MIN_H, Math.round(avail * 0.55)));
+  const forestH = clamp(Math.round(FOREST_H * forestScale), FOREST_MIN_H, Math.max(FOREST_MIN_H, avail - listH - GAP));
   return {
     mode: 'side',
     graph: { width: graphW, height: Math.max(avail, GRAPH_FLOOR_H) },
     forest: { width: restW, height: forestH },
-    list: { width: restW, height: Math.max(0, avail - forestH - GAP) },
+    list: { width: restW, height: listH },
   };
 }
 
@@ -95,7 +110,7 @@ const asCanvas = (box: Box): CanvasSize => ({ ...box, phone: false, scale: canva
  */
 export default function KruskalRenderer({ view }: { view: KruskalView }) {
   const canvas = useCanvasSize();
-  const layout = kruskalLayout(canvas);
+  const layout = kruskalLayout(canvas, view.sorted.length);
   const free = layout.mode === 'free';
   const box = (b: Box): CSSProperties => (free ? {} : { width: b.width, height: b.height });
   return (

@@ -137,6 +137,19 @@ test.describe('wave d: fill, text and motion', () => {
   }
 });
 
+test.describe('wave d: kruskal edge list', () => {
+  test.skip(({ isMobile }) => isMobile, 'sizes are set per test');
+  for (const size of VIEWPORTS) {
+    test(`shows every edge without an inner scroll at ${size.width}x${size.height}`, async ({ page }) => {
+      await mockStudentApi(page);
+      await open(page, 'kruskal-dsu', size);
+      const list = page.getByRole('list', { name: 'Edges sorted by weight' });
+      expect(await list.locator('li').count()).toBe(7);
+      expect(await list.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+    });
+  }
+});
+
 test.describe('wave d: step motion', () => {
   test.skip(({ isMobile }) => isMobile, 'one viewport is enough');
   test.use({ reducedMotion: 'no-preference' });
@@ -170,13 +183,18 @@ test.describe('wave d: step motion', () => {
       await page.evaluate(() => document.fonts.ready);
       const next = page.getByRole('button', { name: 'Next', exact: true });
       await take(page);
-      let moved = 0;
-      // Some steps change nothing visible (a bookkeeping line): the first few Nexts must move something.
-      for (let i = 0; i < 6 && moved === 0; i++) {
+      const canvas = page.getByRole('region', { name: 'Visualization' });
+      // Each of the first Nexts that changes the drawing must animate something; one that changes nothing may not.
+      let animatedSteps = 0;
+      for (let i = 0; i < 5; i++) {
+        const before = await canvas.innerHTML();
         await next.click();
-        moved = (await take(page)).length;
+        const moved = (await take(page)).length;
+        const changed = (await canvas.innerHTML()) !== before;
+        if (changed) expect(moved, `${slug}: Next ${i + 1} changed the drawing but nothing animated`).toBeGreaterThan(0);
+        if (moved > 0) animatedSteps++;
       }
-      expect(moved).toBeGreaterThan(0);
+      expect(animatedSteps).toBeGreaterThan(0);
       await page.getByRole('button', { name: 'Last', exact: true }).click();
       expect(await take(page)).toEqual([]);
     });

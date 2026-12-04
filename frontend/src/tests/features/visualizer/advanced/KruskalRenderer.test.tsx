@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { CanvasSizeContext } from '../../../../features/visualizer/motion';
-import KruskalRenderer, { kruskalLayout, SIDE_MIN_WIDTH, type KruskalView } from '../../../../features/visualizer/renderers/advanced/KruskalRenderer';
+import KruskalRenderer, { kruskalLayout, listHeight, SIDE_MIN_WIDTH, type KruskalView } from '../../../../features/visualizer/renderers/advanced/KruskalRenderer';
 import DsuForest, { FOREST_H, FOREST_R, FOREST_W, forestHeight, layoutForest } from '../../../../features/visualizer/renderers/advanced/DsuForest';
 import kruskal from '../../../../features/visualizer/algorithms/advanced/kruskalDsu';
 import { mulberry32 } from '../../../../features/visualizer/rng';
@@ -108,21 +108,21 @@ describe('kruskalLayout', () => {
   });
 
   it('stacks graph, forest and list in a narrow canvas, the three heights adding up to the canvas', () => {
-    const l = kruskalLayout(canvas(416, 514));
+    const l = kruskalLayout(canvas(416, 514), 7);
     expect(l.mode).toBe('stack');
-    expect(l.graph.height + l.forest.height + l.list.height + 2 * 4 + 2 * 4).toBeLessThanOrEqual(514);
+    expect(l.graph.height + l.forest.height + l.list.height + 2 * 4 + 2 * 2).toBeLessThanOrEqual(514);
     expect(l.graph.height).toBeGreaterThanOrEqual(323);
   });
 
   it('keeps the graph at its readable height (the canvas scrolls) when the canvas is too short for all three', () => {
-    expect(kruskalLayout(canvas(416, 300)).graph.height).toBe(323);
+    expect(kruskalLayout(canvas(416, 300), 7).graph.height).toBe(323);
   });
 
   it('puts the forest over the list beside the graph in a wide canvas', () => {
     const l = kruskalLayout(canvas(SIDE_MIN_WIDTH + 244, 400));
     expect(l.mode).toBe('side');
     expect(l.graph.width + l.forest.width + 8).toBe(SIDE_MIN_WIDTH + 244);
-    expect(l.forest.height + l.list.height + 4).toBe(400 - 8);
+    expect(l.forest.height + l.list.height + 4).toBeLessThanOrEqual(400 - 4);
   });
 
   it('gives each part a nested canvas, so the graph is fitted to its box and not the whole canvas', () => {
@@ -141,5 +141,19 @@ describe('kruskalLayout', () => {
       return `${scope}/${el.getAttribute('data-motion-key')}`;
     });
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('sizes the list to hold every edge of the default example, at the 1440 and 1280 canvases', () => {
+    const parsed = kruskal.parse(kruskal.examples[0].input, {});
+    if (!parsed.ok) throw new Error('default example does not parse');
+    const edges = kruskal.trace(parsed.value)[0].view.sorted.length;
+    expect(edges).toBe(7);
+    for (const c of [canvas(416, 514), canvas(1004, 400)]) {
+      const l = kruskalLayout(c, edges);
+      expect(l.list.height).toBe(listHeight(edges, l.list.width));
+      // 104px chips: three per row in the 416px stack (3 rows), five per row beside the graph (2 rows).
+      const perRow = Math.floor((l.list.width - 16 + 4) / 108);
+      expect(l.list.height).toBeGreaterThanOrEqual(Math.ceil(edges / perRow) * 24 + (Math.ceil(edges / perRow) - 1) * 4);
+    }
   });
 });
