@@ -1,4 +1,6 @@
-import { ArrayStackIllustration, DynamicArrayIllustration, RingBufferIllustration, ShiftingElementsIllustration } from '../illustrations/data-structures';
+import {
+  ArrayStackIllustration, DynamicArrayIllustration, HeapOperationsIllustration, RingBufferIllustration, ShiftingElementsIllustration,
+} from '../illustrations/data-structures';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -79,5 +81,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(1) per operation',
     Illustration: RingBufferIllustration,
     load: () => import('../algorithms/data-structures/ringBuffer'),
+  },
+  {
+    slug: 'heap-operations',
+    name: 'Heap: build-heap and update key',
+    nameTh: 'ฮีป: สร้างฮีปจากอาเรย์และเปลี่ยนค่ากลางฮีป',
+    tags: ['heap', 'build heap', 'heapify', 'update key', 'fixUp', 'fixDown', 'priority queue', 'mLess', 'ฮีป', 'สร้างฮีป', 'เปลี่ยนค่า', 'CP::priority_queue'],
+    track: 'data-structures',
+    order: 520,
+    lessonSlug: 'heap-operations',
+    summaryTh: 'ซ่อมฮีปด้วย fixUp กับ fixDown: สร้างฮีปจากอาเรย์ใด ๆ ใน O(n) และเปลี่ยนค่าตรงกลางฮีปใน O(log n)',
+    howItWorksTh:
+      'ถ้าแก้โหนดเดียวแล้วฮีปเสีย มันเสียได้แค่สองแบบ คือโหนดนั้นสำคัญเกินพ่อ (ต้องลอยขึ้นด้วย fixUp) หรือสำคัญน้อยกว่าลูก (ต้องจมลงด้วย fixDown) ไม่มีทางเป็นทั้งสองแบบพร้อมกัน '
+      + 'เปลี่ยนค่า mData[i] แล้วเรียก fixUp(i) ตามด้วย fixDown(i) จะมีแค่ตัวเดียวที่ขยับจริง ใช้ O(log n) '
+      + 'สร้างฮีปจากอาเรย์ใด ๆ ที่มี mSize ตัว: for (size_t i = mSize / 2; i-- > 0; ) fixDown(i); เริ่มจากโหนดสุดท้ายที่มีลูก (ใบเป็นฮีปขนาดหนึ่งอยู่แล้ว) แล้วไล่ขึ้นไปถึงราก พอถึงโหนดไหน ลูกทั้งสองก็เป็นฮีปที่ถูกต้องแล้ว fixDown ครั้งเดียวพอ '
+      + 'รวมแล้วใช้ O(n) ไม่ใช่ O(n log n) เพราะโหนดส่วนใหญ่อยู่ชั้นล่างที่จมได้แค่ไม่กี่ขั้น ใช้รวมสองฮีปได้โดยต่ออาเรย์ก่อนแล้วสร้างฮีปใหม่ การเทียบทุกครั้งผ่าน mLess(a, b)',
+    complexity: 'build O(n), update O(log n)',
+    Illustration: HeapOperationsIllustration,
+    load: () => import('../algorithms/data-structures/heapOperations'),
   },
 ];

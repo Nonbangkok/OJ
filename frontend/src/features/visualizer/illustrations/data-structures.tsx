@@ -151,3 +151,46 @@ export function RingBufferIllustration() {
     </svg>
   );
 }
+
+/** Build-heap: the parents are repaired one by one from the last one up to the root, leaves left alone. */
+export function HeapOperationsIllustration() {
+  const R = 10;
+  const values = [9, 8, 7, 3, 5, 2, 6];
+  const px = (i: number) => {
+    const level = Math.floor(Math.log2(i + 1));
+    return 116 + (((i + 1 - 2 ** level) + 0.5) / 2 ** level - 0.5) * 116;
+  };
+  const py = (i: number) => 14 + Math.floor(Math.log2(i + 1)) * 26;
+  const parent = (i: number) => i <= 2;
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {values.map((_, i) =>
+        i > 0 ? (
+          <line key={`e${i}`} x1={px((i - 1) >> 1)} y1={py((i - 1) >> 1)} x2={px(i)} y2={py(i)} stroke="var(--viz-muted)" strokeWidth="1.5" />
+        ) : null,
+      )}
+      {values.map((v, i) => (
+        <g key={`n${i}`}>
+          <circle
+            cx={px(i)}
+            cy={py(i)}
+            r={R}
+            fill="var(--background-primary)"
+            stroke={i === 2 ? 'var(--viz-current)' : parent(i) ? 'var(--viz-read)' : 'var(--viz-visited)'}
+            strokeWidth={i === 2 ? 3.5 : 2}
+            strokeDasharray={parent(i) && i !== 2 ? '4 2' : undefined}
+          />
+          <text x={px(i)} y={py(i)} textAnchor="middle" dominantBaseline="central" fontSize="10" fontWeight="700" style={{ fill: 'var(--text-primary)' }}>
+            {v}
+          </text>
+        </g>
+      ))}
+      <g style={{ color: 'var(--viz-frontier)' }}>
+        <path d="M22 62 v-34" stroke="currentColor" strokeWidth={1.8} fill="none" />
+        <path d="M17 32 l5 -8 l5 8 z" fill="currentColor" />
+      </g>
+      <text x={8} y={78} fontSize="10" style={{ fill: 'var(--text-muted)' }}>i = mSize / 2 .. 0</text>
+      <text x={8} y={90} fontSize="10" style={{ fill: 'var(--text-muted)' }}>fixDown(i)</text>
+    </svg>
+  );
+}
