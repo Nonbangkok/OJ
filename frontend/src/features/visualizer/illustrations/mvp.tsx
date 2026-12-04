@@ -160,6 +160,17 @@ export function DijkstraIllustration() {
     [4, 5, 6, 'idle'],
   ];
   const at = (id: number) => nodes.find((nd) => nd.id === id) as (typeof nodes)[number];
+  // The graph is directed: a small solid triangle touching the target node's circle.
+  const arrowHead = (p: { x: number; y: number }, q: { x: number; y: number }, r: number): string => {
+    const len = Math.hypot(q.x - p.x, q.y - p.y);
+    const ux = (q.x - p.x) / len;
+    const uy = (q.y - p.y) / len;
+    const tipX = q.x - ux * (r + 1);
+    const tipY = q.y - uy * (r + 1);
+    const baseX = tipX - ux * 7;
+    const baseY = tipY - uy * 7;
+    return `${tipX},${tipY} ${baseX - uy * 3.5},${baseY + ux * 3.5} ${baseX + uy * 3.5},${baseY - ux * 3.5}`;
+  };
   const edgeColor = { tree: 'var(--viz-visited)', active: 'var(--viz-read)', idle: 'var(--viz-muted)' };
   const nodeColor: Record<Kind, string> = {
     settled: 'var(--viz-visited)',
@@ -175,6 +186,7 @@ export function DijkstraIllustration() {
         return (
           <g key={`${a}-${b}`} style={{ color: edgeColor[kind] }}>
             <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="currentColor" strokeWidth={kind === 'idle' ? 1.5 : 3} />
+            <polygon points={arrowHead(p, q, R)} fill="currentColor" />
             <text
               x={(p.x + q.x) / 2}
               y={(p.y + q.y) / 2}

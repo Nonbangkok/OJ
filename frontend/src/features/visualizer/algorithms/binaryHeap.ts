@@ -22,8 +22,11 @@ const LIMITS = {
 // the fields, expand, ensureCapacity, fixUp, fixDown, the default constructor, push and pop (the copy constructor,
 // destructor, operator=, empty / size / top are left out), each method under its own `// จาก lib/priority_queue.h`
 // line, shifted left one indent level because they sit directly in the class here. The lesson itself has only the
-// fixUp snippet (no complete program), so the library header is the source. Wrapper, not from the library: this top
-// comment, the `// จาก` comments, the `protected:` / `public:` labels placed around the copied members, and main.
+// fixUp snippet (no complete program), so the library header is the source. Wrapper, not from the library (every
+// line that is not copied): `#include <bits/stdc++.h>`, `using namespace std;`, `namespace CP {` and its closing
+// `}  // namespace CP`, the `template <typename T, typename Comp = std::less<T>>` and `class priority_queue` header
+// lines with the `{` and the closing `};`, the `protected:` and `public:` labels, the blank lines, every
+// `// จาก lib/priority_queue.h` comment, this top comment, and all of main.
 // The Comp argument in main is the only line the `order` option changes.
 const codeTemplate = String.raw`#include <bits/stdc++.h>
 using namespace std;

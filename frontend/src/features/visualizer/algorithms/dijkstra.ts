@@ -107,7 +107,12 @@ function parse(text: string, _options?: Options) {
   let n: number | null = null;
   let m: number | null = null;
   if (head.length !== 2) {
-    errors.push({ line: 1, message: 'The first line must be "n m" (two integers).' });
+    errors.push({
+      line: 1,
+      message: head.length === 3
+        ? 'The first line must be "n m" (two integers). The source is fixed at node 1, as in the lesson, so there is no "s".'
+        : 'The first line must be "n m" (two integers).',
+    });
   } else {
     n = parseIntStrict(head[0], LIMITS.n);
     m = parseIntStrict(head[1], LIMITS.m);
@@ -152,7 +157,7 @@ type NodeState = GraphView['nodes'][number]['state'];
 
 function trace(input: DijkstraInput): Step<GraphView>[] {
   const { n, edges } = input;
-  const s = SOURCE;
+  const s = SOURCE; // the lesson's source is the literal 1
   const pos = layoutGraph(n, edges.map((e) => [e.u - 1, e.v - 1]));
   // adj entries remember their edge index so a relaxation can light the right (possibly parallel) edge.
   const adj: { to: number; w: number; edge: number }[][] = Array.from({ length: n + 1 }, () => []);
@@ -217,8 +222,8 @@ function trace(input: DijkstraInput): Step<GraphView>[] {
   pq = [[0, s]];
   push(
     [L.distDecl, L.parentDecl, L.pqDecl, L.distSource, L.pushSource],
-    `เริ่มต้น: dist ทุกจุดเป็น ∞ ยกเว้นจุดเริ่ม ${s} ที่ระยะ 0 แล้วใส่ (0, ${s}) ลง heap pq`,
-    { s },
+    `เริ่มต้น: dist ทุกจุดเป็น ∞ ยกเว้นจุด 1 ที่ระยะ 0 แล้วใส่ (0, 1) ลง heap pq`,
+    {},
     null,
   );
 
@@ -295,7 +300,7 @@ function trace(input: DijkstraInput): Step<GraphView>[] {
     path.reverse();
     push(
       [L.loop, L.tail, L.outDist, L.outPath],
-      `heap ว่างแล้ว จบการทำงาน dist ทุกจุดคือระยะสั้นที่สุดจากจุด ${s}`
+      `heap ว่างแล้ว จบการทำงาน dist ทุกจุดคือระยะสั้นที่สุดจากจุด 1`
         + (hasTree ? ' เส้นสีเขียวคือเส้นทางที่เก็บใน parent' : '')
         + ` โค้ดตัวอย่างพิมพ์ dist[${last}] = ${dist[last]} และเส้นทาง ${path.join(' ')}`,
       { answer: dist[last], path },
