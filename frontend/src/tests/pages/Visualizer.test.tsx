@@ -388,14 +388,13 @@ describe('VisualizerPage', () => {
     expect(await screen.findByRole('textbox', { name: 'Input' })).toHaveValue('1 2\n2');
   });
 
-  it('shows the 8-direction arrays in the code panel after applying neighbours = 8', async () => {
-    await openViewer('/visualizer/bfs-grid');
-    expect(document.body.textContent).toContain('dr[4] = {-1, 1, 0, 0}');
+  it('shows the min-heap comparator in the code panel after applying order = min', async () => {
+    await openViewer('/visualizer/binary-heap');
+    expect(document.body.textContent).toContain('CP::priority_queue<int, std::less<int>> pq;');
     fireEvent.click(screen.getByRole('button', { name: 'Edit input' }));
-    fireEvent.change(await screen.findByRole('combobox', { name: 'Neighbours' }), { target: { value: '8' } });
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Order' }), { target: { value: 'min' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
-    await waitFor(() => expect(document.body.textContent).toContain('dr[8] = {-1, -1, -1, 0, 0, 1, 1, 1}'));
-    expect(document.body.textContent).toContain('dc[8] = {-1, 0, 1, -1, 1, -1, 0, 1}');
-    expect(document.body.textContent).not.toContain('dr[4]');
+    await waitFor(() => expect(document.body.textContent).toContain('CP::priority_queue<int, std::greater<int>> pq;'));
+    expect(document.body.textContent).not.toContain('std::less<int>> pq;');
   });
 });
