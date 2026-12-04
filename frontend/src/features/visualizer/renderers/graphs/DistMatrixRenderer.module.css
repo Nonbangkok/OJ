@@ -1,0 +1,101 @@
+.root {
+  overflow: auto;
+  padding: 1rem 0.5rem;
+}
+
+.table {
+  border-collapse: separate;
+  border-spacing: 0.125rem;
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.corner,
+.label,
+.rowLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 0.125rem 0.25rem;
+  white-space: nowrap;
+}
+
+.label {
+  text-align: center;
+}
+
+.rowLabel {
+  text-align: right;
+}
+
+/* The k row and column are named in their headers, so the tint is not the only cue. */
+.kLabel {
+  color: var(--viz-current);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cell {
+  min-width: 2.25rem;
+  height: 2rem;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  border: 2px solid var(--viz-muted);
+  border-radius: 4px;
+  background: var(--background-primary);
+}
+
+.cell_infinite {
+  color: var(--text-muted);
+}
+
+.cell_k_line {
+  background: var(--viz-highlight-bg);
+  border-color: var(--viz-current);
+  border-style: dashed;
+}
+
+.cell_scan {
+  border-color: var(--viz-visited);
+}
+
+.cell_read {
+  background: var(--viz-highlight-bg);
+  border-color: var(--viz-read);
+  color: var(--text-primary);
+  border-width: 3px;
+}
+
+.cell_current {
+  border-color: var(--viz-current);
+  color: var(--viz-current);
+  border-width: 4px;
+}
+
+/* Improved = the value just got smaller: thick amber border and a heavier weight. */
+.cell_improved {
+  border-color: var(--viz-changed);
+  color: var(--viz-changed);
+  border-width: 4px;
+  font-weight: 800;
+}
+
+.caption {
+  margin: 0.75rem auto 0;
+  max-width: 30rem;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell {
+    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+  }
+}
