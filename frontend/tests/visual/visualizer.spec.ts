@@ -1,7 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { json, mockStudentApi, waitForStableUi } from './fixtures';
 
-/** Algorithm Visualizer: the catalog and one mid-run viewer (Dijkstra), desktop and mobile, plus dark catalog. */
+/**
+ * Algorithm Visualizer: the catalog and one mid-run viewer (Dijkstra), desktop and mobile, plus dark catalog.
+ * The desktop project (1280 wide) shows the viewer's medium layout; the wide two-column layout is shot at
+ * 1600 x 900 (Dijkstra, light) and 1440 x 900 (BFS, dark), desktop only.
+ */
 
 const settle = async (page: Page) => {
   await waitForStableUi(page);
@@ -64,5 +68,33 @@ test.describe('algorithm visualizer', () => {
     await expect(page.getByRole('button', { name: 'Edit input' })).toBeVisible();
     await settle(page);
     await shot(page, 'visualizer-dijkstra');
+  });
+
+  test.describe('wide layout', () => {
+    test.skip(({ isMobile }) => isMobile, 'the wide layout needs a desktop viewport');
+
+    test('dijkstra, step 7, 1600 wide', async ({ page }) => {
+      await page.setViewportSize({ width: 1600, height: 900 });
+      await page.goto('/visualizer/dijkstra');
+      await expect(page.getByText(/^Step 1\//)).toBeVisible();
+      await expect(page.getByRole('link', { name: /Lesson: Shortest Paths/ })).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      for (let i = 0; i < 6; i += 1) await page.keyboard.press('ArrowRight');
+      await expect(page.getByText(/^Step 7\//)).toBeVisible();
+      await settle(page);
+      await shot(page, 'visualizer-dijkstra-wide');
+    });
+
+    test('bfs, step 12, 1440 wide, dark', async ({ page }) => {
+      await page.addInitScript(() => window.localStorage.setItem('theme', 'dark'));
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto('/visualizer/bfs-grid');
+      await expect(page.getByText(/^Step 1\//)).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      for (let i = 0; i < 11; i += 1) await page.keyboard.press('ArrowRight');
+      await expect(page.getByText(/^Step 12\//)).toBeVisible();
+      await settle(page);
+      await shot(page, 'visualizer-bfs-wide-dark');
+    });
   });
 });
