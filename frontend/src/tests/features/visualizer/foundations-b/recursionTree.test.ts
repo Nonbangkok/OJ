@@ -1,9 +1,10 @@
 import recursionTree, { type RecursionInput } from '../../../../features/visualizer/algorithms/foundations-b/recursionTree';
-import { recursionGeometry } from '../../../../features/visualizer/renderers/foundations-b/RecursionTreeRenderer';
+import { REC, recursionGeometry, VALUE_CHARS } from '../../../../features/visualizer/renderers/foundations-b/RecursionTreeRenderer';
 import type { Options } from '../../../../features/visualizer/types';
 import { mulberry32 } from '../../../../features/visualizer/rng';
 import { VISUALIZER } from '../../../../config/constants';
 
+const lastOf = <T>(xs: T[]): T => xs[xs.length - 1];
 const opts = (fn: string): Options => ({ function: fn });
 const codeLines = recursionTree.code.split('\n');
 const litText = (line: number[]) => line.map((l) => codeLines[l - 1]).join('\n');
@@ -87,7 +88,7 @@ describe('recursion module', () => {
       const steps = recursionTree.trace(ok(`${n}\n${a.join(' ')}`, 'subsets'));
       const view = steps[steps.length - 1].view;
       expect(view.nodes).toHaveLength(2 ** (n + 1) - 1);
-      const leaves = view.nodes.filter((x) => x.depth === n).sort((p, q) => p.x - q.x).map((x) => x.value);
+      const leaves = view.nodes.filter((x) => x.depth === n).sort((p, q) => p.x - q.x).map((x) => x.full ?? x.value);
       expect(leaves).toEqual(subsetsOf(a));
       expect(view.cols).toBe(2 ** n);
     }
@@ -168,12 +169,32 @@ describe('recursion module', () => {
       for (const s of steps) {
         const { W, H, cx, cy } = recursionGeometry(s.view.cols, s.view.levels);
         for (const n of s.view.nodes) {
-          expect(cx(n.x) - 34).toBeGreaterThanOrEqual(0);
-          expect(cx(n.x) + 34).toBeLessThanOrEqual(W);
-          expect(cy(n.depth) - 21).toBeGreaterThanOrEqual(0);
-          expect(cy(n.depth) + 21).toBeLessThanOrEqual(H);
+          expect(cx(n.x) - REC.NODE_W / 2).toBeGreaterThanOrEqual(0);
+          expect(cx(n.x) + REC.NODE_W / 2).toBeLessThanOrEqual(W);
+          expect(cy(n.depth) - REC.NODE_H / 2).toBeGreaterThanOrEqual(0);
+          expect(cy(n.depth) + REC.NODE_H / 2).toBeLessThanOrEqual(H);
         }
       }
     }
+  });
+
+  it('never squeezes a value: long sets are abbreviated to {…k} and the full set is kept', () => {
+    const steps = recursionTree.trace(ok('4\n-99 -99 -99 -99', 'subsets'));
+    for (const s of steps) {
+      for (const n of s.view.nodes) {
+        if (n.value !== null) expect(n.value.length).toBeLessThanOrEqual(VALUE_CHARS);
+      }
+    }
+    const leaf = lastOf(steps).view.nodes.find((n) => n.depth === 4);
+    expect(leaf?.value).toBe('{…4}');
+    expect(leaf?.full).toBe('{-99 -99 -99 -99}');
+    // A short set is shown as it is.
+    expect(recursionTree.trace(ok('3\n1 2 3', 'subsets')).some((s) => s.view.nodes.some((n) => n.value === '{1 2 3}'))).toBe(true);
+    expect(VALUE_CHARS * REC.VALUE_FONT * REC.GLYPH).toBeLessThanOrEqual(REC.NODE_W - 8);
+  });
+
+  it('hanoi edges say where the n - 1 disks go', () => {
+    const edges = new Set(recursionTree.trace(ok('2', 'hanoi')).flatMap((s) => s.view.nodes.map((n) => n.edge)));
+    expect(edges).toEqual(new Set([null, '→ via', '→ to']));
   });
 });

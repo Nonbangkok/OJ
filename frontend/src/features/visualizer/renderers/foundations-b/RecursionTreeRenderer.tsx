@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import styles from './RecursionTreeRenderer.module.css';
 
 export type RecState = 'active' | 'waiting' | 'returned';
@@ -9,6 +10,8 @@ export interface RecNode {
   label: string;
   /** Second line: the returned value (or what the call printed); null until there is one. */
   value: string | null;
+  /** The value in full when `value` is an abbreviation (it did not fit the box); shown as a tooltip and in the label. */
+  full?: string | null;
   /** Text on the edge from the parent ("take" / "skip"), if any. */
   edge: string | null;
   /** active = the frame on top of the stack, waiting = deeper in the stack, returned = popped. */
@@ -27,9 +30,9 @@ export interface RecursionView {
 }
 
 export const REC = {
-  NODE_W: 68,
+  NODE_W: 84,
   NODE_H: 42,
-  SLOT: 76,
+  SLOT: 92,
   LEVEL: 72,
   PAD: 14,
   MIN_W: 280,
@@ -53,6 +56,9 @@ export function recursionGeometry(cols: number, levels: number) {
   };
 }
 
+/** How many characters of the value row fit a box at the value font (the module abbreviates anything longer). */
+export const VALUE_CHARS = Math.floor((REC.NODE_W - 8) / (REC.VALUE_FONT * REC.GLYPH));
+
 /** Squeeze text only when it would not fit the box, bounded by the box. */
 function fit(text: string, font: number, width: number): { textLength?: number; lengthAdjust?: 'spacingAndGlyphs' } {
   return text.length * font * REC.GLYPH > width ? { textLength: width, lengthAdjust: 'spacingAndGlyphs' } : {};
@@ -63,10 +69,24 @@ export default function RecursionTreeRenderer({ view }: { view: RecursionView })
   const { W, H, cx, cy } = recursionGeometry(cols, levels);
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const inner = REC.NODE_W - 8;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+
+  // A tree wider than the canvas scrolls sideways; keep the running call in view (the root once everything has returned).
+  useEffect(() => {
+    const box = rootRef.current;
+    const svg = svgRef.current;
+    if (!box || !svg || nodes.length === 0) return;
+    const focus = nodes.find((n) => n.state === 'active') ?? nodes[0];
+    const scale = svg.getBoundingClientRect().width / W || 1;
+    const left = cx(focus.x) * scale - box.clientWidth / 2;
+    box.scrollLeft = Math.max(0, left);
+  }, [nodes, W, cx]);
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} ref={rootRef}>
       <svg
+        ref={svgRef}
         className={styles.svg}
         viewBox={`0 0 ${W} ${H}`}
         width={W}
@@ -82,11 +102,20 @@ export default function RecursionTreeRenderer({ view }: { view: RecursionView })
           const y1 = cy(p.depth) + REC.NODE_H / 2;
           const x2 = cx(n.x);
           const y2 = cy(n.depth) - REC.NODE_H / 2;
+          // The label sits beside the edge, on the side the child lies, so sibling labels never meet.
+          const side = x2 < x1 - 1 ? -1 : x2 > x1 + 1 ? 1 : 0;
           return (
             <g key={`e${n.id}`} data-testid="rec-edge">
               <line className={styles.edge} x1={x1} y1={y1} x2={x2} y2={y2} />
               {n.edge && (
-                <text className={styles.edgeLabel} x={(x1 + x2) / 2} y={(y1 + y2) / 2} fontSize={REC.EDGE_FONT} textAnchor="middle" dominantBaseline="central">
+                <text
+                  className={styles.edgeLabel}
+                  x={x1 + (x2 - x1) * 0.55 + side * 5}
+                  y={y1 + (y2 - y1) * 0.55}
+                  fontSize={REC.EDGE_FONT}
+                  textAnchor={side < 0 ? 'end' : side > 0 ? 'start' : 'middle'}
+                  dominantBaseline="central"
+                >
                   {n.edge}
                 </text>
               )}
@@ -98,6 +127,7 @@ export default function RecursionTreeRenderer({ view }: { view: RecursionView })
           const y = cy(n.depth);
           return (
             <g key={`n${n.id}`} className={`${styles.node} ${styles[`node_${n.state}`] ?? ''}`} data-testid="rec-node" data-state={n.state} data-id={n.id}>
+              {n.full && n.full !== n.value && <title>{n.full}</title>}
               <rect x={x - REC.NODE_W / 2} y={y - REC.NODE_H / 2} width={REC.NODE_W} height={REC.NODE_H} rx={8} />
               <text className={styles.label} x={x} y={y - 8} fontSize={REC.LABEL_FONT} textAnchor="middle" dominantBaseline="central" {...fit(n.label, REC.LABEL_FONT, inner)}>
                 {n.label}

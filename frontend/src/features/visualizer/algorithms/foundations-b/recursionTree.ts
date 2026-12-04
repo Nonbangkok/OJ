@@ -2,7 +2,7 @@ import type { AlgorithmModule, Options, ParseError, Step, VarValue } from '../..
 import { lineFinder } from '../../codeLines';
 import { byLine, parseIntStrict, splitLines, tokens } from '../../parseUtil';
 import { arrayVar, stackVar } from '../../varShapes';
-import RecursionTreeRenderer, { type RecNode, type RecursionView } from '../../renderers/foundations-b/RecursionTreeRenderer';
+import RecursionTreeRenderer, { VALUE_CHARS, type RecNode, type RecursionView } from '../../renderers/foundations-b/RecursionTreeRenderer';
 
 export type RecursionFn = 'factorial' | 'subsets' | 'hanoi';
 export interface RecursionInput {
@@ -120,6 +120,11 @@ export function layoutTree(nodes: ReadonlyArray<{ id: number; parent: number | n
 }
 
 const setText = (items: number[]) => `{${items.join(' ')}}`;
+/** What the box shows for a set: the set itself when it fits, otherwise `{…k}` (k items); the full set stays in `full` and the narration. */
+const setBox = (items: number[]): { value: string; full: string } => {
+  const full = setText(items);
+  return { full, value: full.length <= VALUE_CHARS ? full : `{…${items.length}}` };
+};
 
 function trace(input: RecursionInput): Step<RecursionView>[] {
   const { fn, n: N, a: A } = input;
@@ -188,9 +193,9 @@ function trace(input: RecursionInput): Step<RecursionView>[] {
       site === null ? [L.sub.head] : [site, L.sub.head],
       `เรียก subsets(${i}) ตอนนี้ chosen = ${setText(chosen)}`,
     );
-    nodes[id].value = setText(chosen);
+    Object.assign(nodes[id], setBox(chosen));
     if (i === N) {
-      ret(id, setText(chosen), [L.sub.base, L.sub.print, L.sub.ret], `i == n ตัดสินใจครบทุกชิ้นแล้ว ได้ subset ${setText(chosen)} พิมพ์ออกมาแล้ว return`);
+      ret(id, nodes[id].value, [L.sub.base, L.sub.print, L.sub.ret], `i == n ตัดสินใจครบทุกชิ้นแล้ว ได้ subset ${setText(chosen)} พิมพ์ออกมาแล้ว return`);
       return;
     }
     chosen.push(A[i]);
@@ -214,10 +219,10 @@ function trace(input: RecursionInput): Step<RecursionView>[] {
       ret(id, null, [L.han.base], 'n == 0 ไม่มีจานให้ย้ายแล้ว return (base case)');
       return;
     }
-    hanoi(k - 1, from, via, to, 'to via', L.han.call1);
+    hanoi(k - 1, from, via, to, '→ via', L.han.call1);
     nodes[id].value = `disk ${k}`;
     emit([L.han.print], `ย้ายจานใบที่ ${k} ตรง ๆ  disk ${k}: ${from} -> ${to}`);
-    hanoi(k - 1, via, to, from, 'to dest', L.han.call2);
+    hanoi(k - 1, via, to, from, '→ to', L.han.call2);
     ret(id, null, [L.han.call2], `จานเล็ก ${k - 1} ใบมาทับบนเสา ${to} แล้ว hanoi(${k}) จบ return`);
   };
 

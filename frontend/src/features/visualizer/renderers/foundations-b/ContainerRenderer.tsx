@@ -30,10 +30,17 @@ export default function ContainerRenderer({ view }: { view: ContainerView }) {
   const { cells, pointer, stream, output } = view;
   const ghost = pointer !== null && pointer.index >= cells.length;
   const slots = ghost ? cells.length + 1 : cells.length;
+  // The tag belongs to the first element still in the container, never to a removed ghost.
+  const firstLive = cells.findIndex((c) => c.state !== 'removed');
 
   return (
     <div className={styles.root} role="img" aria-label={`${view.title} holding ${cells.length} ${cells.length === 1 ? 'element' : 'elements'}`}>
       <div className={styles.title}>{view.title}</div>
+      {view.kind === 'priority_queue' && (
+        <div className={styles.caveat} data-testid="container-caveat">
+          sorted view (pop order), not the heap&apos;s internal array
+        </div>
+      )}
       {stream && (
         <div className={styles.streamRow}>
           <span className={styles.rowLabel}>{stream.label}</span>
@@ -58,7 +65,7 @@ export default function ContainerRenderer({ view }: { view: ContainerView }) {
           const cell = isGhost ? null : cells[i];
           return (
             <div key={i} className={styles.slot}>
-              <div className={styles.tag}>{i === 0 && !isGhost ? view.firstTag : ''}</div>
+              <div className={styles.tag}>{i === firstLive && !isGhost ? view.firstTag : ''}</div>
               {cell ? (
                 <div className={`${styles.cell} ${styles[`cell_${cell.state}`]}`} data-testid="container-cell" data-state={cell.state}>
                   <span className={styles.cellLabel}>{cell.label}</span>

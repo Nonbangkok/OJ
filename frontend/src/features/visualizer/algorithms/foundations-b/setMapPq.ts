@@ -21,8 +21,8 @@ const LIMITS = { COUNT_N: 12, ROOMS_N: 10, ROOMS_Q: 10, ROPE_N: 10, VALUE: 99, C
 
 // All three programs are copied verbatim from CP-Author/lessons/foundations/02-stl/set-map-pq.md:
 //   count -> "map: ผูกค่ากับ key" (count frequencies), rooms -> "ตัวอย่างเต็ม: จองห้องพัก" (set),
-//   rope  -> "ตัวอย่างเต็ม: ต่อเชือก" (priority_queue). The viewer shows one at a time (codeFor), padded with blank
-//   lines so every variant has the same number of lines.
+//   rope  -> "ตัวอย่างเต็ม: ต่อเชือก" (priority_queue). The viewer shows one at a time (codeFor); each trace
+//   looks its lines up in its own program, so the variants need not have the same length.
 const COUNT = String.raw`#include <bits/stdc++.h>
 using namespace std;
 
@@ -92,10 +92,7 @@ int main() {
   cout << cost << '\n';
 }`;
 
-const maxLines = Math.max(...[COUNT, ROOMS, ROPE].map((c) => c.split('\n').length));
-const padded = (c: string): string => c + '\n'.repeat(maxLines - c.split('\n').length);
-
-const PROGRAMS: Record<ContainerProgram, string> = { count: padded(COUNT), rooms: padded(ROOMS), rope: padded(ROPE) };
+const PROGRAMS: Record<ContainerProgram, string> = { count: COUNT, rooms: ROOMS, rope: ROPE };
 
 const countAt = lineFinder(PROGRAMS.count, 'setMapPq/count');
 const roomsAt = lineFinder(PROGRAMS.rooms, 'setMapPq/rooms');
@@ -345,7 +342,7 @@ function traceRope(input: ContainerInput): Step<ContainerView>[] {
     if (a !== null) v.a = a;
     if (b !== null) v.b = b;
     if (cost !== null) v.cost = cost;
-    v.pq = queueVar([...pq].sort((p, r) => p - r));
+    v['pq (pop order)'] = queueVar([...pq].sort((p, r) => p - r));
     return v;
   };
   const push = (line: number[], narration: string) => steps.push({ line, narration, vars: vars(), view: view() });

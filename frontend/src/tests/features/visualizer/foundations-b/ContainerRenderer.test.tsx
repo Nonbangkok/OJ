@@ -44,4 +44,24 @@ describe('ContainerRenderer', () => {
     rerender(<ContainerRenderer view={view({ cells: [{ label: '2', sub: null, state: 'removed' }] })} />);
     expect(screen.getByTestId('container-cell').getAttribute('data-state')).toBe('removed');
   });
+
+  it('puts the begin()/top() tag on the first element still in the container, not on a removed ghost', () => {
+    const cells: ContainerView['cells'] = [
+      { label: '2', sub: null, state: 'removed' },
+      { label: '3', sub: null, state: 'idle' },
+      { label: '5', sub: null, state: 'idle' },
+    ];
+    const { container } = render(<ContainerRenderer view={view({ cells, firstTag: 'top()' })} />);
+    const slots = Array.from(container.querySelectorAll('[data-testid="container-cell"]')).map((c) => c.parentElement?.textContent ?? '');
+    expect(slots[0]).not.toContain('top()');
+    expect(slots[1]).toContain('top()');
+    expect(screen.getAllByText('top()')).toHaveLength(1);
+  });
+
+  it('labels a priority_queue as a sorted view in pop order', () => {
+    const { rerender } = render(<ContainerRenderer view={view()} />);
+    expect(screen.queryByTestId('container-caveat')).toBeNull();
+    rerender(<ContainerRenderer view={view({ kind: 'priority_queue' })} />);
+    expect(screen.getByTestId('container-caveat').textContent).toContain('sorted view (pop order)');
+  });
 });

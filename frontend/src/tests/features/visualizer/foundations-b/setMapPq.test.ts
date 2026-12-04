@@ -14,11 +14,13 @@ const ok = (text: string, program: string): ContainerInput => {
 const lastOf = <T>(xs: T[]): T => xs[xs.length - 1];
 
 describe('set / map / priority_queue module', () => {
-  it('has the default code and a variant for each program with the same line count', () => {
+  it('has a variant per program, the default is the count program, and no variant ends in a run of blank rows', () => {
     expect(setMapPq.codeFor).toBeDefined();
-    const n = setMapPq.code.split('\n').length;
-    for (const p of ['count', 'rooms', 'rope']) expect(codeOf(p)).toHaveLength(n);
     expect(setMapPq.codeFor?.(opts('count'))).toBe(setMapPq.code);
+    for (const p of ['count', 'rooms', 'rope']) {
+      expect(codeOf(p).length).toBeGreaterThan(10);
+      expect(codeOf(p)[codeOf(p).length - 1].trim()).not.toBe('');
+    }
   });
 
   it('parses every example (and has at least two)', () => {
@@ -164,7 +166,7 @@ describe('set / map / priority_queue module', () => {
   it('pq: top is always the smallest, and a and b are popped from the top', () => {
     const steps = setMapPq.trace(ok('4\n4 3 2 6', 'rope'));
     for (const s of steps) {
-      const pq = s.vars.pq as unknown as { kind: string; items: number[] } | undefined;
+      const pq = s.vars['pq (pop order)'] as unknown as { kind: string; items: number[] } | undefined;
       if (!pq) continue;
       expect(pq.kind).toBe('queue');
       expect([...pq.items].sort((p, q) => p - q)).toEqual(pq.items);

@@ -1,4 +1,4 @@
-import { BinaryExponentiationIllustration, BitmaskIllustration, RecursionIllustration, SetMapPqIllustration, SubmaskIllustration } from '../illustrations/foundations-b';
+import { BinaryExponentiationIllustration, BitmaskIllustration, PermutationsIllustration, RecursionIllustration, SetMapPqIllustration, SubmaskIllustration, XorIllustration } from '../illustrations/foundations-b';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -92,5 +92,38 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(2^k) for a mask with k bits set',
     Illustration: SubmaskIllustration,
     load: () => import('../algorithms/foundations-b/submaskEnumeration'),
+  },
+  {
+    slug: 'permutations',
+    name: 'Permutations (used[])',
+    nameTh: 'ไล่ทุก permutation ด้วย used[]',
+    tags: ['permutation', 'permutations', 'used array', 'backtracking', 'recursion', 'next_permutation', 'lexicographic', 'เรียงสับเปลี่ยน', 'ย้อนกลับ', 'เรียกซ้ำ'],
+    track: 'foundations',
+    order: 311,
+    lessonSlug: 'recursion',
+    summaryTh: 'ไล่เรียงเลข 1 ถึง N ทุกแบบ โดยใช้ used[] จำว่าเลขไหนถูกใช้แล้ว และย้อนกลับหลังเรียกต่อ',
+    howItWorksTh:
+      'ช่องแรกเลือกได้ N ตัว ช่องที่สองเลือกจากที่เหลือ ... permutations() เติมช่องถัดไปจากเลขที่ยังไม่ถูกใช้ (ลองจากน้อยไปมากทุกครั้ง) แล้วให้ recursion เติมช่องที่เหลือ '
+      + 'ท่าเดิมของ backtracking คือ เลือก (used[v] = true, push_back) → เรียกต่อ → ย้อนกลับ (pop_back, used[v] = false) ในต้นไม้ ป้ายบนเส้นคือเลขที่เลือก ใบทุกใบคือ permutation หนึ่งชุด '
+      + 'ออกมาเรียงตามลำดับพจนานุกรมเอง จำนวนใบคือ N! จึงใช้ได้แค่ N ราว 10 ถึง 11',
+    complexity: 'O(N · N!)',
+    Illustration: PermutationsIllustration,
+    load: () => import('../algorithms/foundations-b/permutations'),
+  },
+  {
+    slug: 'xor-trick',
+    name: 'XOR trick',
+    nameTh: 'เทคนิค XOR (หาตัวที่ปรากฏเป็นจำนวนคี่)',
+    tags: ['xor', 'xor trick', 'odd occurrence', 'single number', 'bit trick', 'cancel', 'toggle', 'เอ็กซ์ออร์', 'หักล้าง', 'ปรากฏเป็นจำนวนครั้งคี่'],
+    track: 'foundations',
+    order: 622,
+    lessonSlug: 'bitmasks',
+    summaryTh: 'XOR ทุกค่าเข้าด้วยกัน ค่าที่ซ้ำเป็นจำนวนครั้งคู่หักล้างกันหมด เหลือค่าที่ปรากฏคี่ครั้ง',
+    howItWorksTh:
+      'XOR มี a ^ a = 0 และ a ^ 0 = a สลับที่และจัดกลุ่มได้ ลำดับเลยไม่สำคัญ ถ้า XOR ทุกค่าเข้า acc คู่ที่ซ้ำกันจะหักล้างเป็น 0 เหลือแค่ค่าที่ปรากฏเป็นจำนวนครั้งคี่ '
+      + 'มองเป็นสวิตช์ได้ด้วย บิตของ x ที่เป็น 1 จะสลับบิตเดียวกันใน acc (กรอบหนาในภาพ) ใช้ O(N) เวลาและ O(1) หน่วยความจำ ไม่ต้องเรียงหรือนับ',
+    complexity: 'O(N) time, O(1) memory',
+    Illustration: XorIllustration,
+    load: () => import('../algorithms/foundations-b/xorTrick'),
   },
 ];

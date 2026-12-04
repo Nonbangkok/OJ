@@ -142,3 +142,64 @@ export function SubmaskIllustration() {
     </svg>
   );
 }
+
+/** A permutation tree: the root picks 1, 2 or 3, the picked branch picks again; edges carry the chosen number. Same tokens as RecursionTreeRenderer.module.css. */
+export function PermutationsIllustration() {
+  const W = 30;
+  const H = 18;
+  const box = (cx: number, cy: number, color: string, label: string, thick = false, dashed = false) => (
+    <g key={`${cx}-${cy}`}>
+      <rect x={cx - W / 2} y={cy - H / 2} width={W} height={H} rx={4} fill="none" stroke={color} strokeWidth={thick ? 3 : 1.75} strokeDasharray={dashed ? '4 3' : undefined} />
+      <text x={cx} y={cy + 4} textAnchor="middle" fontSize="11" fontWeight="700" style={{ fill: 'var(--text-primary)' }}>{label}</text>
+    </g>
+  );
+  const edge = (x1: number, y1: number, x2: number, y2: number, label: string) => (
+    <g key={`${x1}-${x2}-${y2}`}>
+      <line x1={x1} y1={y1 + H / 2} x2={x2} y2={y2 - H / 2} stroke="var(--viz-muted)" strokeWidth={1.5} />
+      <text x={(x1 + x2) / 2 + (x2 < x1 ? -4 : 4)} y={(y1 + y2) / 2 + 4} textAnchor={x2 < x1 ? 'end' : 'start'} fontSize="11" style={{ fill: 'var(--text-muted)' }}>{label}</text>
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {edge(100, 14, 40, 48, '1')}
+      {edge(100, 14, 100, 48, '2')}
+      {edge(100, 14, 160, 48, '3')}
+      {edge(40, 48, 20, 82, '2')}
+      {edge(40, 48, 60, 82, '3')}
+      {box(100, 14, 'var(--viz-frontier)', 'k=0', false, true)}
+      {box(40, 48, 'var(--viz-frontier)', '1', false, true)}
+      {box(100, 48, 'var(--viz-muted)', '2')}
+      {box(160, 48, 'var(--viz-muted)', '3')}
+      {box(20, 82, 'var(--viz-visited)', '1 2')}
+      {box(60, 82, 'var(--viz-current)', '1 3', true)}
+    </svg>
+  );
+}
+
+/** Pairs of equal values cancel under XOR: two rows of bits and the result with only the odd one out left. Same tokens as BitsRenderer.module.css. */
+export function XorIllustration() {
+  const rows: { label: string; bits: number[] }[] = [
+    { label: '5', bits: [0, 1, 0, 1] },
+    { label: '5', bits: [0, 1, 0, 1] },
+    { label: '^', bits: [0, 0, 0, 0] },
+  ];
+  const CELL = 20;
+  const x = (i: number) => 66 + i * (CELL + 5);
+  const y = (r: number) => 10 + r * (CELL + 8) + (r === 2 ? 6 : 0);
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {rows.map((row, r) => (
+        <g key={r} fontSize="12" textAnchor="middle">
+          <text x={56} y={y(r) + 14} textAnchor="end" fontWeight="700" style={{ fill: 'var(--text-primary)' }}>{row.label}</text>
+          {row.bits.map((bit, i) => (
+            <g key={i} style={{ color: bit === 1 ? 'var(--viz-current)' : 'var(--viz-muted)' }}>
+              <rect x={x(i)} y={y(r)} width={CELL} height={CELL} rx={4} fill={bit === 1 ? 'var(--viz-highlight-bg)' : 'none'} stroke="currentColor" strokeWidth={r === 2 ? 2.5 : bit === 1 ? 2 : 1.5} strokeDasharray={r === 2 ? '3 2' : undefined} />
+              <text x={x(i) + CELL / 2} y={y(r) + 14} fontWeight="700" fill="currentColor">{bit}</text>
+            </g>
+          ))}
+        </g>
+      ))}
+      <line x1={60} y1={65} x2={160} y2={65} stroke="var(--viz-muted)" strokeWidth={1.5} />
+    </svg>
+  );
+}
