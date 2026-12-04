@@ -47,4 +47,30 @@ describe('SweepRenderer', () => {
     }
     expect(w).toBeGreaterThan(0);
   });
+
+  it('draws the optional extras: counters, gap, room labels, a set and query points', () => {
+    render(
+      <SweepRenderer
+        view={{
+          ...base,
+          counters: [{ label: 'covered', value: 6 }],
+          gap: [2, 4],
+          labels: [1, 2, null],
+          sets: [{ name: 'freeRooms', items: [1, 2] }],
+          queries: [{ x: 3, id: 0, answer: 2 }, { x: 9, id: 1, answer: null }],
+        }}
+      />,
+    );
+    expect(screen.getByTestId('sweep-counters').textContent).toBe('covered = 6');
+    expect(screen.getByTestId('sweep-gap')).toBeTruthy();
+    expect(screen.getAllByTestId('sweep-label').map((e) => e.textContent)).toEqual(['1', '2']);
+    expect(screen.getByTestId('sweep-set').textContent).toBe('freeRooms12');
+    expect(screen.getAllByTestId('sweep-query').map((e) => e.getAttribute('data-state'))).toEqual(['answered', 'pending']);
+  });
+
+  it('uses an event label when given and thins the axis labels on a long axis', () => {
+    const { container } = render(<SweepRenderer view={{ ...base, intervals: [{ l: 0, r: 40 }], shown: 1, states: ['active'], events: [{ x: 0, type: 0, label: '(0,1,0)' }], processed: 0 }} />);
+    expect(screen.getAllByTestId('sweep-event')[0].textContent).toBe('(0,1,0)');
+    expect(container.querySelectorAll('svg text').length).toBeLessThan(25);
+  });
 });

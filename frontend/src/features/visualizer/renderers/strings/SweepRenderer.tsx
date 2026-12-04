@@ -4,6 +4,8 @@ export interface SweepEvent {
   x: number;
   /** 0 = an interval starts, 1 = an interval ends (the lesson's pair<position, type>). */
   type: 0 | 1;
+  /** Chip text; defaults to "(x,type)". */
+  label?: string;
 }
 
 export interface SweepView {
@@ -21,6 +23,16 @@ export interface SweepView {
   best: number;
   /** Per interval: not started, open at the sweep line, or already ended. */
   states: ('future' | 'active' | 'done')[];
+  /** Counters under the drawing; defaults to cur and best. */
+  counters?: { label: string; value: number }[];
+  /** The stretch between two events that was just added to `covered`. */
+  gap?: [number, number] | null;
+  /** A short text after each interval's bar (the room it was given). */
+  labels?: (string | number | null)[];
+  /** Sets the sweep keeps, drawn as chips (the free rooms). */
+  sets?: { name: string; items: number[] }[];
+  /** Query points on the axis; `answer` is null until the sweep reaches them. */
+  queries?: { x: number; id: number; answer: number | null }[];
 }
 
 const W = 440;
@@ -31,7 +43,7 @@ const TOP = 28;
 
 /** Intervals as bars on a number line, event ticks on the axis, and the sweep line. */
 export default function SweepRenderer({ view }: { view: SweepView }) {
-  const { intervals, shown, events, sorted, processed, sweepX, cur, best, states } = view;
+  const { intervals, shown, events, sorted, processed, sweepX, cur, best, states, counters, gap, labels, sets, queries } = view;
   const maxX = Math.max(10, ...intervals.map((p) => p.r)) + 1;
   const sx = (x: number) => PAD_L + (x * (W - PAD_L - PAD_R)) / maxX;
   const axisY = TOP + intervals.length * ROW + 14;
@@ -45,7 +57,9 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
         {Array.from({ length: maxX + 1 }, (_, x) => (
           <g key={x}>
             <line x1={sx(x)} x2={sx(x)} y1={axisY} y2={axisY + 4} className={styles.tick} />
-            <text x={sx(x)} y={axisY + 18} textAnchor="middle" className={styles.label}>{x}</text>
+            {(maxX <= 24 || x % 5 === 0) && (
+              <text x={sx(x)} y={axisY + 18} textAnchor="middle" className={styles.label}>{x}</text>
+            )}
           </g>
         ))}
         <line x1={sx(0)} x2={sx(maxX)} y1={axisY} y2={axisY} className={styles.axis} />
@@ -58,9 +72,23 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
               <circle cx={sx(p.l)} cy={y} r={4} className={styles.end} />
               <circle cx={sx(p.r)} cy={y} r={4} className={styles.end} />
               <text x={sx(p.l) - 8} y={y + 4} textAnchor="end" className={styles.label}>{idx + 1}</text>
+              {labels && labels[idx] !== null && labels[idx] !== undefined && idx < shown && (
+                <text x={sx(p.r) + 8} y={y + 4} className={styles.roomLabel} data-testid="sweep-label">{labels[idx]}</text>
+              )}
             </g>
           );
         })}
+        {gap && gap[1] > gap[0] && (
+          <line x1={sx(gap[0])} x2={sx(gap[1])} y1={axisY} y2={axisY} className={styles.gap} data-testid="sweep-gap" data-x2={sx(gap[1])} data-y2={axisY} />
+        )}
+        {(queries ?? []).map((qr) => (
+          <g key={qr.id} data-testid="sweep-query" data-state={qr.answer === null ? 'pending' : 'answered'}>
+            <path d={`M${sx(qr.x)} ${axisY - 7} l5 7 l-5 7 l-5 -7 z`} className={styles.query} />
+            <text x={sx(qr.x)} y={axisY - 11} textAnchor="middle" className={styles.queryLabel}>
+              {`q${qr.id}`}{qr.answer === null ? '' : `=${qr.answer}`}
+            </text>
+          </g>
+        ))}
         {sweepX !== null && (
           <g data-testid="sweep-position" data-x={sweepX}>
             <line x1={sx(sweepX)} x2={sx(sweepX)} y1={TOP - 14} y2={axisY} className={styles.sweep} data-x2={sx(sweepX)} data-y2={axisY} />
@@ -69,15 +97,23 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
         )}
       </svg>
       <div className={styles.counters} data-testid="sweep-counters">
-        <span>cur = {cur}</span>
-        <span>best = {best}</span>
+        {(counters ?? [{ label: 'cur', value: cur }, { label: 'best', value: best }]).map((c) => (
+          <span key={c.label}>{c.label} = {c.value}</span>
+        ))}
       </div>
+      {(sets ?? []).map((st) => (
+        <div key={st.name} className={styles.set} data-testid="sweep-set">
+          <span>{st.name}</span>
+          {st.items.length === 0 && <i>empty</i>}
+          {st.items.map((it) => <b key={it}>{it}</b>)}
+        </div>
+      ))}
       <ul className={styles.events} aria-label="Events (position, type)">
         {events.map((e, i) => {
           const state = !sorted ? 'next' : i < processed ? 'done' : i === processed ? 'current' : 'next';
           return (
             <li key={i} className={styles.event} data-testid="sweep-event" data-state={state} data-type={e.type}>
-              ({e.x},{e.type})
+              {e.label ?? `(${e.x},${e.type})`}
             </li>
           );
         })}

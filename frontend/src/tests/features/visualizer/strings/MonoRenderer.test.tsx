@@ -47,4 +47,10 @@ describe('MonoRenderer', () => {
     expect(screen.getAllByTestId('mono-chip')).toHaveLength(16);
     expect(screen.getAllByTestId('mono-answer')).toHaveLength(16);
   });
+
+  it('draws further answer rows under the first (L and R)', () => {
+    render(<MonoRenderer view={{ ...base, answers: { label: 'L', values: [-1, 0, null, null] }, moreAnswers: [{ label: 'R', values: [null, null, 3, 4] }] }} />);
+    expect(screen.getAllByTestId('mono-answer')).toHaveLength(8);
+    expect(screen.getByText('R')).toBeTruthy();
+  });
 });

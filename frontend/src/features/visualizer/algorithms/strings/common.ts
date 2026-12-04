@@ -35,3 +35,29 @@ export function parseValues(lines: string[], lineNo: number, count: number, lo: 
 export function extraLines(lines: string[], expected: number, errors: ParseError[]): void {
   if (lines.length > expected) errors.push({ line: expected + 1, message: `Only ${expected} lines are expected; remove line ${expected + 1}.` });
 }
+
+/** n lines "l r" starting at line `first`; l <= r (or l < r when `strict`), both in [0, maxX]. */
+export function parseIntervalLines(
+  lines: string[],
+  first: number,
+  n: number,
+  maxX: number,
+  strict: boolean,
+  errors: ParseError[],
+): { l: number; r: number }[] {
+  const out: { l: number; r: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const lineNo = first + i;
+    if (lineNo > lines.length) {
+      errors.push({ line: lineNo, message: `Expected ${n} interval lines, found ${Math.max(0, lines.length - first + 1)}.` });
+      break;
+    }
+    const toks = tokens(lines[lineNo - 1]);
+    const l = toks.length === 2 ? parseIntStrict(toks[0], { min: 0, max: maxX }) : null;
+    const r = toks.length === 2 ? parseIntStrict(toks[1], { min: 0, max: maxX }) : null;
+    if (l === null || r === null) errors.push({ line: lineNo, message: `Line ${lineNo} must be "l r": two integers between 0 and ${maxX}.` });
+    else if (strict ? l >= r : l > r) errors.push({ line: lineNo, message: `l = ${l} must be ${strict ? 'less than' : 'at most'} r = ${r}.` });
+    else out.push({ l, r });
+  }
+  return out;
+}

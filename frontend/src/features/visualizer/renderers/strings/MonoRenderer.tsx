@@ -15,6 +15,8 @@ export interface MonoView {
   poppedLabel: string;
   /** A row of results aligned to the cells (nge[i]); null entries are not decided yet. */
   answers: { label: string; values: (number | null)[] } | null;
+  /** Further result rows under `answers` (the right-hand R[i] next to L[i]). */
+  moreAnswers?: { label: string; values: (number | null)[] }[];
   /** Inclusive window [i-k+1, i] for the queue. */
   window: [number, number] | null;
   /** Results printed so far (one per full window). */
@@ -23,6 +25,7 @@ export interface MonoView {
 
 export default function MonoRenderer({ view }: { view: MonoView }) {
   const { a, current, struct, structName, structKind, popped, poppedLabel, answers, window, outputs } = view;
+  const rowsOfAnswers = answers ? [answers, ...(view.moreAnswers ?? [])] : [];
   const stateOf = (i: number): string => {
     if (popped.includes(i)) return 'popped';
     if (struct.includes(i)) return i === current ? 'current' : 'kept';
@@ -40,16 +43,18 @@ export default function MonoRenderer({ view }: { view: MonoView }) {
               <div className={styles.cell} data-testid="mono-cell" data-state={stateOf(i)}>{v}</div>
               <div className={styles.index}>{i}</div>
               <div className={styles.tag} data-testid="mono-pop">{popped.includes(i) ? poppedLabel : ''}</div>
-              {answers && (
-                <div className={styles.answer} data-testid="mono-answer" data-set={answers.values[i] !== null ? 'yes' : 'no'}>
-                  {answers.values[i] === null ? '' : answers.values[i]}
+              {rowsOfAnswers.map((row) => (
+                <div key={row.label} className={styles.answer} data-testid="mono-answer" data-set={row.values[i] !== null ? 'yes' : 'no'}>
+                  {row.values[i] === null ? '' : row.values[i]}
                 </div>
-              )}
+              ))}
             </div>
           );
         })}
       </div>
-      {answers && <div className={styles.rowLabel}>{answers.label}</div>}
+      {rowsOfAnswers.map((row) => (
+        <div key={row.label} className={styles.rowLabel}>{row.label}</div>
+      ))}
       {window && (
         <div className={styles.rowLabel} data-testid="mono-window">
           window [{window[0]}, {window[1]}]

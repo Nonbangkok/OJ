@@ -1,5 +1,5 @@
 import type { VisualizerEntry } from '../types';
-import { KmpIllustration, MonotonicQueueIllustration, MonotonicStackIllustration, RollingHashIllustration, SweepLineIllustration, ZFunctionIllustration } from '../illustrations/strings';
+import { CoveredLengthIllustration, KmpIllustration, MeetingRoomsIllustration, NearestSmallerIllustration, OfflineQueriesIllustration, MonotonicQueueIllustration, MonotonicStackIllustration, RollingHashIllustration, SweepLineIllustration, ZFunctionIllustration } from '../illustrations/strings';
 
 /**
  * Wave W5 intermediate-b (Intermediate): monotonic stack and queue (monotonic-stack-queue), sweep line (sweep-line), KMP, Z-function and rolling hash (string-algorithms).
@@ -113,5 +113,65 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(N + Q)',
     Illustration: RollingHashIllustration,
     load: () => import('../algorithms/strings/rollingHash'),
+  },
+  {
+    slug: 'nearest-smaller',
+    name: 'Nearest smaller on both sides',
+    nameTh: 'ตัวที่เล็กกว่าที่ใกล้ที่สุดทั้งสองข้าง',
+    tags: ['monotonic stack', 'nearest smaller', 'ตัวที่เล็กกว่า', 'L R', 'previous smaller', 'next smaller', 'histogram', 'ฮิสโตแกรม', 'st.clear', 'สแต็ก'],
+    track: 'intermediate',
+    order: 812,
+    lessonSlug: 'monotonic-stack-queue',
+    summaryTh: 'หา L[i] และ R[i] คือดัชนีของตัวที่น้อยกว่า a[i] ใกล้ที่สุดทางซ้ายและทางขวา ด้วย stack สองรอบ',
+    howItWorksTh:
+      'เดินซ้ายไปขวาเพื่อหา L: ไล่ pop ตัวบนยอดที่ a[top] >= a[i] ออกให้หมด แล้วยอดที่เหลือคือตัวแรกทางซ้ายที่น้อยกว่า (ถ้า stack ว่างได้ -1 คือกำแพงซ้าย) ก่อน push i จากนั้น st.clear() แล้วเดินขวาไปซ้ายด้วยท่าเดียวกันเพื่อหา R (ถ้าว่างได้ n คือกำแพงขวา) ค่า -1 กับ n เป็นกำแพงนอกอาเรย์ ช่วงระหว่าง L[i] กับ R[i] (ไม่รวมปลาย) จึงยาว R[i] - L[i] - 1 เสมอ แต่ละรอบทุกดัชนีถูก push และ pop ไม่เกินครั้งเดียว รวมแล้ว O(N)',
+    complexity: 'O(N)',
+    Illustration: NearestSmallerIllustration,
+    load: () => import('../algorithms/strings/nearestSmaller'),
+  },
+  {
+    slug: 'covered-length',
+    name: 'Sweep line: covered length',
+    nameTh: 'สวีปไลน์: ความยาวที่มีช่วงคลุม',
+    tags: ['sweep line', 'covered length', 'union of intervals', 'ความยาวที่มีช่วงคลุม', 'ช่วง', 'event', 'เหตุการณ์', 'cur', 'covered'],
+    track: 'intermediate',
+    order: 911,
+    lessonSlug: 'sweep-line',
+    summaryTh: 'หาความยาวรวมของส่วนที่มีช่วงคลุมอย่างน้อยหนึ่งช่วง โดยกวาดเหตุการณ์ +1 / -1 แล้วบวกช่องว่างตอนที่ cur > 0',
+    howItWorksTh:
+      'แต่ละช่วงเป็นเหตุการณ์ (l, +1) และ (r, -1) เรียงตามตำแหน่งแล้วเดินทีละเหตุการณ์ ระหว่างเหตุการณ์สองอันที่ติดกัน cur ไม่เปลี่ยน ถ้า cur > 0 แปลว่าทั้งช่องว่างมีช่วงคลุมอยู่ จึงบวก ev[i].first - ev[i-1].first เข้า covered ก่อน แล้วค่อย cur += ev[i].second ส่วนลำดับเหตุการณ์ที่ตำแหน่งเท่ากันไม่มีผล เพราะห่างกัน 0 งานทั้งหมดคือเรียง O(N log N) กับเดินรอบเดียว',
+    complexity: 'O(N log N)',
+    Illustration: CoveredLengthIllustration,
+    load: () => import('../algorithms/strings/coveredLength'),
+  },
+  {
+    slug: 'meeting-rooms',
+    name: 'Sweep line: meeting rooms',
+    nameTh: 'สวีปไลน์: แจกห้องประชุม',
+    tags: ['sweep line', 'meeting rooms', 'ห้องประชุม', 'set', 'freeRooms', 'half-open', 'ครึ่งเปิด', 'interval scheduling', 'เซต'],
+    track: 'intermediate',
+    order: 912,
+    lessonSlug: 'sweep-line',
+    summaryTh: 'แจกห้องประชุมโดยใช้ห้องว่างที่เลขน้อยที่สุดเสมอ ด้วย sweep ที่ถือ set ของห้องว่าง',
+    howItWorksTh:
+      'ประชุมช่วงครึ่งเปิด [s, e) แตกเป็นเหตุการณ์ (s, 1, i) เริ่ม และ (e, 0, i) จบ เรียงโดยจบมาก่อนเริ่มเมื่อเวลาเท่ากัน แล้วกวาดพร้อมถือ set<int> freeRooms เจอจบก็คืนห้องเข้าเซต เจอเริ่มถ้าเซตว่างก็เปิดห้องใหม่ room[id] = ++opened ไม่อย่างนั้นใช้ห้องที่เลขน้อยสุด *freeRooms.begin() แล้ว erase ออก ได้จำนวนห้องที่ต้องใช้กับห้องของแต่ละประชุม รวม O(N log N)',
+    complexity: 'O(N log N)',
+    Illustration: MeetingRoomsIllustration,
+    load: () => import('../algorithms/strings/meetingRooms'),
+  },
+  {
+    slug: 'sweep-offline-queries',
+    name: 'Sweep line: offline queries',
+    nameTh: 'สวีปไลน์: คำถามแบบออฟไลน์',
+    tags: ['sweep line', 'offline', 'ออฟไลน์', 'queries', 'คำถาม', 'point query', 'answer', 'tie-break', 'cur'],
+    track: 'intermediate',
+    order: 913,
+    lessonSlug: 'sweep-line',
+    summaryTh: 'ตอบว่าจุดแต่ละจุดมีช่วงปิดคลุมอยู่กี่ช่วง โดยใส่คำถามเป็นเหตุการณ์แล้วกวาดรอบเดียว',
+    howItWorksTh:
+      'อ่านทั้งช่วงและคำถามมาให้หมดก่อน (offline) แล้วใส่คำถามเป็นเหตุการณ์อีกชนิด (p, 1, j) พร้อมดัชนีข้อ j ที่ตำแหน่งเท่ากันเรียง เปิด (0) → ถาม (1) → ปิด (2) เพื่อให้จุดที่ถามเห็นทั้งช่วงที่เพิ่งเปิดและช่วงที่กำลังจะปิด พอเส้นกวาดเจอคำถามก็เขียน answer[id] = cur ลงช่องของข้อนั้น เจอเปิดก็ cur++ เจอปิดก็ cur-- รวม O((N + Q) log (N + Q))',
+    complexity: 'O((N + Q) log (N + Q))',
+    Illustration: OfflineQueriesIllustration,
+    load: () => import('../algorithms/strings/offlineQueries'),
   },
 ];
