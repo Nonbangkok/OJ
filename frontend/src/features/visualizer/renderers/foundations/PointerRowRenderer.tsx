@@ -95,7 +95,7 @@ export default function PointerRowRenderer({
             <div key={i} className={styles.slot} data-index={i}>
               <div className={styles.badge}>
                 {badges.filter((b) => b.index === i).map((b) => (
-                  <span key={b.text} data-testid="cell-badge" data-motion-key={`badge-${i}-${b.text}`}>{b.text}</span>
+                  <span key={b.text} className={styles.badgeText} data-testid="cell-badge" data-motion-key={`badge-${i}-${b.text}`}>{b.text}</span>
                 ))}
               </div>
               <div

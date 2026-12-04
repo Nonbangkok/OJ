@@ -17,14 +17,18 @@ export interface FitSvgProps extends Omit<SVGProps<SVGSVGElement>, 'viewBox' | '
  */
 export function FitSvg({ viewWidth, viewHeight, fit, children, style, ...rest }: FitSvgProps) {
   const scale = useFitScale(viewWidth, viewHeight, fit);
+  const width = Math.round(viewWidth * scale);
+  const height = Math.round(viewHeight * scale);
+  // The size is inline style as well as attributes: a class rule (width: 100%, height: auto) beats presentation
+  // attributes and would silently undo the fit. Only an explicit `style` prop overrides it.
   return (
     <svg
       viewBox={`0 0 ${viewWidth} ${viewHeight}`}
-      width={Math.round(viewWidth * scale)}
-      height={Math.round(viewHeight * scale)}
+      width={width}
+      height={height}
       preserveAspectRatio="xMidYMid meet"
       data-fit-scale={scale}
-      style={{ display: 'block', flex: 'none', maxWidth: 'none', margin: '0 auto', ...style }}
+      style={{ display: 'block', flex: 'none', width, height, maxWidth: 'none', maxHeight: 'none', margin: '0 auto', ...style }}
       {...rest}
     >
       {children}

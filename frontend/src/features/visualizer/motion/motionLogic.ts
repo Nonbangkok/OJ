@@ -46,6 +46,8 @@ export interface MotionBox {
   w: number;
   h: number;
   value: string | null;
+  /** The element shows text: it never stretches (a size change would squash the glyphs), it slides at its new size. */
+  hasText?: boolean;
 }
 
 export interface MotionMove {
@@ -59,17 +61,31 @@ export interface MotionMove {
 }
 
 export interface MotionPlan {
-  /** Keys whose box moved or changed size: they travel from the old box to the new one. */
+  /** Keys whose box moved, or empty shapes whose size changed: they travel (shapes stretch) from the old box to the new one. */
   moved: MotionMove[];
   /** Keys new in this commit: they fade and grow in. */
   entered: string[];
-  /** Keys that stayed in place (a new value may change their size) but whose value changed: they pulse once. */
+  /** Keys whose value changed: they pulse once at their new size (and slide too when they are also in `moved`). */
   changed: string[];
 }
 
 /** Smaller shifts (a label a pixel lower) and size changes (a cell a line taller) are not worth a motion. */
 const MOVE_EPSILON_PX = 1.5;
 const SIZE_EPSILON = 0.05;
+
+/**
+ * How far an item whose size changed with its value moved along one axis: the smallest of the shifts of its
+ * start edge, centre and end edge, because a new value grows from whichever of them the layout keeps (a
+ * left-aligned chip keeps its left edge, centred SVG text its centre, a right-aligned number its right edge).
+ */
+export function anchoredShift(oldStart: number, oldSize: number, newStart: number, newSize: number): number {
+  const centre = oldStart + oldSize / 2 - (newStart + newSize / 2);
+  const start = oldStart - newStart;
+  const end = oldStart + oldSize - (newStart + newSize);
+  let best = centre;
+  for (const d of [start, end]) if (Math.abs(d) < Math.abs(best)) best = d;
+  return best;
+}
 
 /** Compares the boxes of two commits. Keys that left need nothing: they are simply gone. */
 export function planMotion(prev: ReadonlyMap<string, MotionBox>, next: ReadonlyMap<string, MotionBox>): MotionPlan {
@@ -80,17 +96,25 @@ export function planMotion(prev: ReadonlyMap<string, MotionBox>, next: ReadonlyM
       plan.entered.push(key);
       continue;
     }
+    const valueChanged = old.value !== null && box.value !== null && old.value !== box.value;
+    if (valueChanged || box.hasText) {
+      // Text never stretches. A new value often has a new size ("inf" -> "10"), and a text box may grow with
+      // the layout: it is shown at its new size, slides only as far as the item itself moved, and pulses
+      // when its value changed.
+      const dx = anchoredShift(old.x, old.w, box.x, box.w);
+      const dy = anchoredShift(old.y, old.h, box.y, box.h);
+      if (Math.abs(dx) >= MOVE_EPSILON_PX || Math.abs(dy) >= MOVE_EPSILON_PX) plan.moved.push({ key, dx, dy, sx: 1, sy: 1 });
+      if (valueChanged) plan.changed.push(key);
+      continue;
+    }
+    // An empty shape (a window bar, an outline) travels and stretches from its old box.
     const dx = old.x + old.w / 2 - (box.x + box.w / 2);
     const dy = old.y + old.h / 2 - (box.y + box.h / 2);
     const rx = box.w > 0 ? old.w / box.w : 1;
     const ry = box.h > 0 ? old.h / box.h : 1;
     const sx = Math.abs(rx - 1) >= SIZE_EPSILON ? rx : 1;
     const sy = Math.abs(ry - 1) >= SIZE_EPSILON ? ry : 1;
-    const shifted = Math.abs(dx) >= MOVE_EPSILON_PX || Math.abs(dy) >= MOVE_EPSILON_PX;
-    const valueChanged = old.value !== null && box.value !== null && old.value !== box.value;
-    // A new value often has a new width ("inf" -> "10"): that is a pulse, not a stretch of the new text.
-    if (shifted || (!valueChanged && (sx !== 1 || sy !== 1))) plan.moved.push({ key, dx, dy, sx, sy });
-    else if (valueChanged) plan.changed.push(key);
+    if (Math.abs(dx) >= MOVE_EPSILON_PX || Math.abs(dy) >= MOVE_EPSILON_PX || sx !== 1 || sy !== 1) plan.moved.push({ key, dx, dy, sx, sy });
   }
   return plan;
 }

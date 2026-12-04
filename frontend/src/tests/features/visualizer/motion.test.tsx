@@ -11,7 +11,8 @@ import {
   textScaleBounds,
   type CanvasSize,
 } from '../../../features/visualizer/motion';
-import type { MotionBox } from '../../../features/visualizer/motion/motionLogic';
+import { anchoredShift, type MotionBox } from '../../../features/visualizer/motion/motionLogic';
+import { useEffect, useRef } from 'react';
 import { sameCanvas } from '../../../features/visualizer/motion/useMeasureCanvas';
 
 const desk = (width: number, height: number): CanvasSize => ({ width, height, phone: false, scale: canvasScale(width, height, false) });
@@ -145,18 +146,55 @@ describe('planMotion', () => {
     expect(shifted[0]).toMatchObject({ key: 'a', dx: 0, sx: 1, sy: 1 });
     expect(shifted[0].dy).toBeCloseTo(-3.3);
     expect(planMotion(new Map([['a', box(0, 0, null)]]), new Map([['a', box(0, 0, '1')]])).changed).toEqual([]);
-    const both = planMotion(new Map([['a', box(0, 0, '1')]]), new Map([['a', box(10, 0, '2')]]));
-    expect(both.moved).toHaveLength(1);
-    expect(both.changed).toEqual([]);
-    // A value that changes width in place ("inf" -> "10") pulses instead of stretching the new text.
-    const wider = planMotion(new Map([['d', box(0, 0, '∞', 20, 14)]]), new Map([['d', box(-5, 0, '10', 30, 14)]]));
-    expect(wider).toEqual({ moved: [], entered: [], changed: ['d'] });
+  });
+
+  it('pulses a changed value at its new size and never stretches it, sliding only as far as the item moved', () => {
+    // Centred text ("inf" -> "10", wider about the same centre): a pulse only.
+    expect(planMotion(new Map([['d', box(0, 0, '∞', 20, 14)]]), new Map([['d', box(-5, 0, '10', 30, 14)]]))).toEqual({
+      moved: [],
+      entered: [],
+      changed: ['d'],
+    });
+    // A left-aligned chip whose value got wider keeps its left edge: the centre moved 8px, but it only pulses.
+    expect(planMotion(new Map([['chip:d', box(40, 0, '5', 30, 20)]]), new Map([['chip:d', box(40, 0, '12345', 46, 20)]]))).toEqual({
+      moved: [],
+      entered: [],
+      changed: ['chip:d'],
+    });
+    // A right-aligned number keeps its right edge.
+    expect(planMotion(new Map([['n', box(70, 0, '7', 30, 20)]]), new Map([['n', box(60, 0, '700', 40, 20)]])).moved).toEqual([]);
+    // A value that moved to another place and changed: it slides by the move, unscaled, and pulses.
+    const both = planMotion(new Map([['a', box(0, 0, '1', 20, 20)]]), new Map([['a', box(40, 0, '22', 30, 20)]]));
+    expect(both.moved).toEqual([{ key: 'a', dx: -40, dy: 0, sx: 1, sy: 1 }]);
+    expect(both.changed).toEqual(['a']);
+  });
+
+  it('never stretches a box with text when the layout resizes it: it slides at its new size', () => {
+    // A variables slot moved down 50px and grew from 20 to 26px tall (a label joined it); its value stayed.
+    const prev = new Map([['slot', { ...box(0, 0, '4', 20, 20), hasText: true }], ['bar', box(0, 40, null, 20, 4)]]);
+    const next = new Map([['slot', { ...box(0, 50, '4', 20, 26), hasText: true }], ['bar', box(0, 40, null, 40, 4)]]);
+    expect(planMotion(prev, next).moved).toEqual([
+      { key: 'slot', dx: 0, dy: -50, sx: 1, sy: 1 },
+      { key: 'bar', dx: -10, dy: 0, sx: 0.5, sy: 1 },
+    ]);
+  });
+
+  it('anchoredShift picks the smallest of the start, centre and end shifts', () => {
+    expect(anchoredShift(0, 20, 0, 30)).toBe(0);
+    expect(anchoredShift(10, 20, 5, 30)).toBe(0);
+    expect(anchoredShift(10, 20, 0, 30)).toBe(0);
+    expect(anchoredShift(0, 20, 100, 20)).toBe(-100);
+    expect(anchoredShift(0, 20, 100, 30)).toBe(-100);
   });
 });
 
 describe('MotionLayer', () => {
-  /** Boxes by data-motion-key (x, y, w, h) relative to a layer at (100, 50); the layer is `layer` in size. */
+  /**
+   * Boxes by data-motion-key (x, y, w, h) relative to a layer at (100, 50), in scroll-content coordinates: an
+   * element inside `data-scroller="name"` is reported at its box minus `scroll[name]`, as a browser would.
+   */
   let boxes: Record<string, [number, number, number, number]>;
+  let scroll: Record<string, [number, number]>;
   let layer: { width: number; height: number };
   let reduced: boolean;
   const animations: { el: Element; keyframes: Keyframe[]; options: KeyframeAnimationOptions; cancel: jest.Mock; playState: string }[] = [];
@@ -165,14 +203,29 @@ describe('MotionLayer', () => {
 
   beforeEach(() => {
     boxes = {};
+    scroll = {};
     layer = { width: 500, height: 400 };
     reduced = false;
     animations.length = 0;
     Element.prototype.getBoundingClientRect = function rect(this: Element) {
       if (this.hasAttribute('data-motion-layer')) return DOMRect.fromRect({ x: 100, y: 50, ...layer });
       const b = boxes[this.getAttribute('data-motion-key') ?? ''];
-      return b ? DOMRect.fromRect({ x: 100 + b[0], y: 50 + b[1], width: b[2], height: b[3] }) : DOMRect.fromRect({});
+      if (!b) return DOMRect.fromRect({});
+      let [x, y] = [100 + b[0], 50 + b[1]];
+      for (let p = this.parentElement; p; p = p.parentElement) {
+        const s = scroll[p.getAttribute('data-scroller') ?? ''];
+        if (s) [x, y] = [x - s[0], y - s[1]];
+      }
+      return DOMRect.fromRect({ x, y, width: b[2], height: b[3] });
     };
+    for (const [prop, axis] of [['scrollLeft', 0], ['scrollTop', 1]] as const) {
+      Object.defineProperty(HTMLElement.prototype, prop, {
+        configurable: true,
+        get(this: HTMLElement) {
+          return scroll[this.getAttribute('data-scroller') ?? '']?.[axis] ?? 0;
+        },
+      });
+    }
     (Element.prototype as unknown as { animate: unknown }).animate = function animate(this: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions) {
       const a = { el: this, keyframes, options, cancel: jest.fn(), playState: 'running' };
       a.cancel.mockImplementation(() => {
@@ -187,14 +240,16 @@ describe('MotionLayer', () => {
   afterEach(() => {
     Element.prototype.getBoundingClientRect = originalRect;
     delete (Element.prototype as unknown as { animate?: unknown }).animate;
+    delete (HTMLElement.prototype as unknown as { scrollLeft?: unknown }).scrollLeft;
+    delete (HTMLElement.prototype as unknown as { scrollTop?: unknown }).scrollTop;
     window.matchMedia = originalMatchMedia;
   });
 
   const Drawing = ({ at, value = '1', extra = false }: { at: number; value?: string; extra?: boolean }) => (
     <div>
-      <span data-motion-key="ptr-i" data-at={at}>i</span>
-      <span data-motion-key="cell-0" data-motion-value={value}>{value}</span>
-      {extra && <span data-motion-key="badge">+</span>}
+      <div data-motion-key="ptr-i" data-at={at}>i</div>
+      <div data-motion-key="cell-0" data-motion-value={value}>{value}</div>
+      {extra && <div data-motion-key="badge">+</div>}
     </div>
   );
 
@@ -295,8 +350,8 @@ describe('MotionLayer', () => {
     boxes = { a: [0, 0, 10, 10] };
     render(
       <MotionLayer stepKey={1} singleStep duration={100}>
-        <div data-motion-scope="row1"><span data-motion-key="a" /></div>
-        <div data-motion-scope="row2"><span data-motion-key="a" /></div>
+        <div data-motion-scope="row1"><div data-motion-key="a" /></div>
+        <div data-motion-scope="row2"><div data-motion-key="a" /></div>
       </MotionLayer>,
     );
     expect(warn).not.toHaveBeenCalled();
@@ -314,6 +369,99 @@ describe('MotionLayer', () => {
     );
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toContain('"dup"');
+    warn.mockRestore();
+  });
+
+  it('slides and pulses a value that moved and changed in one animation, never scaled to the old size', () => {
+    const { step } = setup();
+    boxes['cell-0'] = [60, 0, 50, 40];
+    step({ id: 2 }, true, <Drawing at={0} value="22" />);
+    const a = animations.find((x) => x.el.getAttribute('data-motion-key') === 'cell-0');
+    expect(animations).toHaveLength(1);
+    expect(a?.keyframes).toEqual([
+      { transform: 'translate(-60px, 0px)' },
+      { transform: `translate(-36px, 0px) scale(${VISUALIZER.MOTION_PULSE_SCALE})`, offset: 0.4 },
+      { transform: 'none' },
+    ]);
+  });
+
+  /** A row of cells in its own scroll container, with a pointer inside it that moves one cell per step. */
+  const ScrolledRow = ({ at }: { at: number }) => (
+    <div data-scroller="row">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} data-motion-key={`c${i}`} data-motion-value="0" />
+      ))}
+      <div data-motion-key="ptr" data-at={at} />
+    </div>
+  );
+
+  it('measures in scroll-content coordinates: a scrolled inner container is not motion of everything in it', () => {
+    boxes = { c0: [0, 0, 40, 40], c1: [48, 0, 40, 40], c2: [96, 0, 40, 40], c3: [144, 0, 40, 40], ptr: [0, 50, 10, 16] };
+    const { rerender } = render(
+      <MotionLayer stepKey={1} singleStep duration={320}>
+        <ScrolledRow at={0} />
+      </MotionLayer>,
+    );
+    scroll.row = [300, 20];
+    boxes.ptr = [48, 50, 10, 16];
+    rerender(
+      <MotionLayer stepKey={2} singleStep duration={320}>
+        <ScrolledRow at={1} />
+      </MotionLayer>,
+    );
+    expect(animations.map((a) => a.el.getAttribute('data-motion-key'))).toEqual(['ptr']);
+    expect(animations[0].keyframes[0]).toEqual({ transform: 'translate(-48px, 0px) scale(1, 1)' });
+  });
+
+  it('ignores a renderer scrolling its own root after each step (an effect after the commit, as the tree and table renderers do)', () => {
+    /** Mirrors useScrollActiveIntoView: after every commit the root scrolls so the pointer is in view. */
+    function AutoScrollRow({ at }: { at: number }) {
+      const ref = useRef<HTMLDivElement>(null);
+      useEffect(() => {
+        scroll.row = [at * 150, 0];
+      }, [at]);
+      return (
+        <div ref={ref} data-scroller="row">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} data-motion-key={`c${i}`} data-motion-value="0" />
+          ))}
+          <div data-motion-key="ptr" data-at={at} />
+        </div>
+      );
+    }
+    boxes = { c0: [0, 0, 40, 40], c1: [48, 0, 40, 40], c2: [96, 0, 40, 40], c3: [144, 0, 40, 40], ptr: [0, 50, 10, 16] };
+    const { rerender } = render(
+      <MotionLayer stepKey={0} singleStep duration={320}>
+        <AutoScrollRow at={0} />
+      </MotionLayer>,
+    );
+    for (const at of [1, 2, 3]) {
+      animations.length = 0;
+      boxes.ptr = [at * 48, 50, 10, 16];
+      rerender(
+        <MotionLayer stepKey={at} singleStep duration={320}>
+          <AutoScrollRow at={at} />
+        </MotionLayer>,
+      );
+      expect(animations.map((a) => a.el.getAttribute('data-motion-key'))).toEqual(['ptr']);
+      expect(animations[0].keyframes[0]).toEqual({ transform: 'translate(-48px, 0px) scale(1, 1)' });
+    }
+  });
+
+  it('warns once in dev about keyed elements a transform cannot move or that a rest transform would change', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    boxes = { inline: [0, 0, 10, 10], rotated: [0, 20, 10, 10] };
+    render(
+      <MotionLayer stepKey={1} singleStep duration={100}>
+        <span data-motion-key="inline" style={{ display: 'inline' }}>x</span>
+        <svg>
+          <g data-motion-key="rotated" style={{ transform: 'rotate(10deg)' }} />
+        </svg>
+      </MotionLayer>,
+    );
+    const messages = warn.mock.calls.map((c) => String(c[0]));
+    expect(messages.some((m) => m.includes('"inline"') && m.includes('display: inline'))).toBe(true);
+    expect(messages.some((m) => m.includes('"rotated"') && m.includes('transform at rest'))).toBe(true);
     warn.mockRestore();
   });
 });

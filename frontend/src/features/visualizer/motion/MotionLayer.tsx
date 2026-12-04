@@ -16,40 +16,70 @@ function warnOnce(message: string): void {
   console.warn(message);
 }
 
-/** The key with every `data-motion-scope` between the element and the layer, outermost first. */
-function fullKey(el: Element, layer: Element): string {
-  let key = el.getAttribute(MOTION_KEY) ?? '';
-  for (let p = el.parentElement; p && p !== layer; p = p.parentElement) {
-    const scope = p.getAttribute(MOTION_SCOPE);
-    if (scope !== null) key = `${scope}/${key}`;
-  }
-  return key;
-}
-
 interface Snapshot {
   size: LayerSize;
   boxes: Map<string, MotionBox>;
   elements: Map<string, Element>;
 }
 
+/**
+ * The key with every `data-motion-scope` between the element and the layer (outermost first), and the
+ * scroll offset of every container on that path. Boxes are recorded in scroll-content coordinates (the
+ * viewport box plus those offsets), so scrolling an inner container, by the user or by a renderer's own
+ * auto-scroll after a step, never reads as motion of everything inside it.
+ */
+function keyAndScroll(el: Element, layer: Element, scrolls: Map<Element, [number, number]>): [string, number, number] {
+  let key = el.getAttribute(MOTION_KEY) ?? '';
+  let sx = 0;
+  let sy = 0;
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    let offset = scrolls.get(p);
+    if (!offset) {
+      offset = [p.scrollLeft || 0, p.scrollTop || 0];
+      scrolls.set(p, offset);
+    }
+    sx += offset[0];
+    sy += offset[1];
+    if (p === layer) break;
+    const scope = p.getAttribute(MOTION_SCOPE);
+    if (scope !== null) key = `${scope}/${key}`;
+  }
+  return [key, sx, sy];
+}
+
+function devChecks(el: Element, key: string, box: DOMRect): void {
+  if (el.querySelector(`[${MOTION_KEY}]`)) warnOnce(`MotionLayer: data-motion-key "${key}" contains another keyed element; keyed elements must not nest.`);
+  if (el instanceof SVGElement && (el.hasAttribute('transform') || restTransform(el) !== 'none')) {
+    warnOnce(`MotionLayer: data-motion-key "${key}" is on an SVG element with a transform at rest (attribute or CSS); key a wrapping <g> without one instead.`);
+  }
+  if (el instanceof HTMLElement && box.width > 0 && getComputedStyle(el).display === 'inline') {
+    warnOnce(`MotionLayer: data-motion-key "${key}" is on a display: inline element, which transforms do not move; make it inline-block or block.`);
+  }
+}
+
 function takeSnapshot(layer: HTMLElement): Snapshot {
   const origin = layer.getBoundingClientRect();
   const boxes = new Map<string, MotionBox>();
   const elements = new Map<string, Element>();
+  const scrolls = new Map<Element, [number, number]>();
   for (const el of Array.from(layer.querySelectorAll(`[${MOTION_KEY}]`))) {
-    const key = fullKey(el, layer);
+    const [key, scrollX, scrollY] = keyAndScroll(el, layer, scrolls);
     if (elements.has(key)) {
       warnOnce(`MotionLayer: data-motion-key "${key}" is used twice in one drawing; keys must be unique (add a data-motion-scope).`);
       continue;
     }
-    if (isDev) {
-      if (el.querySelector(`[${MOTION_KEY}]`)) warnOnce(`MotionLayer: data-motion-key "${key}" contains another keyed element; keyed elements must not nest.`);
-      if (el instanceof SVGElement && el.hasAttribute('transform')) warnOnce(`MotionLayer: data-motion-key "${key}" is on an SVG element with a transform attribute; key a wrapping <g> instead.`);
-    }
     elements.set(key, el);
     const r = el.getBoundingClientRect();
+    if (isDev) devChecks(el, key, r);
     if (r.width === 0 && r.height === 0) continue;
-    boxes.set(key, { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height, value: el.getAttribute(MOTION_VALUE) });
+    boxes.set(key, {
+      x: r.left - origin.left + scrollX,
+      y: r.top - origin.top + scrollY,
+      w: r.width,
+      h: r.height,
+      value: el.getAttribute(MOTION_VALUE),
+      hasText: (el.textContent ?? '').trim() !== '',
+    });
   }
   return { size: { width: origin.width, height: origin.height }, boxes, elements };
 }
@@ -72,49 +102,57 @@ function restTransform(el: Element): string {
   return t && t !== 'none' ? t : 'none';
 }
 
+/** Where in the motion a pulse peaks. */
+const PULSE_PEAK = 0.4;
+
 const withRest = (motion: string, rest: string): string => (rest === 'none' ? motion : `${motion} ${rest}`);
 
-/** Plays a plan with the Web Animations API. Nothing persists: every animation ends with no fill. */
+/**
+ * Plays a plan with the Web Animations API. Nothing persists: every animation ends with no fill. All styles
+ * are read before the first animation starts, so the layout is computed once however many keys move.
+ */
 function play(plan: MotionPlan, elements: ReadonlyMap<string, Element>, duration: number, into: Animation[]): void {
   const options: KeyframeAnimationOptions = { duration, easing: VISUALIZER.MOTION_EASING, fill: 'none' };
+  const pulse = `scale(${VISUALIZER.MOTION_PULSE_SCALE})`;
+  const pulsing = new Set(plan.changed);
+  const queued: [Element, Keyframe[]][] = [];
   for (const m of plan.moved) {
     const el = elements.get(m.key);
     if (!el) continue;
     const rest = restTransform(el);
     const [kx, ky] = localScale(el);
-    const from = `translate(${m.dx / kx}px, ${m.dy / ky}px) scale(${m.sx}, ${m.sy})`;
-    into.push(el.animate([{ transform: withRest(from, rest) }, { transform: rest }], options));
+    const tx = m.dx / kx;
+    const ty = m.dy / ky;
+    if (pulsing.has(m.key)) {
+      // A new value that also moved: one animation slides it home and pulses it on the way (no stretch).
+      pulsing.delete(m.key);
+      const at = 1 - PULSE_PEAK;
+      queued.push([el, [
+        { transform: withRest(`translate(${tx}px, ${ty}px)`, rest) },
+        { transform: withRest(`translate(${tx * at}px, ${ty * at}px) ${pulse}`, rest), offset: PULSE_PEAK },
+        { transform: rest },
+      ]]);
+    } else {
+      queued.push([el, [{ transform: withRest(`translate(${tx}px, ${ty}px) scale(${m.sx}, ${m.sy})`, rest) }, { transform: rest }]]);
+    }
   }
   for (const key of plan.entered) {
     const el = elements.get(key);
     if (!el) continue;
     const rest = restTransform(el);
     const opacity = getComputedStyle(el).opacity || '1';
-    into.push(
-      el.animate(
-        [
-          { opacity: 0, transform: withRest(`scale(${VISUALIZER.MOTION_ENTER_SCALE})`, rest) },
-          { opacity, transform: rest },
-        ],
-        options,
-      ),
-    );
+    queued.push([el, [
+      { opacity: 0, transform: withRest(`scale(${VISUALIZER.MOTION_ENTER_SCALE})`, rest) },
+      { opacity, transform: rest },
+    ]]);
   }
-  for (const key of plan.changed) {
+  for (const key of pulsing) {
     const el = elements.get(key);
     if (!el) continue;
     const rest = restTransform(el);
-    into.push(
-      el.animate(
-        [
-          { transform: rest },
-          { transform: withRest(`scale(${VISUALIZER.MOTION_PULSE_SCALE})`, rest), offset: 0.4 },
-          { transform: rest },
-        ],
-        options,
-      ),
-    );
+    queued.push([el, [{ transform: rest }, { transform: withRest(pulse, rest), offset: PULSE_PEAK }, { transform: rest }]]);
   }
+  for (const [el, keyframes] of queued) into.push(el.animate(keyframes, options));
 }
 
 function cancelAll(list: Animation[]): void {

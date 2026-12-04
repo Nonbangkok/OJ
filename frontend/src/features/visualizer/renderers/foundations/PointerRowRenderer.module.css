@@ -36,6 +36,11 @@
   color: var(--viz-current);
 }
 
+/* Keyed for motion: an inline box would ignore the transform, so the badge would only fade. */
+.badgeText {
+  display: inline-block;
+}
+
 .cell {
   display: flex;
   align-items: center;
