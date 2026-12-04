@@ -22,13 +22,8 @@ const EXCEPTIONS: Record<string, string> = {
   'shifting-elements': 'methods copied from CP-Author header-problems; data-structures/verbatimSources.test.ts',
   'array-stack': 'methods copied from CP-Author header-problems; data-structures/verbatimSources.test.ts',
   'ring-buffer': 'methods copied from CP-Author header-problems; data-structures/verbatimSources.test.ts',
+  'binary-heap': 'lesson has only fixUp, so methods are copied from CP-Author header-problems lib; binaryHeap.test.ts checks each',
   'heap-operations': 'methods copied from CP-Author header-problems lib; data-structures/verbatimSources.test.ts',
-  // MVP (PR #62) modules that still show lines the lesson does not have; being made verbatim on this branch.
-  'binary-search': 'PENDING: hasValue for the find mode is not in the lesson',
-  knapsack: 'PENDING: the reconstruction if-line differs from the lesson',
-  'bfs-grid': 'PENDING: the 8-direction codeFor variant is not in the lesson',
-  dijkstra: 'PENDING: source init and the directed/undirected variants differ from the lesson',
-  'binary-heap': 'PENDING: shows a cut-down heap that is not the lesson or library text',
 };
 
 /**

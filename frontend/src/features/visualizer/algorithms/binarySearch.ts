@@ -3,7 +3,7 @@ import { lineFinder } from '../codeLines';
 import { parseIntStrict, splitLines, tokens } from '../parseUtil';
 import ArrayRenderer, { type ArrayView } from '../renderers/ArrayRenderer';
 
-export type BinarySearchMode = 'lower_bound' | 'upper_bound' | 'find';
+export type BinarySearchMode = 'lower_bound' | 'upper_bound' | 'last_at_most';
 export interface BinarySearchInput {
   a: number[];
   x: number;
@@ -13,8 +13,9 @@ export interface BinarySearchInput {
 const MAX_N = 32;
 const MAX_ABS = 999;
 
-// Copied from CP-Author/lessons/foundations/04-binary-search/binary-search-array.md, plus hasValue for `find`.
+// Copied verbatim from CP-Author/lessons/foundations/04-binary-search/binary-search-array.md (the whole template program).
 const code = String.raw`#include <bits/stdc++.h>
+#include <cassert>
 using namespace std;
 
 // ดัชนีแรกที่ a[i] >= x  (ถ้าไม่มีได้ n)   -- เหมือน std::lower_bound
@@ -42,12 +43,6 @@ int firstGreater(const vector<int> &a, int x) {
 // ดัชนีสุดท้ายที่ a[i] <= x  (ถ้าไม่มีได้ -1)
 int lastAtMost(const vector<int> &a, int x) {
   return firstGreater(a, x) - 1;
-}
-
-// find: a[lo] == x ?  (lo จาก firstAtLeast)
-bool hasValue(const vector<int> &a, int x) {
-  int lo = firstAtLeast(a, x);
-  return lo < (int)a.size() && a[lo] == x;
 }
 
 int main() {
@@ -81,17 +76,17 @@ const lineOf = lineFinder(code, 'binarySearch');
 const L = (() => {
   const lbFn = lineOf('int firstAtLeast');
   const ubFn = lineOf('int firstGreater');
-  const hasFn = lineOf('bool hasValue');
+  const lastFn = lineOf('int lastAtMost');
   return {
     lb: { init: lineOf('int lo = 0', lbFn), loop: lineOf('while (lo < hi)', lbFn), mid: lineOf('int mid', lbFn), lo: lineOf('if (a[mid] < x)', lbFn), hi: lineOf('else hi = mid', lbFn), ret: lineOf('return lo;', lbFn) },
     ub: { init: lineOf('int lo = 0', ubFn), loop: lineOf('while (lo < hi)', ubFn), mid: lineOf('int mid', ubFn), lo: lineOf('if (a[mid] <= x)', ubFn), hi: lineOf('else hi = mid', ubFn), ret: lineOf('return lo;', ubFn) },
-    check: lineOf('return lo < (int)a.size()', hasFn),
+    last: lineOf('return firstGreater(a, x) - 1;', lastFn),
   };
 })();
 
 function parse(text: string, options: Options) {
   const rawMode = options.mode ?? 'lower_bound';
-  const mode: BinarySearchMode = rawMode === 'upper_bound' || rawMode === 'find' ? rawMode : 'lower_bound';
+  const mode: BinarySearchMode = rawMode === 'upper_bound' || rawMode === 'last_at_most' ? rawMode : 'lower_bound';
   const lines = splitLines(text);
   const errors: ParseError[] = [];
   let a: number[] = [];
@@ -142,7 +137,7 @@ function parse(text: string, options: Options) {
 function trace(input: BinarySearchInput): Step<ArrayView>[] {
   const { a, x, mode } = input;
   const n = a.length;
-  const upper = mode === 'upper_bound';
+  const upper = mode !== 'lower_bound'; // lastAtMost runs firstGreater, then subtracts 1
   const f = upper ? L.ub : L.lb;
   const cmp = upper ? '<=' : '<';
   const opp = upper ? '>' : '>=';
@@ -184,20 +179,17 @@ function trace(input: BinarySearchInput): Step<ArrayView>[] {
   }
   mid = null;
   const name = upper ? 'firstGreater' : 'firstAtLeast';
-  if (mode !== 'find') {
+  if (mode !== 'last_at_most') {
     push([f.ret], `lo == hi ช่วงที่ไม่รู้ว่างแล้ว ${name} = ${lo}${lo === n ? ' (ไม่มีตัวแบบนั้น จึงได้ n)' : ''}`, view(lo, lo < n ? [lo] : []));
     return steps;
   }
-  push([f.ret], `lo == hi ช่วงที่ไม่รู้ว่างแล้ว firstAtLeast = ${lo}`, view(null, lo < n ? [lo] : []));
-  const found = lo < n && a[lo] === x;
+  push([f.ret], `lo == hi ช่วงที่ไม่รู้ว่างแล้ว firstGreater = ${lo}`, view(null, lo < n ? [lo] : []));
   push(
-    [L.check],
-    found
-      ? `lo < n และ a[${lo}] = ${a[lo]} == x = ${x} จึงเจอ x ที่ดัชนี ${lo}`
-      : lo >= n
-        ? `lo = ${lo} == n จึงไม่มี a[lo] ให้เช็ก x = ${x} ไม่อยู่ในอาเรย์`
-        : `a[${lo}] = ${a[lo]} != x = ${x} จึงไม่เจอ x ในอาเรย์`,
-    view(found ? lo : -1, found ? [lo] : []),
+    [L.last],
+    lo === 0
+      ? 'lastAtMost = firstGreater - 1 = -1 ไม่มีตัวที่ a[i] <= x เลย'
+      : `lastAtMost = firstGreater - 1 = ${lo - 1} คือตัวสุดท้ายที่ a[i] <= x`,
+    view(lo - 1, lo > 0 ? [lo - 1] : []),
   );
   return steps;
 }
@@ -212,7 +204,7 @@ const binarySearch: AlgorithmModule<BinarySearchInput, ArrayView> = {
       choices: [
         { value: 'lower_bound', label: 'First index with a[i] >= x (lower_bound)' },
         { value: 'upper_bound', label: 'First index with a[i] > x (upper_bound)' },
-        { value: 'find', label: 'Find x (index, or -1)' },
+        { value: 'last_at_most', label: 'Last index with a[i] <= x (lastAtMost)' },
       ],
       defaultValue: 'lower_bound',
     },
@@ -220,7 +212,7 @@ const binarySearch: AlgorithmModule<BinarySearchInput, ArrayView> = {
   examples: [
     { name: 'Distinct values', input: '1 3 5 7 9 11 13\n9' },
     { name: 'Duplicates, upper bound', input: '2 4 4 4 4 7 9\n4', options: { mode: 'upper_bound' } },
-    { name: 'x is not in the array', input: '1 3 5 7 9 11 13\n8', options: { mode: 'find' } },
+    { name: 'Last index at most x', input: '1 3 5 7 9 11 13\n8', options: { mode: 'last_at_most' } },
     { name: 'x is past the end', input: '1 3 5 7\n100' },
   ],
   parse,
