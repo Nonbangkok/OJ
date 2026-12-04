@@ -133,3 +133,28 @@ export function SlidingWindowFixedIllustration() {
     </Frame>
   );
 }
+
+/** A window that stretches on the right and shrinks on the left, with the l and r pointers at its ends. */
+export function SlidingWindowFlexibleIllustration() {
+  const values = [3, 1, 2, 1, 4, 1];
+  const l = 1;
+  const r = 3;
+  return (
+    <Frame>
+      <Row values={values} y={26} kind={(k) => (k >= l && k <= r ? 'window' : 'out')} />
+      <path
+        d={`M${cellX(l, 6)} 56 H${cellX(r, 6) + CELL}`}
+        fill="none"
+        stroke="var(--viz-current)"
+        strokeWidth={5}
+        strokeLinecap="round"
+      />
+      <g fill="none" stroke="var(--viz-muted)" strokeWidth={1.5}>
+        <path d={`M${cellX(r, 6) + CELL + 6} 38 h14 m-4 -3 l4 3 l-4 3`} />
+        <path d={`M${cellX(l, 6) - 6} 38 h-14 m4 -3 l-4 3 l4 3`} strokeDasharray="3 2" />
+      </g>
+      <Pointer i={l} count={6} y={64} label="l" color="var(--viz-visited)" />
+      <Pointer i={r} count={6} y={64} label="r" color="var(--viz-frontier)" />
+    </Frame>
+  );
+}

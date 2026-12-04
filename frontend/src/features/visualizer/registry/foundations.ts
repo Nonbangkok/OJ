@@ -1,4 +1,4 @@
-import { SlidingWindowFixedIllustration, TwoPointersDistanceIllustration, TwoPointersIllustration } from '../illustrations/foundations';
+import { SlidingWindowFixedIllustration, SlidingWindowFlexibleIllustration, TwoPointersDistanceIllustration, TwoPointersIllustration } from '../illustrations/foundations';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -60,5 +60,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(n)',
     Illustration: SlidingWindowFixedIllustration,
     load: () => import('../algorithms/foundations/slidingWindowFixed'),
+  },
+  {
+    slug: 'sliding-window-flexible',
+    name: 'Sliding window: stretch and shrink',
+    nameTh: 'สไลดิงวินโดว์: หน้าต่างยืดหดได้',
+    tags: ['sliding window', 'สไลดิงวินโดว์', 'หน้าต่าง', 'window', 'ยืดหด', 'longest subarray', 'ช่วงที่ยาวที่สุด', 'two pointers', 'sum at most S', 'l r'],
+    track: 'foundations',
+    order: 521,
+    lessonSlug: 'sliding-window',
+    summaryTh: 'หาช่วงที่ยาวที่สุดที่ผลรวมไม่เกิน S (ค่าไม่ติดลบ) โดยขยาย r ทีละช่อง แล้วหด l ตราบใดที่ยังเกิน',
+    howItWorksTh:
+      'ท่ามาตรฐานมีสามขั้น หนึ่ง ขยาย r ไปทางขวาทีละช่อง เติม a[r] เข้าหน้าต่าง สอง ตราบใดที่หน้าต่างผิดเงื่อนไข (sum > S) ให้เอา a[l] ออกแล้ว l++ '
+      + 'สาม ตอนนี้ [l, r] คือหน้าต่างที่ใช้ได้ที่ยาวที่สุดที่จบที่ r จดคำตอบ ที่ใช้ได้เพราะค่าไม่ติดลบ ถ้า [l, r] เกิน S แล้ว หน้าต่างที่เริ่มก่อน l ก็ยิ่งเกิน '
+      + 'จุดเริ่มที่ใช้ได้เลยขยับไปขวาอย่างเดียว l ไม่ต้องถอย ต้องใช้ while ไม่ใช่ if เพราะบางรอบต้องเอาออกหลายตัวติดกัน '
+      + 'r ขยับ N ครั้ง l ขยับรวมไม่เกิน N ครั้งตลอดทั้งโปรแกรม จึงเป็น O(N)',
+    complexity: 'O(n)',
+    Illustration: SlidingWindowFlexibleIllustration,
+    load: () => import('../algorithms/foundations/slidingWindowFlexible'),
   },
 ];
