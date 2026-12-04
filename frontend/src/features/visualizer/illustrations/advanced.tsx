@@ -105,3 +105,58 @@ export function PrimIllustration() {
     </svg>
   );
 }
+
+/** The exponent's bits above two 2x2 matrices: result written (thick), a read (dashed). Same tokens as MatrixPowerRenderer. */
+export function MatrixPowerIllustration() {
+  const bits = ['1', '0', '1', '0'];
+  const matrix = (x: number, rows: string[][], style: 'written' | 'read') => (
+    <g style={{ color: style === 'written' ? 'var(--viz-current)' : 'var(--viz-read)' }}>
+      <rect
+        x={x}
+        y={44}
+        width={72}
+        height={44}
+        rx={6}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={style === 'written' ? 3.5 : 1.5}
+        strokeDasharray={style === 'read' ? '5 3' : undefined}
+      />
+      <g fontSize="12" fontWeight="600" textAnchor="middle" style={{ fill: 'var(--text-primary)' }}>
+        {rows.map((row, r) =>
+          row.map((cell, c) => (
+            <text key={`${r}-${c}`} x={x + 20 + c * 32} y={62 + r * 18}>{cell}</text>
+          )),
+        )}
+      </g>
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 200 96" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <g fontSize="11" fontWeight="600" textAnchor="middle">
+        {bits.map((b, i) => {
+          const done = i === bits.length - 1;
+          const current = i === bits.length - 2;
+          return (
+            <g key={i} style={{ color: current ? 'var(--viz-current)' : 'var(--viz-muted)' }}>
+              <rect
+                x={50 + i * 24}
+                y={8}
+                width={20}
+                height={24}
+                rx={4}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={current ? 3 : 1.5}
+                strokeDasharray={done ? '3 2' : undefined}
+              />
+              <text x={60 + i * 24} y={25} style={{ fill: done ? 'var(--text-muted)' : 'var(--text-primary)' }}>{b}</text>
+            </g>
+          );
+        })}
+      </g>
+      {matrix(16, [['2', '1'], ['1', '1']], 'written')}
+      {matrix(112, [['5', '3'], ['3', '2']], 'read')}
+    </svg>
+  );
+}

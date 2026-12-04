@@ -1,4 +1,4 @@
-import { KruskalIllustration, PrimIllustration } from '../illustrations/advanced';
+import { KruskalIllustration, MatrixPowerIllustration, PrimIllustration } from '../illustrations/advanced';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -48,5 +48,26 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(M log M)',
     Illustration: PrimIllustration,
     load: () => import('../algorithms/advanced/prim'),
+  },
+  {
+    slug: 'matrix-exponentiation',
+    name: 'Matrix exponentiation',
+    nameTh: 'ยกกำลังเมทริกซ์',
+    tags: [
+      'matrix exponentiation', 'matrix power', 'binary exponentiation', 'fibonacci', 'linear recurrence', 'mod',
+      'ยกกำลังเมทริกซ์', 'เมทริกซ์', 'ฟีโบนัชชี', 'recurrence เชิงเส้น', 'คูณเมทริกซ์', 'matPow',
+    ],
+    track: 'advanced',
+    order: 410,
+    lessonSlug: 'matrix-exponentiation',
+    summaryTh: 'หา Fibonacci ตัวที่ไกลมาก ๆ โดยเปลี่ยนหนึ่งก้าวของ recurrence เป็นการคูณเมทริกซ์ แล้วยกกำลังแบบ binary exponentiation',
+    howItWorksTh:
+      'หนึ่งก้าวของ recurrence เขียนเป็นการคูณเมทริกซ์ M หนึ่งครั้ง เดิน N ก้าวก็คือ M^N และเพราะการคูณเมทริกซ์เปลี่ยนกลุ่มได้ '
+      + 'เราจึงยกกำลังด้วย binary exponentiation เหมือนยกกำลังเลข: result เริ่มที่เมทริกซ์เอกลักษณ์ I และ a เริ่มที่ M '
+      + 'ทุกรอบดูบิตขวาสุดของ e ถ้าเป็น 1 ก็คูณ result = result * a ไม่ว่าบิตจะเป็นอะไรก็ยกกำลังสอง a = a * a แล้วทิ้งบิตด้วย e >>= 1 '
+      + 'ทุกช่อง mod 1000000007 หลังบวกทุกผลคูณจึงไม่ล้น long long ใช้การคูณเมทริกซ์แค่ราว 2 log N ครั้ง รวม O(k^3 log N)',
+    complexity: 'O(k^3 log N)',
+    Illustration: MatrixPowerIllustration,
+    load: () => import('../algorithms/advanced/matrixPower'),
   },
 ];
