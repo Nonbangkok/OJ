@@ -1,4 +1,4 @@
-import { FibMemoIllustration } from '../illustrations/dp-search';
+import { FibMemoIllustration, MinCostStonesIllustration } from '../illustrations/dp-search';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -25,5 +25,23 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(n)',
     Illustration: FibMemoIllustration,
     load: () => import('../algorithms/dp-search/fibMemo'),
+  },
+  {
+    slug: 'min-cost-stones',
+    name: 'Min-cost stones',
+    nameTh: 'หินเหยียบค่าน้อยที่สุด',
+    tags: ['min cost', 'stones', 'frog', 'dp', 'dynamic programming', 'tabulation', 'min', 'หิน', 'กบ', 'ค่าใช้จ่ายน้อยที่สุด', 'ก้าวสุดท้าย'],
+    track: 'intermediate',
+    order: 413,
+    lessonSlug: 'dp-basics',
+    summaryTh: 'dp ค่าน้อยที่สุดบนแถวหิน: ก้าวสุดท้ายมาจากก้อนก่อนหน้าหนึ่งหรือสองก้อน เลือกทางที่ถูกกว่า',
+    howItWorksTh:
+      'โครงเดียวกับขึ้นบันได แต่เปลี่ยนจากการบวกจำนวนวิธีเป็น min dp[i] คือค่าใช้จ่ายน้อยที่สุดที่จะไปยืนบนก้อน i รวมค่าเหยียบก้อน i '
+      + 'ถามว่า "ก้าวสุดท้ายมาจากไหน" มาจากก้อน i - 1 หรือก้อน i - 2 เลยเลือกทางที่ถูกกว่า dp[i] = c[i] + min(dp[i-1], dp[i-2]) '
+      + 'ในภาพช่องสีม่วงคือสองช่องที่ถูกอ่าน ช่องสีน้ำเงินคือช่องที่กำลังเติม base case คือ dp[0] = c[0] กับ dp[1] = c[0] + c[1] '
+      + 'เติมจาก i = 2 ไปถึง n - 1 คำตอบคือ dp[n - 1] ใช้เวลา O(n)',
+    complexity: 'O(n)',
+    Illustration: MinCostStonesIllustration,
+    load: () => import('../algorithms/dp-search/minCostStones'),
   },
 ];

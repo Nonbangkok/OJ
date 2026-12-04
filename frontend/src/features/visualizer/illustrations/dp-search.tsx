@@ -41,3 +41,27 @@ export function FibMemoIllustration() {
     </Svg>
   );
 }
+
+/** A row of stones: the new cell (blue) reads the two before it (violet), then adds its own cost. */
+export function MinCostStonesIllustration() {
+  const costs = [1, 9, 2, 3, 8];
+  const x = (i: number) => 22 + i * 38;
+  return (
+    <Svg>
+      {costs.map((c, i) => {
+        const color = i === 4 ? 'var(--viz-current)' : i === 2 || i === 3 ? 'var(--viz-read)' : 'var(--viz-muted)';
+        return (
+          <g key={i} style={{ color }}>
+            <rect x={x(i) - 15} y={54} width={30} height={26} rx={5} fill="none" stroke="currentColor" strokeWidth={i === 4 ? 3.5 : 2} />
+            <text x={x(i)} y={71} textAnchor="middle" fontSize="12" style={{ fill: 'var(--text-primary)' }}>{c}</text>
+          </g>
+        );
+      })}
+      <path d={`M${x(3)} 50 C ${x(3)} 28, ${x(4) - 4} 28, ${x(4) - 4} 48`} fill="none" stroke="var(--viz-read)" strokeWidth={2} />
+      <path d={`M${x(2)} 50 C ${x(2)} 12, ${x(4) + 4} 12, ${x(4) + 4} 48`} fill="none" stroke="var(--viz-read)" strokeWidth={2} />
+      <path d={`M${x(4) - 4} 48 l-3 -6 h6 z`} fill="var(--viz-read)" />
+      <path d={`M${x(4) + 4} 48 l-3 -6 h6 z`} fill="var(--viz-read)" />
+      <text x={100} y={92} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-muted)' }}>dp[i] = c[i] + min(dp[i-1], dp[i-2])</text>
+    </Svg>
+  );
+}
