@@ -1,4 +1,4 @@
-import { BellmanFordIllustration, GraphBfsIllustration, GraphDfsIllustration, GraphDfsStackIllustration } from '../illustrations/graphs';
+import { BellmanFordIllustration, FloydWarshallIllustration, GraphBfsIllustration, GraphDfsIllustration, GraphDfsStackIllustration } from '../illustrations/graphs';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -7,6 +7,24 @@ import type { VisualizerEntry } from '../types';
  * How to add an entry: ../ADDING_AN_ALGORITHM.md.
  */
 export const entries: VisualizerEntry[] = [
+  {
+    slug: 'floyd-warshall',
+    name: 'Floyd-Warshall',
+    nameTh: 'ฟลอยด์–วอร์แชลล์',
+    tags: ['floyd-warshall', 'floyd warshall', 'all pairs', 'ทุกคู่', 'shortest path', 'เส้นทางสั้นที่สุด', 'dp', 'matrix', 'ตาราง', 'graph', 'กราฟ', 'จุดกลางทาง'],
+    track: 'intermediate',
+    order: 612,
+    lessonSlug: 'shortest-paths',
+    summaryTh: 'หาระยะสั้นที่สุดของทุกคู่จุดในกราฟเล็ก ๆ ด้วยตาราง d ที่ค่อย ๆ ยอมให้ใช้จุดกลางทางเพิ่มทีละจุด',
+    howItWorksTh:
+      'ให้ d[i][j] คือระยะที่สั้นที่สุดจาก i ไป j ที่ใช้จุดกลางทางได้แค่จุด 1..k ตอนเริ่ม (k = 0) ใช้ได้แค่เส้นตรง พอยอมให้ใช้จุด k เพิ่ม '
+      + 'ทางที่ดีที่สุดมีสองแบบ คือไม่ผ่าน k (ค่าเดิม) หรือผ่าน k (ไป i -> k แล้ว k -> j) จึงได้ d[i][j] = min(d[i][j], d[i][k] + d[k][j]) '
+      + 'ในตารางคือแถว k กับคอลัมน์ k ถูกอ่านทุกช่องของรอบนั้น k ต้องอยู่ลูปนอกสุด (จำง่าย ๆ ว่า k-i-j) ไม่งั้นค่าที่ใช้ยังไม่พร้อมแล้วได้คำตอบผิดแบบเงียบ ๆ '
+      + 'INF ตั้งเป็น LLONG_MAX / 4 เพื่อให้บวกกันสองตัวแล้วไม่ล้น ความซับซ้อน O(N^3) เวลาและ O(N^2) หน่วยความจำ จึงเหมาะกับ N ไม่เกินราว 250',
+    complexity: 'O(N^3)',
+    Illustration: FloydWarshallIllustration,
+    load: () => import('../algorithms/graphs/floydWarshall'),
+  },
   {
     slug: 'bellman-ford',
     name: 'Bellman-Ford',

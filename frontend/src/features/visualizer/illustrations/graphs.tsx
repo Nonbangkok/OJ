@@ -193,3 +193,54 @@ export function BellmanFordIllustration() {
     </Svg>
   );
 }
+
+/** Floyd-Warshall: a distance matrix with the k row and column tinted and the (i, j) cell being updated. */
+export function FloydWarshallIllustration() {
+  const N = 4;
+  const S = 20;
+  const G = 3;
+  const x0 = 54;
+  const y0 = 8;
+  const k = 1;
+  const cur: [number, number] = [0, 2];
+  const values = [
+    ['0', '3', '7', '9'],
+    ['3', '0', '4', '6'],
+    ['7', '4', '0', '2'],
+    ['9', '6', '2', '0'],
+  ];
+  const tone = (r: number, c: number): string => {
+    if (r === cur[0] && c === cur[1]) return 'var(--viz-changed)';
+    if ((r === cur[0] && c === k) || (r === k && c === cur[1])) return 'var(--viz-read)';
+    if (r === k || c === k) return 'var(--viz-current)';
+    return 'var(--viz-muted)';
+  };
+  return (
+    <Svg>
+      {values.map((row, r) =>
+        row.map((v, c) => {
+          const isCur = r === cur[0] && c === cur[1];
+          const isK = r === k || c === k;
+          return (
+            <g key={`${r}-${c}`} style={{ color: tone(r, c) }}>
+              <rect
+                x={x0 + c * (S + G)}
+                y={y0 + r * (S + G)}
+                width={S}
+                height={S}
+                rx={3}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={isCur ? 3.5 : isK ? 2 : 1.5}
+                strokeDasharray={isK && !isCur && !((r === cur[0] && c === k) || (r === k && c === cur[1])) ? '3 2' : undefined}
+              />
+              <text x={x0 + c * (S + G) + S / 2} y={y0 + r * (S + G) + 14} textAnchor="middle" fontSize="11" fontWeight={isCur ? 700 : 500} style={{ fill: 'var(--text-primary)' }}>{v}</text>
+            </g>
+          );
+        }),
+      )}
+      <text x={x0 + k * (S + G) + S / 2} y={y0 + N * (S + G) + 6} textAnchor="middle" fontSize="11" fontWeight="700" style={{ fill: 'var(--viz-current)' }}>k</text>
+      <text x={x0 - 8} y={y0 + k * (S + G) + 14} textAnchor="middle" fontSize="11" fontWeight="700" style={{ fill: 'var(--viz-current)' }}>k</text>
+    </Svg>
+  );
+}

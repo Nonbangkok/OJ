@@ -1,0 +1,67 @@
+import { render, screen } from '@testing-library/react';
+import DistMatrixRenderer, {
+  CELL_REM,
+  GAP_REM,
+  LABEL_REM,
+  cellState,
+  type DistMatrixView,
+} from '../../../../features/visualizer/renderers/graphs/DistMatrixRenderer';
+
+const view = (over: Partial<DistMatrixView> = {}): DistMatrixView => ({
+  labels: ['1', '2', '3'],
+  cells: [[0, 3, null], [3, 0, 4], [null, 4, 0]],
+  k: 1,
+  current: [0, 2],
+  improved: false,
+  scanRow: null,
+  caption: 'd[1][3] = min(d[1][3], d[1][2] + d[2][3])',
+  ...over,
+});
+
+describe('DistMatrixRenderer', () => {
+  it('draws every cell, using the infinity sign for INF', () => {
+    render(<DistMatrixRenderer view={view()} />);
+    const cells = screen.getAllByTestId('dist-cell');
+    expect(cells).toHaveLength(9);
+    expect(cells[2].textContent).toBe('∞');
+    expect(cells[1].textContent).toBe('3');
+  });
+
+  it('tells the roles apart through data-state, not just colour', () => {
+    render(<DistMatrixRenderer view={view()} />);
+    const states = screen.getAllByTestId('dist-cell').map((el) => el.getAttribute('data-state'));
+    // k = 2 (index 1), current (1,3): reads are (1,2) and (2,3); the k row and column are the rest of row 2 / column 2
+    expect(states).toEqual(['filled', 'read', 'current', 'k-line', 'k-line', 'read', 'infinite', 'k-line', 'filled']);
+  });
+
+  it('shows an improved cell as improved and names the k row and column in the headers', () => {
+    render(<DistMatrixRenderer view={view({ improved: true })} />);
+    expect(screen.getAllByTestId('dist-cell')[2].getAttribute('data-state')).toBe('improved');
+    expect(screen.getAllByTestId('dist-col-label').map((el) => el.textContent)).toEqual(['1', 'k=2', '3']);
+    expect(screen.getAllByTestId('dist-row-label').map((el) => el.textContent)).toEqual(['1', 'k=2', '3']);
+    expect(screen.getByTestId('dist-caption').textContent).toContain('min(');
+  });
+
+  it('marks nothing as k or current outside the loops', () => {
+    render(<DistMatrixRenderer view={view({ k: null, current: null, scanRow: 2 })} />);
+    const states = screen.getAllByTestId('dist-cell').map((el) => el.getAttribute('data-state'));
+    expect(states.filter((s) => s === 'k-line' || s === 'current' || s === 'read')).toEqual([]);
+    expect(states.slice(6)).toEqual(['scan', 'scan', 'scan']);
+  });
+
+  it('classifies cells by priority: current, then read, then the k line', () => {
+    const v = view({ current: [1, 1] });
+    expect(cellState(v, 1, 1)).toBe('current');
+    expect(cellState(v, 0, 1)).toBe('k-line');
+  });
+
+  it('fits the 26rem canvas at the input limit of 8 nodes', () => {
+    const labels = Array.from({ length: 8 }, (_, i) => String(i + 1));
+    const width = LABEL_REM + 8 * CELL_REM + 9 * GAP_REM;
+    expect(width).toBeLessThanOrEqual(26);
+    const { container } = render(
+      <DistMatrixRenderer view={view({ labels, cells: labels.map(() => labels.map(() => 99)), k: 7, current: [7, 7] })} />,
+    );
+    expect(container.querySelectorAll('td')).toHaveLength(64);
+  });
+});
