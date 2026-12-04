@@ -1,4 +1,4 @@
-import { BinarySearchAnswerIllustration, SlidingWindowFixedIllustration, SortClashIllustration, SlidingWindowFlexibleIllustration, TwoPointersDistanceIllustration, TwoPointersIllustration } from '../illustrations/foundations';
+import { BinarySearchAnswerIllustration, SlidingWindowFixedIllustration, SortClashIllustration, SlidingWindowFlexibleIllustration, TwoPointersDistanceIllustration, TwoPointersIllustration, TwoPointersMergeIllustration } from '../illustrations/foundations';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -115,5 +115,22 @@ export const entries: VisualizerEntry[] = [
     complexity: 'O(n log n)',
     Illustration: SortClashIllustration,
     load: () => import('../algorithms/foundations/sortClash'),
+  },
+  {
+    slug: 'two-pointers-merge',
+    name: 'Two pointers: merge two sorted arrays',
+    nameTh: 'สองพอยน์เตอร์: รวมสองอาเรย์ที่เรียงแล้ว',
+    tags: ['two pointers', 'สองพอยน์เตอร์', 'merge', 'รวมอาเรย์', 'merge sorted', 'merge sort', 'std::merge', 'i j', 'stable', 'two arrays'],
+    track: 'foundations',
+    order: 512,
+    lessonSlug: 'two-pointers',
+    summaryTh: 'รวมอาเรย์ A กับ B ที่เรียงแล้วให้เป็นอาเรย์เดียวที่เรียง โดย i กับ j ชี้หน้าสุดของแต่ละฝั่งแล้วหยิบตัวที่น้อยกว่า',
+    howItWorksTh:
+      'สองพอยน์เตอร์ไม่จำเป็นต้องอยู่ในอาเรย์เดียวกัน ให้ i ชี้ใน A และ j ชี้ใน B แล้วหยิบตัวที่น้อยกว่าออกมาใส่ out ทีละตัว '
+      + 'ใช้ <= ทำให้ตัวที่เท่ากันจาก A มาก่อนเสมอ พอฝั่งหนึ่งหมด ลูปแรกก็จบ ที่เหลือมีอย่างมากฝั่งเดียว จึงเทลง out ด้วยลูปอีกสองอัน (อันที่ไม่มีของเหลือไม่ทำอะไร) '
+      + 'ทุกรอบหยิบออกมาหนึ่งตัว และมีของทั้งหมด N + M ตัว เลยเป็น O(N + M) ขั้นตอนนี้คือหัวใจของ merge sort',
+    complexity: 'O(n + m)',
+    Illustration: TwoPointersMergeIllustration,
+    load: () => import('../algorithms/foundations/twoPointersMerge'),
   },
 ];

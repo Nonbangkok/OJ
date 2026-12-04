@@ -239,3 +239,27 @@ export function SortClashIllustration() {
     </Frame>
   );
 }
+
+/** Merge: i walks A, j walks B, and the smaller front value drops into the output row below. */
+export function TwoPointersMergeIllustration() {
+  const a = [1, 4, 8];
+  const b = [2, 5, 9];
+  const out = [1, 2, 4, 5, 8, 9];
+  const xa = (k: number) => 24 + k * (CELL + GAP);
+  const xb = (k: number) => 112 + k * (CELL + GAP);
+  const cell = (x: number, y: number, v: number, state: 'idle' | 'out' | 'result', key: string) => (
+    <g key={key} opacity={state === 'out' ? 0.45 : 1} style={{ color: state === 'result' ? 'var(--viz-result)' : 'var(--viz-muted)' }}>
+      <rect x={x} y={y} width={CELL} height={CELL} rx={4} fill="none" stroke="currentColor" strokeWidth={state === 'result' ? 3 : 1.5} strokeDasharray={state === 'out' ? '3 2' : undefined} />
+      <text x={x + CELL / 2} y={y + 15} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-primary)' }}>{v}</text>
+    </g>
+  );
+  return (
+    <Frame>
+      {a.map((v, k) => cell(xa(k), 6, v, k === 0 ? 'out' : k === 1 ? 'result' : 'idle', `a${k}`))}
+      {b.map((v, k) => cell(xb(k), 6, v, k === 0 ? 'out' : 'idle', `b${k}`))}
+      <g style={{ color: 'var(--viz-visited)' }}><path d={`M${xa(1) + CELL / 2} 36 l-4 6 h8 z`} fill="currentColor" /><text x={xa(1) + CELL / 2} y={52} textAnchor="middle" fontSize="11" fill="currentColor">i</text></g>
+      <g style={{ color: 'var(--viz-frontier)' }}><path d={`M${xb(1) + CELL / 2} 36 l-4 6 h8 z`} fill="currentColor" /><text x={xb(1) + CELL / 2} y={52} textAnchor="middle" fontSize="11" fill="currentColor">j</text></g>
+      {out.map((v, k) => cell(cellX(k, 6), 64, v, k < 3 ? 'idle' : 'out', `o${k}`))}
+    </Frame>
+  );
+}
