@@ -127,3 +127,27 @@ export function GraphDfsIllustration() {
     </Svg>
   );
 }
+
+/** DFS with a stack of our own: neighbours wait in the stack (amber, dashed), the top one is popped next. */
+export function GraphDfsStackIllustration() {
+  const p: Record<string, Pt> = {
+    a: { x: 24, y: 40 },
+    b: { x: 66, y: 20 },
+    c: { x: 66, y: 62 },
+    d: { x: 110, y: 40 },
+  };
+  return (
+    <Svg>
+      <Line a={p.a} b={p.b} tone="visited" />
+      <Line a={p.a} b={p.c} tone="visited" />
+      <Line a={p.b} b={p.d} />
+      <Line a={p.c} b={p.d} />
+      <Node at={p.a} label="1" tone="visited" under="1" />
+      <Node at={p.b} label="2" tone="frontier" />
+      <Node at={p.c} label="3" tone="current" under="2" />
+      <Node at={p.d} label="4" tone="muted" />
+      <StackBoxes x={150} labels={['2', '3']} />
+      <text x={165} y={92} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-muted)' }}>st</text>
+    </Svg>
+  );
+}

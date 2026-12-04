@@ -1,4 +1,4 @@
-import { GraphBfsIllustration, GraphDfsIllustration } from '../illustrations/graphs';
+import { GraphBfsIllustration, GraphDfsIllustration, GraphDfsStackIllustration } from '../illustrations/graphs';
 import type { VisualizerEntry } from '../types';
 
 /**
@@ -7,6 +7,24 @@ import type { VisualizerEntry } from '../types';
  * How to add an entry: ../ADDING_AN_ALGORITHM.md.
  */
 export const entries: VisualizerEntry[] = [
+  {
+    slug: 'graph-dfs-stack',
+    name: 'DFS with our own stack',
+    nameTh: 'ดีเอฟเอสด้วย stack ของเราเอง',
+    tags: ['dfs', 'iterative', 'stack', 'สแต็ก', 'graph', 'กราฟ', 'seen', 'count', 'ไม่ใช้ recursion', 'stack overflow'],
+    track: 'intermediate',
+    order: 511,
+    lessonSlug: 'graphs-bfs-dfs',
+    summaryTh: 'เดินลึกแบบเดียวกับ DFS แต่ถือ stack เอง กราฟจะเป็นเส้นยาวแค่ไหน stack ของระบบก็ไม่ล้น',
+    howItWorksTh:
+      'recursion ลึกเท่าความลึกของกราฟ และ stack ของระบบมีแค่ 8 MB เส้นตรงยาวราวแสนจุดก็ทำให้ Runtime Error ได้ จึงเปลี่ยนมาใช้ vector st เป็น stack ที่อยู่บน heap '
+      + 'เริ่มจากใส่ s ลง st แล้ว mark seen[s] = 1 ตั้งแต่ตอนใส่ (แต่ละจุดจะเข้า stack แค่ครั้งเดียว) จากนั้นวนหยิบตัวบนสุด u ออกมา นับ count++ แล้วไล่เพื่อนบ้าน '
+      + 'ตัวไหนยังไม่ seen ก็ mark แล้วดันลง st ลำดับที่เดินไม่ตรงกับแบบ recursive เป๊ะ ๆ แต่ชุดของจุดที่ไปถึงเหมือนกันทุกประการ ซึ่งพอสำหรับนับ component หรือเช็กว่าไปถึงกันไหม '
+      + 'ทุกจุดเข้าและออก stack ครั้งเดียว รวม O(N + M)',
+    complexity: 'O(N + M)',
+    Illustration: GraphDfsStackIllustration,
+    load: () => import('../algorithms/graphs/graphDfsStack'),
+  },
   {
     slug: 'graph-dfs',
     name: 'DFS on a graph (recursive)',
