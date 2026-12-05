@@ -153,6 +153,45 @@ test.describe('algorithm visualizer', () => {
     });
   });
 
+  test.describe('step sound', () => {
+    test.skip(({ isMobile }) => isMobile, 'one viewport is enough');
+
+    test('each step ticks once, and the toggle turns it off for good', async ({ page }) => {
+      // Count the ticks: every one starts an oscillator.
+      await page.addInitScript(() => {
+        const w = window as unknown as { __ticks: number };
+        w.__ticks = 0;
+        const create = AudioContext.prototype.createOscillator;
+        AudioContext.prototype.createOscillator = function counted(this: AudioContext) {
+          const osc = create.call(this);
+          const start = osc.start.bind(osc);
+          osc.start = (when?: number) => {
+            w.__ticks += 1;
+            start(when);
+          };
+          return osc;
+        };
+      });
+      const ticks = () => page.evaluate(() => (window as unknown as { __ticks: number }).__ticks);
+      await page.goto('/visualizer/binary-search');
+      await expect(page.getByText(/^Step 1\//)).toBeVisible();
+      expect(await ticks()).toBe(0);
+      await page.getByRole('button', { name: 'Next', exact: true }).click();
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByText(/^Step 3\//)).toBeVisible();
+      expect(await ticks()).toBe(2);
+
+      const sound = page.getByRole('button', { name: 'Step sound' });
+      await expect(sound).toHaveAttribute('aria-pressed', 'true');
+      await sound.click();
+      await page.getByRole('button', { name: 'Next', exact: true }).click();
+      await expect(page.getByText(/^Step 4\//)).toBeVisible();
+      expect(await ticks()).toBe(2);
+      await page.reload();
+      await expect(page.getByRole('button', { name: 'Step sound' })).toHaveAttribute('aria-pressed', 'false');
+    });
+  });
+
   /**
    * Step motion. The config forces reduced motion (stable screenshots), which turns motion off, so these
    * tests opt back in, and record every Element.animate call the motion layer makes.

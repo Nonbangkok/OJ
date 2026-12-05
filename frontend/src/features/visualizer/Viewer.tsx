@@ -12,6 +12,7 @@ import { Narration } from './panels/Narration';
 import { PlayerBar } from './panels/PlayerBar';
 import { VariablesPanel } from './panels/VariablesPanel';
 import { VISUALIZER_PATH } from './registry';
+import { useSoundSetting, useStepSound } from './stepSound';
 import { TRACK_LABELS, type AnyAlgorithmModule, type Options, type VisualizerEntry } from './types';
 import { usePlayer, type Player } from './usePlayer';
 import styles from './Viewer.module.css';
@@ -100,6 +101,8 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
   );
   const player = usePlayer(steps.length, steps);
   usePlayerKeys(player);
+  const [soundOn, toggleSound] = useSoundSetting();
+  useStepSound(player.index, steps, soundOn);
   const [canvas, canvasRef] = useMeasureCanvas();
 
   const apply = (text: string, options: Options) => {
@@ -133,7 +136,7 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
           <div className={styles.narration}>
             <Narration index={player.index} total={steps.length} text={step?.narration ?? ''} playing={player.playing} sizers={narrationSizers} />
           </div>
-          <PlayerBar player={player} total={steps.length}>
+          <PlayerBar player={player} total={steps.length} sound={{ on: soundOn, toggle: toggleSound }}>
             <div className={styles.inputActions}>
               <ActionMenu
                 label="Examples"

@@ -211,3 +211,7 @@ Owner, with a screenshot (binary exponentiation, wide layout): let the reader ch
 - **Splitter** (`CodeSplitter.tsx`, wide layout only): a handle between the stage and the code column (the layout's middle column, 16px). Drag it, or focus it and use the arrows (Left widens the code, Right narrows it, 32px a press; Home and End go to the bounds). The code column stays between 288px and what leaves the stage 26rem; a CSS clamp keeps that bound when the viewer later gets narrower. Double-click or Enter makes the column fit the code again.
 - The chosen width is kept in `localStorage` (`oj.visualizer.codeWidth`) for every entry; until one is chosen the column fits the code as before (up to 48rem).
 - Playwright: `visualizer.spec.ts` drags it at 1440, checks the code and canvas widths, the reload, the keys, the stage bound and the reset.
+
+## Owner round 6 (2026-12-05): a tick on every step
+
+The owner asked for a ticking sound on each step. Every change of the shown step within one trace plays a short synthesized tick (Web Audio, no audio file; `features/visualizer/stepSound.ts`): 2000 Hz forward, 1500 Hz back, 45 ms, a pitch drop as it fades. A new trace is silent, and a slider drag ticks at most once every 40 ms. The sound is on by default; a speaker toggle after the speed control (`aria-pressed`, "Step sound") turns it off, and "off" is kept in localStorage (`oj.visualizer.sound`). Values live in `VISUALIZER.SOUND_KEY` / `TICK_*`.

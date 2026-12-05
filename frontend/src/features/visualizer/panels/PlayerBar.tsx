@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type FocusEvent, type ReactNode } from 'react';
-import { Pause, Play, SkipBack, SkipForward, CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { Pause, Play, SkipBack, SkipForward, CaretLeft, CaretRight, SpeakerHigh, SpeakerSlash } from '@phosphor-icons/react';
 import { VISUALIZER } from '../../../config/constants';
 import { SegmentedControl } from '../../../components/ui/SegmentedControl';
 import type { Player } from '../usePlayer';
@@ -12,7 +12,18 @@ const SPEED_OPTIONS = VISUALIZER.SPEEDS.map((s) => ({ value: String(s), label: `
  * out by its own width: on a narrow stage the settings take a second row (speed left, the rest right, wrapping on a
  * phone), on a wide one everything is a single row.
  */
-export function PlayerBar({ player, total, children }: { player: Player; total: number; children?: ReactNode }) {
+export function PlayerBar({
+  player,
+  total,
+  sound,
+  children,
+}: {
+  player: Player;
+  total: number;
+  /** The step-tick toggle, shown after the speed control when given. */
+  sound?: { on: boolean; toggle: () => void };
+  children?: ReactNode;
+}) {
   const lastIndex = Math.max(total - 1, 0);
   const index = Math.min(player.index, lastIndex);
   const atStart = index === 0;
@@ -72,6 +83,18 @@ export function PlayerBar({ player, total, children }: { player: Player; total: 
             value={String(player.speed)}
             onChange={(v) => player.setSpeed(Number(v))}
           />
+          {sound && (
+            <button
+              type="button"
+              className={styles.iconBtn}
+              aria-label="Step sound"
+              aria-pressed={sound.on}
+              title={sound.on ? 'Step sound on' : 'Step sound off'}
+              onClick={sound.toggle}
+            >
+              {sound.on ? <SpeakerHigh aria-hidden="true" /> : <SpeakerSlash aria-hidden="true" />}
+            </button>
+          )}
           {children && <div className={styles.extra}>{children}</div>}
         </div>
       </div>

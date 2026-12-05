@@ -142,6 +142,16 @@ export const VISUALIZER = {
   SPLITTER_PX: 16,
   CODE_STEP_PX: 32,
   CODE_WIDTH_KEY: 'oj.visualizer.codeWidth',
+  /**
+   * Step sound (stepSound.ts): every step change plays a synthesized tick of TICK_MS, TICK_HZ forward and TICK_BACK_HZ
+   * back, at TICK_GAIN; a slider drag ticks at most once every TICK_MIN_GAP_MS. Turning it off is kept under SOUND_KEY.
+   */
+  SOUND_KEY: 'oj.visualizer.sound',
+  TICK_HZ: 2000,
+  TICK_BACK_HZ: 1500,
+  TICK_GAIN: 0.12,
+  TICK_MS: 45,
+  TICK_MIN_GAP_MS: 40,
 } as const;
 
 /**
