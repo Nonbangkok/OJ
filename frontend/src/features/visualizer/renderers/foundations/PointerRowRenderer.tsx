@@ -1,5 +1,5 @@
 import { useId, type CSSProperties } from 'react';
-import { textScaleBounds, useFitScale, vizFont } from '../../motion';
+import { useFitScale, vizFont } from '../../motion';
 import styles from './PointerRowRenderer.module.css';
 
 export interface PointerRowView {
@@ -74,10 +74,11 @@ export const POINTER_ROW = {
   GROW_PX: 98,
   LABELS_PX: 128,
   /**
-   * Cell values are 16px in a 40px cell (text roles: a value grows with the drawing, labels stop at 16px). The row
-   * grows until its values reach TEXT_MAX_PX.
+   * Cell values are 16px in a 40px cell (text roles: a value grows with the drawing to TEXT_MAX_PX, labels stop at
+   * 16px). The row itself grows to 2x (80px cells, values capped at 26px): the owner asked for this row to fill its
+   * canvas, and a value at a third of its cell still reads well.
    */
-  MAX_SCALE: textScaleBounds(12, 16).max,
+  MAX_SCALE: 2,
 } as const;
 
 /** Base sizes at fit 1 (motion/text.ts): the cell values, then the index, the pointer names and badges, the readout. */

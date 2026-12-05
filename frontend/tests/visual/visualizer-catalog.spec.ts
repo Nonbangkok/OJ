@@ -55,10 +55,11 @@ const at = (slug: string, vp: Viewport) => `${slug}@${vp.width}`;
 
 /** Under the fill goal at a viewport, with the reason. */
 const FILL_EXEMPT: Record<string, string> = {
-  'floyd-warshall@1440': 'a 3-node table already at the 28px text cap in a 518px-wide canvas',
+  'floyd-warshall@1440': 'a 3-node table at the 2.25 cell-scale cap in a 518px-wide canvas',
   'dynamic-array@1280': 'sized for the two arrays of a resize, the tallest step of the trace',
   'array-stack@1280': 'sized for the two arrays of a resize, the tallest step of the trace',
   'floyd-warshall@390': 'the phone cap of 1.25 on a 3-node table leaves the 356px canvas 59% filled',
+  'sort-unique-lower-bound@1280': 'sized for the array before unique; at step 4 erase has left the tail it removed empty',
   'sort-unique-lower-bound@1440': 'sized for the array before unique; at step 4 erase has left the tail it removed empty',
   'sort-unique-lower-bound@390': 'sized for the array before unique; at step 4 erase has left the tail it removed empty',
 };
@@ -69,13 +70,9 @@ const FILL_EXEMPT: Record<string, string> = {
  */
 const SHRINK_AND_SCROLL: Record<string, string> = {
   'binary-search@390': 'the array with its pointer labels does not fit 356px at 11px',
-  'binary-search-answer@390': 'the machines chart and its check table do not fit the phone canvas at 11px',
-  'fib-memo@1280': 'the memoised call tree does not fit the 398px-high canvas at 11px',
   'fib-memo@390': 'the memoised call tree does not fit 356px at 11px',
   'kmp@390': 'text, pattern and the lps table do not fit 356px at 11px',
   'knapsack@390': 'the dp table does not fit 356px at 11px',
-  'lazy-propagation@1280': 'the segment tree with its lazy tags does not fit the 398px-high canvas at 11px',
-  'max-subarray-dc@1440': 'the divide-and-conquer tree does not fit the 452px-wide canvas at 11px',
   'max-subarray-dc@390': 'the divide-and-conquer tree does not fit 356px at 11px',
   'permutations@1440': 'the permutation tree does not fit the 511px-wide canvas at 11px',
   'permutations@390': 'the permutation tree does not fit 356px at 11px',
@@ -86,6 +83,7 @@ const SHRINK_AND_SCROLL: Record<string, string> = {
 
 /** Desktop entries whose largest value may stay under VALUE_MIN_DESKTOP, with the reason. */
 const SMALL_VALUES: Record<string, string> = {
+  'max-subarray-dc@1440': 'the divide-and-conquer tree fills the 452px-wide canvas with 13px values',
   'knapsack@1440': 'a 9-column dp table in the 414px-wide stage: its values reach 13.8px',
 };
 
