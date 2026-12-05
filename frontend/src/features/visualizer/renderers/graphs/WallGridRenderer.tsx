@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
-import { useFitScale } from '../../motion';
+import { VISUALIZER } from '../../../../config/constants';
+import { useFitScale, vizFont } from '../../motion';
 import styles from './WallGridRenderer.module.css';
 
 export type WallCellState = 'open' | 'frontier' | 'visited' | 'current';
@@ -23,8 +24,13 @@ const PAD_X_PX = 16;
 const PAD_Y_PX = 40;
 /** A large grid narrows its cells to 1.375rem (the text keeps its size), then the canvas scrolls. */
 const MIN_SCALE = 22 / CELL_PX;
-/** Cell text is 13px: it stops growing at TEXT_MAX_PX. */
-const MAX_SCALE = 28 / 13;
+/**
+ * Cell text is 14px (a value, about 40% of the cell, and never shrinking with narrowed cells): the grid stops growing
+ * where the text reaches TEXT_MAX_PX, so the cell never outgrows its text.
+ */
+const VALUE_PX = 14;
+const VALUE_FONT = vizFont(VALUE_PX);
+const MAX_SCALE = VISUALIZER.TEXT_MAX_PX / VALUE_PX;
 
 /**
  * A wall is shown as '#' until it has a cost, and drawn dashed, so it never relies on colour alone. Cells keep
@@ -62,6 +68,8 @@ export default function WallGridRenderer({ view }: { view: WallGridView }) {
                 data-state={state[r][c]}
                 data-motion-key={`cell-${r}-${c}`}
                 data-motion-value={String(text)}
+                data-viz-text="value"
+                style={VALUE_FONT}
               >
                 {text}
               </div>

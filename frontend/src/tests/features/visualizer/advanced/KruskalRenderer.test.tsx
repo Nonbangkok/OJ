@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { CanvasSizeContext } from '../../../../features/visualizer/motion';
 import KruskalRenderer, { kruskalLayout, listHeight, SIDE_MIN_WIDTH, type KruskalView } from '../../../../features/visualizer/renderers/advanced/KruskalRenderer';
-import DsuForest, { FOREST_H, FOREST_R, FOREST_W, forestHeight, layoutForest } from '../../../../features/visualizer/renderers/advanced/DsuForest';
+import DsuForest, { FOREST_H, FOREST_R, FOREST_W, depthOfForest, forestHeight, layoutForest } from '../../../../features/visualizer/renderers/advanced/DsuForest';
 import kruskal from '../../../../features/visualizer/algorithms/advanced/kruskalDsu';
 import { mulberry32 } from '../../../../features/visualizer/rng';
 
@@ -44,6 +44,15 @@ describe('KruskalRenderer', () => {
     expect(chips[2]).toContain('skip');
   });
 
+  it('gives every text a role: forest ids are values, the edge chips labels (motion/text.ts)', () => {
+    const { container } = render(<KruskalRenderer view={view} />);
+    for (const tx of Array.from(container.querySelectorAll('[data-testid="dsu-node"] text'))) {
+      expect(tx.getAttribute('data-viz-text')).toBe('value');
+      expect(tx.hasAttribute('font-size')).toBe(false);
+    }
+    for (const chip of screen.getAllByTestId('sorted-edge')) expect(chip.getAttribute('data-viz-text')).toBe('label');
+  });
+
   it('marks roots, path nodes and rewritten links through data-state', () => {
     render(<DsuForest view={view.forest} />);
     expect(screen.getAllByTestId('dsu-node').map((el) => el.getAttribute('data-state'))).toEqual(['root', 'path', 'idle']);
@@ -52,12 +61,12 @@ describe('KruskalRenderer', () => {
 });
 
 describe('DSU forest layout', () => {
-  const inside = (parent: number[]) => {
-    for (const p of layoutForest(parent)) {
+  const inside = (parent: number[], depth?: number) => {
+    for (const p of layoutForest(parent, depth)) {
       expect(p.x - FOREST_R).toBeGreaterThanOrEqual(0);
       expect(p.x + FOREST_R).toBeLessThanOrEqual(FOREST_W);
       expect(p.y - FOREST_R).toBeGreaterThanOrEqual(0);
-      expect(p.y + FOREST_R).toBeLessThanOrEqual(forestHeight(parent));
+      expect(p.y + FOREST_R).toBeLessThanOrEqual(forestHeight(parent, depth));
     }
   };
 
@@ -95,7 +104,20 @@ describe('DSU forest layout', () => {
 
   it('draws every forest the algorithm produces at the limit inside the box', () => {
     const edges = Array.from({ length: 24 }, (_, i) => ({ u: 1 + (i % 12), v: 1 + ((i * 5 + 3) % 12), w: 1 + (i % 7) }));
-    for (const s of kruskal.trace({ n: 12, edges })) inside(s.view.forest.parent);
+    for (const s of kruskal.trace({ n: 12, edges })) {
+      inside(s.view.forest.parent);
+      inside(s.view.forest.parent, s.view.forest.depth);
+    }
+  });
+
+  it('keeps one forest height all trace long: the depth reserve is the deepest step, and no taller than it needs', () => {
+    const parsed = kruskal.parse(kruskal.examples[0].input, {});
+    if (!parsed.ok) throw new Error('default example does not parse');
+    const steps = kruskal.trace(parsed.value);
+    const heights = new Set(steps.map((st) => forestHeight(st.view.forest.parent, st.view.forest.depth)));
+    expect(heights.size).toBe(1);
+    expect(Math.max(...steps.map((st) => depthOfForest(st.view.forest.parent)))).toBe(steps[0].view.forest.depth);
+    expect([...heights][0]).toBeLessThan(FOREST_H);
   });
 });
 
@@ -151,9 +173,10 @@ describe('kruskalLayout', () => {
     for (const c of [canvas(416, 514), canvas(1004, 400)]) {
       const l = kruskalLayout(c, edges);
       expect(l.list.height).toBe(listHeight(edges, l.list.width));
-      // 104px chips: three per row in the 416px stack (3 rows), five per row beside the graph (2 rows).
+      // 104px chips 22px tall (12px labels, line-height 1.3, a 3px border): three per row in the 416px stack (3 rows),
+      // five per row beside the graph (2 rows).
       const perRow = Math.floor((l.list.width - 16 + 4) / 108);
-      expect(l.list.height).toBeGreaterThanOrEqual(Math.ceil(edges / perRow) * 24 + (Math.ceil(edges / perRow) - 1) * 4);
+      expect(l.list.height).toBeGreaterThanOrEqual(Math.ceil(edges / perRow) * 22 + (Math.ceil(edges / perRow) - 1) * 4);
     }
   });
 });

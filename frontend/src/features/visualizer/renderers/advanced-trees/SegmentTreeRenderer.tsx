@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import { FitSvg, textScaleBounds } from '../../motion';
+import { useRef, type CSSProperties } from 'react';
+import { FitSvg, fitScale, textScaleBounds, useCanvasSize, vizFont, type CanvasSize } from '../../motion';
 import styles from './SegmentTreeRenderer.module.css';
 import { useScrollActiveIntoView } from './useScrollActiveIntoView';
 
@@ -49,22 +49,48 @@ export interface SegView {
 
 export const SLOT = 42;
 export const PAD = 12;
-export const FONT = 13;
+/**
+ * Text roles (motion/text.ts): a node's value and a cell of the actual array are values (15 units, about half of a
+ * cell); a node's range and lazy tag, the index row, the bracket, a push amount and the row name are labels
+ * (12 units). The info lines are labels too, at most 13px.
+ */
+export const VALUE_FONT = 15;
+export const LABEL_FONT = 12;
+export const INFO_FONT = 13;
+const VALUE_STYLE = vizFont(VALUE_FONT);
+const LABEL_STYLE = vizFont(LABEL_FONT);
+const INFO_STYLE = vizFont(INFO_FONT);
 export const MAX_W = 76;
 export const INFO_H = 8;
-export const LEVEL_GAP = 30;
+export const LEVEL_GAP = 22;
 export const MIN_W = 340;
 const ROW_H = 28;
 const GLYPH = 0.6;
-/**
- * CSS px per drawing unit: the largest that fits the canvas, with the 13px text between 11px and 28px (a wider tree
- * scrolls sideways inside the canvas). The root's padding (12px tall, 8px wide each side) and the info block above the
- * drawing (up to three lines at 13px x 1.45, and its margin) do not scale.
- */
+/** Up to three info lines, line-height 1.45 (their room stays put from step to step). */
 export const INFO_LINES = 3;
-const FIT = { ...textScaleBounds(FONT, FONT), insetX: 16, insetY: 24 + 4 + Math.ceil(INFO_LINES * FONT * 1.45) };
+const INFO_LINE = 1.45;
+const INFO_H_PX = Math.ceil(INFO_LINES * INFO_FONT * INFO_LINE);
+/** Beside the drawing (a wide, short canvas), the info block is this wide, with a gap. */
+export const INFO_SIDE_W = 176;
+const INFO_SIDE_GAP = 16;
+/**
+ * CSS px per drawing unit: the largest that fits the canvas, the 12-unit labels at 11px or more (a wider tree
+ * scrolls sideways inside the canvas) and the values at TEXT_MAX_PX at most. The root's padding (12px tall, 8px wide
+ * each side) and the info block do not scale: it sits above the drawing, or beside it where that lets the drawing
+ * grow (a wide, short canvas).
+ */
+const BOUNDS = textScaleBounds(LABEL_FONT, VALUE_FONT);
+const FIT_STACK = { ...BOUNDS, insetX: 16, insetY: 24 + 4 + INFO_H_PX };
+const FIT_SIDE = { ...BOUNDS, insetX: 16 + INFO_SIDE_W + INFO_SIDE_GAP, insetY: 24 };
 
-export const nodeHeight = (showLazy: boolean): number => (showLazy ? 52 : 38);
+/** Where the info block goes on this canvas (beside the drawing only when that makes it larger), and the fit. */
+export function segPlacement(W: number, H: number, canvas: CanvasSize): { side: boolean; fit: typeof FIT_STACK } {
+  if (!(canvas.width > 0) || canvas.phone) return { side: false, fit: FIT_STACK };
+  const side = fitScale({ width: W, height: H }, canvas, FIT_SIDE) > fitScale({ width: W, height: H }, canvas, FIT_STACK);
+  return { side, fit: side ? FIT_SIDE : FIT_STACK };
+}
+
+export const nodeHeight = (showLazy: boolean): number => (showLazy ? 50 : 38);
 
 export function layout(view: Pick<SegView, 'n' | 'nodes' | 'showLazy' | 'actual'>) {
   const levels = Math.max(...view.nodes.map((nd) => nd.depth)) + 1;
@@ -72,19 +98,19 @@ export function layout(view: Pick<SegView, 'n' | 'nodes' | 'showLazy' | 'actual'
   const W = Math.max(view.n * SLOT + 2 * PAD, MIN_W);
   const x0 = (W - view.n * SLOT) / 2;
   const treeTop = INFO_H;
-  const rowTop = treeTop + levels * (nh + LEVEL_GAP) - LEVEL_GAP + 14;
-  const actualTop = rowTop + FONT + 8;
-  const captionY = actualTop + ROW_H + FONT + 3;
-  const bracketTop = view.actual ? captionY + 6 : rowTop + FONT + 10;
-  const H = bracketTop + 8 + FONT + 8;
+  const rowTop = treeTop + levels * (nh + LEVEL_GAP) - LEVEL_GAP + 12;
+  const actualTop = rowTop + LABEL_FONT + 6;
+  const captionY = actualTop + ROW_H + LABEL_FONT + 3;
+  const bracketTop = view.actual ? captionY + 6 : rowTop + LABEL_FONT + 8;
+  const H = bracketTop + 8 + LABEL_FONT + 6;
   const cx = (nd: Pick<SegViewNode, 'l' | 'r'>): number => x0 + ((nd.l - 1 + nd.r) / 2) * SLOT;
   const top = (nd: Pick<SegViewNode, 'depth'>): number => treeTop + nd.depth * (nh + LEVEL_GAP);
   const width = (nd: Pick<SegViewNode, 'l' | 'r'>): number => Math.min(MAX_W, (nd.r - nd.l + 1) * SLOT - 4);
   return { W, H, x0, nh, cx, top, width, rowTop, actualTop, bracketTop, captionY };
 }
 
-const fit = (text: string, width: number) =>
-  text.length * FONT * GLYPH > width ? { textLength: width, lengthAdjust: 'spacingAndGlyphs' as const } : {};
+const fit = (text: string, width: number, font: number) =>
+  text.length * font * GLYPH > width ? { textLength: width, lengthAdjust: 'spacingAndGlyphs' as const } : {};
 
 const rangeLabel = (nd: Pick<SegViewNode, 'l' | 'r'>, d = 0): string => (nd.l === nd.r ? `[${nd.l - d}]` : `[${nd.l - d},${nd.r - d}]`);
 
@@ -96,12 +122,17 @@ export default function SegmentTreeRenderer({ view }: { view: SegView }) {
   const infoLines = view.info ?? [view.label, view.result !== null ? `result = ${view.result}` : ''];
   const rootRef = useRef<HTMLDivElement>(null);
   useScrollActiveIntoView(rootRef, view);
+  const canvas = useCanvasSize();
+  const placement = segPlacement(W, H, canvas);
+  // The info lines are readouts (labels): never above INFO_FONT, so their room is fixed, and never above the values.
+  const scale = fitScale({ width: W, height: H }, canvas, placement.fit);
+  const infoFit = { '--viz-fit-text': Math.min(1, scale), minHeight: INFO_H_PX } as CSSProperties;
 
   return (
-    <div className={styles.root}>
-      <div className={styles.info} data-testid="seg-info">
+    <div className={`${styles.root} ${placement.side ? styles.side : ''}`} data-layout={placement.side ? 'side' : 'stack'}>
+      <div className={styles.info} data-testid="seg-info" style={infoFit}>
         {infoLines.map((line, k) => (
-          <div key={k} className={k === 0 ? styles.infoHead : styles.infoLine}>
+          <div key={k} className={k === 0 ? styles.infoHead : styles.infoLine} data-viz-text="label" style={INFO_STYLE}>
             {line || '\u00a0'}
           </div>
         ))}
@@ -111,7 +142,7 @@ export default function SegmentTreeRenderer({ view }: { view: SegView }) {
         className={styles.svg}
         viewWidth={W}
         viewHeight={H}
-        fit={FIT}
+        fit={placement.fit}
         role="img"
         aria-label={`${showLazy ? 'Lazy segment tree' : 'Segment tree'} over ${n} ${n === 1 ? 'element' : 'elements'}: ${view.label}`}
       >
@@ -152,32 +183,34 @@ export default function SegmentTreeRenderer({ view }: { view: SegView }) {
               {/* Motion: the one active ring slides (and resizes) to the node whose call runs; the box pulses with its state, the texts with their values. */}
               {isActive && <rect x={x - 4} y={y - 4} width={w + 8} height={nh + 8} rx={9} className={styles.ring} data-motion-key="ring" />}
               <rect x={x} y={y} width={w} height={nh} rx={6} className={styles.box} data-motion-key={`box-${nd.v}`} data-motion-value={nd.state} />
-              <text x={cx(nd)} y={y + 15} fontSize={FONT} textAnchor="middle" className={styles.range} {...fit(rangeLabel(nd, d), w - 4)}>
+              <text x={cx(nd)} y={y + 13} textAnchor="middle" className={styles.range} data-viz-text="label" style={LABEL_STYLE} {...fit(rangeLabel(nd, d), w - 4, LABEL_FONT)}>
                 {rangeLabel(nd, d)}
               </text>
               <text
                 x={cx(nd)}
                 y={y + 31}
-                fontSize={FONT}
                 textAnchor="middle"
                 className={styles.value}
+                data-viz-text="value"
+                style={VALUE_STYLE}
                 data-motion-key={`value-${nd.v}`}
                 data-motion-value={value}
-                {...fit(value, w - 4)}
+                {...fit(value, w - 4, VALUE_FONT)}
               >
                 {value}
               </text>
               {showLazy && (
                 <text
                   x={cx(nd)}
-                  y={y + 47}
-                  fontSize={FONT}
+                  y={y + 45}
                   textAnchor="middle"
                   className={nd.lazy ? styles.lazyOn : styles.lazyOff}
+                  data-viz-text="label"
+                  style={LABEL_STYLE}
                   data-testid="seg-lazy"
                   data-motion-key={`lazy-${nd.v}`}
                   data-motion-value={String(nd.lazy ?? 0)}
-                  {...fit(`lz ${nd.lazy ?? 0}`, w - 4)}
+                  {...fit(`lz ${nd.lazy ?? 0}`, w - 4, LABEL_FONT)}
                 >
                   {`lz ${nd.lazy ?? 0}`}
                 </text>
@@ -207,7 +240,7 @@ export default function SegmentTreeRenderer({ view }: { view: SegView }) {
               <g key={`p${child}`} className={styles.push} data-testid="seg-push" data-to={child} data-motion-key={`push-${child}`}>
                 <line x1={x1} y1={y1} x2={tipX} y2={tipY} />
                 <polygon points={head} />
-                <text x={(x1 + x2) / 2 + (child % 2 === 0 ? -8 : 8)} y={(y1 + y2) / 2 + 4} fontSize={FONT} textAnchor={child % 2 === 0 ? 'end' : 'start'} className={styles.pushLabel}>
+                <text x={(x1 + x2) / 2 + (child % 2 === 0 ? -8 : 8)} y={(y1 + y2) / 2 + 4} textAnchor={child % 2 === 0 ? 'end' : 'start'} className={styles.pushLabel} data-viz-text="label" style={LABEL_STYLE}>
                   {`+${pushed.amount}`}
                 </text>
               </g>
@@ -219,13 +252,13 @@ export default function SegmentTreeRenderer({ view }: { view: SegView }) {
           const inRange = range !== null && k + 1 >= range[0] && k + 1 <= range[1];
           return (
             <g key={`i${k}`} data-testid="seg-index" data-in-range={inRange ? 'true' : 'false'}>
-              <text x={x + SLOT / 2} y={rowTop + FONT} fontSize={FONT} textAnchor="middle" className={inRange ? styles.indexOn : styles.index}>
+              <text x={x + SLOT / 2} y={rowTop + LABEL_FONT} textAnchor="middle" className={inRange ? styles.indexOn : styles.index} data-viz-text="label" style={LABEL_STYLE}>
                 {k + 1 - d}
               </text>
               {actual && (
                 <g data-testid="seg-actual" className={styles.actual} data-motion-key={`actual-${k}`} data-motion-value={String(actual[k])}>
                   <rect x={x + 2} y={actualTop} width={SLOT - 4} height={ROW_H} rx={4} />
-                  <text x={x + SLOT / 2} y={actualTop + ROW_H / 2 + 1} fontSize={FONT} textAnchor="middle" dominantBaseline="central" {...fit(String(actual[k]), SLOT - 8)}>
+                  <text x={x + SLOT / 2} y={actualTop + ROW_H / 2 + 1} textAnchor="middle" dominantBaseline="central" data-viz-text="value" style={VALUE_STYLE} {...fit(String(actual[k]), SLOT - 8, VALUE_FONT)}>
                     {actual[k]}
                   </text>
                 </g>
@@ -238,13 +271,13 @@ export default function SegmentTreeRenderer({ view }: { view: SegView }) {
           <g data-testid="seg-range" className={styles.bracket}>
             {/* The bracket (a shape) stretches to the new range; its text slides to the middle of it. */}
             <path d={`M${x0 + (range[0] - 1) * SLOT + 3} ${bracketTop} v8 h${(range[1] - range[0] + 1) * SLOT - 6} v-8`} data-motion-key="bracket" />
-            <text x={x0 + ((range[0] - 1 + range[1]) / 2) * SLOT} y={bracketTop + 8 + FONT} fontSize={FONT} textAnchor="middle" data-motion-key="bracket-text">
+            <text x={x0 + ((range[0] - 1 + range[1]) / 2) * SLOT} y={bracketTop + 8 + LABEL_FONT} textAnchor="middle" data-motion-key="bracket-text" data-viz-text="label" style={LABEL_STYLE}>
               {view.rangeText ?? `[${range[0] - d}, ${range[1] - d}]`}
             </text>
           </g>
         )}
         {actual && (
-          <text x={PAD} y={captionY} fontSize={FONT} className={styles.caption}>
+          <text x={PAD} y={captionY} className={styles.caption} data-viz-text="label" style={LABEL_STYLE}>
             actual a[i]
           </text>
         )}

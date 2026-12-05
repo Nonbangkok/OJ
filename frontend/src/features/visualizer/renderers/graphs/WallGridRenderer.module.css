@@ -1,4 +1,4 @@
-/* Cell size follows --viz-fit (set by the component to fill the canvas), text --viz-fit-text (never below 1). */
+/* Cell size follows --viz-fit (set by the component to fill the canvas), text --viz-fit-text (never below 1; the value role reads it). */
 .root {
   overflow: auto;
   padding: 1.25rem 0.5rem;
@@ -22,7 +22,6 @@
   box-sizing: border-box;
   border: 2px solid var(--viz-muted);
   border-radius: calc(4px * var(--viz-fit-text, 1));
-  font-size: calc(0.8125rem * var(--viz-fit-text, 1));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);

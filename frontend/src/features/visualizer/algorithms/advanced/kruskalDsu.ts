@@ -3,6 +3,7 @@ import { lineFinder } from '../../codeLines';
 import { arrayVar } from '../../varShapes';
 import { layoutGraph } from '../../renderers/graphLayout';
 import type { GraphView } from '../../renderers/GraphRenderer';
+import { depthOfForest } from '../../renderers/advanced/DsuForest';
 import KruskalRenderer, { type KruskalView, type SortedEdgeState } from '../../renderers/advanced/KruskalRenderer';
 import { LESSON_GRAPH, MST_INPUT_FORMAT, parseMst, type MstInput } from './mstParse';
 
@@ -314,7 +315,9 @@ function trace(input: MstInput): Step<KruskalView>[] {
     { answer: total },
     { current: null },
   );
-  return steps;
+  // View-only: the forest keeps the room of its deepest step all trace long (DsuForest's depth reserve).
+  const depth = Math.max(0, ...steps.map((st) => depthOfForest(st.view.forest.parent)));
+  return steps.map((st) => ({ ...st, view: { ...st.view, forest: { ...st.view.forest, depth } } }));
 }
 
 const kruskalDsu: AlgorithmModule<MstInput, KruskalView> = {

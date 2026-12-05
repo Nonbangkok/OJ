@@ -1,4 +1,5 @@
-/* Sizes follow --viz-fit, which the component sets so the drawing fills the canvas. */
+/* Sizes follow --viz-fit, which the component sets so the drawing fills the canvas. Font sizes come from the text
+   roles (data-viz-text, motion/text.ts): cells and bits grow with it, the exponent line and the captions to 16px. */
 .root {
   display: grid;
   gap: calc(1.25rem * var(--viz-fit, 1));
@@ -26,18 +27,15 @@
 .name {
   font-weight: 700;
   color: var(--text-primary);
-  font-size: calc(0.875rem * var(--viz-fit, 1));
 }
 
 .eValue {
-  font-size: calc(0.875rem * var(--viz-fit, 1));
   font-weight: 600;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 
 .mod {
-  font-size: calc(0.75rem * var(--viz-fit, 1));
   color: var(--text-muted);
 }
 
@@ -58,7 +56,6 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  font-size: calc(0.8125rem * var(--viz-fit, 1));
   font-weight: 600;
   border: 2px solid var(--viz-muted);
   border-radius: 4px;
@@ -114,6 +111,7 @@
 
 .caption {
   display: flex;
+  line-height: 1.4;
   align-items: baseline;
   justify-content: space-between;
   gap: calc(0.5rem * var(--viz-fit, 1));
@@ -121,7 +119,6 @@
 }
 
 .role {
-  font-size: calc(0.75rem * var(--viz-fit, 1));
   color: var(--text-muted);
 }
 
@@ -144,7 +141,6 @@
   padding: 0 calc(0.375rem * var(--viz-fit, 1));
   box-sizing: border-box;
   text-align: center;
-  font-size: calc(0.875rem * var(--viz-fit, 1));
   font-weight: 600;
   color: var(--text-primary);
   border: 1px solid var(--viz-muted);

@@ -8,10 +8,9 @@
   max-width: 100%;
   width: max-content;
   min-width: 14rem;
-  font-size: 0.8125rem;
+  /* Font sizes come from the text roles (data-viz-text, motion/text.ts): the lines are labels, the caption a note.
+     Its min-height (set inline) is the room of three lines and the caption, so the block and the fit stay put. */
   line-height: 1.45;
-  /* Room for three lines and the caption: the block, and so the fit, stays put from step to step. */
-  min-height: calc(4 * 1.45em);
 }
 
 .scroller {

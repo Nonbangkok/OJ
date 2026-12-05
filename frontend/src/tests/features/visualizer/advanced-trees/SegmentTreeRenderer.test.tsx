@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { CanvasSizeContext, type CanvasSize } from '../../../../features/visualizer/motion';
-import SegmentTreeRenderer, { type SegState, type SegView } from '../../../../features/visualizer/renderers/advanced-trees/SegmentTreeRenderer';
+import SegmentTreeRenderer, { INFO_SIDE_W, LABEL_FONT, type SegState, type SegView } from '../../../../features/visualizer/renderers/advanced-trees/SegmentTreeRenderer';
+import { baseFont } from '../textBase';
 import { segShape } from '../../../../features/visualizer/renderers/advanced-trees/segmentShape';
 
 const view = (n: number, over: Partial<SegView> = {}, state: (v: number) => SegState = () => 'idle', value = (v: number) => v * 7): SegView => ({
@@ -118,14 +119,14 @@ describe('SegmentTreeRenderer', () => {
     for (const { g, rect } of boxes) {
       for (const tx of Array.from(g.querySelectorAll('text'))) {
         const len = tx.getAttribute('textLength');
-        const width = len ? Number(len) : 0.6 * num(tx, 'font-size') * (tx.textContent ?? '').length;
+        const width = len ? Number(len) : 0.6 * baseFont(tx) * (tx.textContent ?? '').length;
         expect(width).toBeLessThanOrEqual(num(rect, 'width'));
       }
     }
     expect(boxes).toHaveLength(31);
   });
 
-  it('sizes the drawing to the canvas: text between 11px and 28px, and only a drawing at its floor scrolls', () => {
+  it('sizes the drawing to the canvas: values up to 26px, labels from 11px, and only a drawing at its floor scrolls', () => {
     const canvases: CanvasSize[] = [
       { width: 556, height: 500, phone: false, scale: 1.07 },
       { width: 1004, height: 400, phone: false, scale: 1.1 },
@@ -144,12 +145,17 @@ describe('SegmentTreeRenderer', () => {
         expect(Number(svg.getAttribute('width'))).toBe(Math.round(W * scale));
         expect(Number(svg.getAttribute('height'))).toBe(Math.round(H * scale));
         for (const tx of Array.from(svg.querySelectorAll('text'))) {
-          const px = Number(tx.getAttribute('font-size')) * scale;
-          expect(px).toBeGreaterThanOrEqual(11 - 1e-9);
-          expect(px).toBeLessThanOrEqual(28);
+          // Text roles: a value grows with the drawing to 26px, a label to 16px (motion/text.ts).
+          const role = tx.getAttribute('data-viz-text');
+          expect(role === 'value' || role === 'label').toBe(true);
+          expect(tx.hasAttribute('font-size')).toBe(false);
+          const px = baseFont(tx) * scale;
+          expect(px).toBeGreaterThanOrEqual(11 - 0.01);
+          if (role === 'value') expect(px).toBeLessThanOrEqual(26 + 1e-9);
         }
-        // Above its floor the drawing fits the canvas width (phones: the width only).
-        if (scale > 11 / 13 + 0.01) expect(W * scale).toBeLessThanOrEqual(canvas.width - 16);
+        // Above its floor the drawing fits the canvas width (phones: the width only), beside the info block when it is there.
+        const side = (container.firstChild as HTMLElement).getAttribute('data-layout') === 'side';
+        if (scale > 11 / LABEL_FONT + 0.01) expect(W * scale).toBeLessThanOrEqual(canvas.width - 16 - (side ? INFO_SIDE_W + 16 : 0));
         unmount();
       }
     }
@@ -163,5 +169,28 @@ describe('SegmentTreeRenderer', () => {
     expect(screen.getAllByTestId('seg-index').map((g) => g.textContent)).toEqual(['0', '1', '2', '3']);
     expect(screen.getByTestId('seg-range').textContent).toBe('[1, 3)');
     expect(screen.getByTestId('seg-info').textContent).toBe('l = 5  r = 7');
+  });
+
+  it('puts the info block beside the drawing on a wide, short canvas, where the tree then grows, and above it elsewhere', () => {
+    const at = (canvas: CanvasSize) => {
+      const { container, unmount } = render(
+        <CanvasSizeContext value={canvas}>
+          <SegmentTreeRenderer view={view(8, { showLazy: true, actual: [1, 2, 3, 4, 5, 6, 7, 8] })} />
+        </CanvasSizeContext>,
+      );
+      const layout = (container.firstChild as HTMLElement).getAttribute('data-layout');
+      const scale = Number(container.querySelector('svg')?.getAttribute('data-fit-scale'));
+      const info = screen.getByTestId('seg-info');
+      expect(Array.from(info.children).every((line) => line.getAttribute('data-viz-text') === 'label')).toBe(true);
+      // The info lines never outgrow 13px (their room is fixed) nor the values.
+      expect(Number(info.style.getPropertyValue('--viz-fit-text'))).toBe(Math.min(1, scale));
+      unmount();
+      return { layout, scale };
+    };
+    const wide = at({ width: 1004, height: 400, phone: false, scale: 1.1 });
+    expect(wide.layout).toBe('side');
+    expect(wide.scale).toBeGreaterThanOrEqual(14 / 15);
+    expect(at({ width: 446, height: 540, phone: false, scale: 1.07 }).layout).toBe('stack');
+    expect(at({ width: 358, height: 0, phone: true, scale: 1 }).layout).toBe('stack');
   });
 });

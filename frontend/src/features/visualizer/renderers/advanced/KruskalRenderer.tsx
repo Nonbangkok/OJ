@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
-import { CanvasSizeContext, canvasScale, useCanvasSize, type CanvasSize } from '../../motion';
+import { CanvasSizeContext, canvasScale, useCanvasSize, vizFont, type CanvasSize } from '../../motion';
 import GraphRenderer, { type GraphView } from '../GraphRenderer';
-import DsuForest, { type DsuForestView } from './DsuForest';
+import DsuForest, { FOREST_FIT, FOREST_H, FOREST_W, forestHeight, type DsuForestView } from './DsuForest';
 import styles from './KruskalRenderer.module.css';
 
 export type SortedEdgeState = 'pending' | 'current' | 'accepted' | 'rejected';
@@ -35,15 +35,17 @@ const GRAPH_INSET = 24;
 const GRAPH_PAD_X = 16;
 const GRAPH_MIN = 11 / 14;
 const GRAPH_MAX = 2;
-const FOREST_W = 400;
-const FOREST_H = 140;
-const FOREST_MAX = 1.75;
-const FOREST_MIN_H = 96;
-/** An edge chip (12px text, "1-3 w 1 now") is about this wide and tall at the widest; the list is sized from them so it never scrolls. */
+/** DsuForest's own side padding. */
+const FOREST_PAD_X = 16;
+/**
+ * An edge chip ("1-3 w 1 now", a 12px label at every canvas size, line-height 1.3, a border up to 3px) is about this
+ * wide and tall at the widest; the list is sized from them so it never scrolls.
+ */
 const CHIP_W = 104;
-const CHIP_H = 24;
+const CHIP_H = 22;
 const CHIP_GAP = 4;
 const LIST_PAD_X = 16;
+const CHIP_FONT = vizFont(12);
 
 /** Height of the sorted edge list holding `edges` chips in a box `width` wide: every chip visible. */
 export function listHeight(edges: number, width: number): number {
@@ -67,16 +69,24 @@ export interface KruskalLayout {
 
 const clamp = (lo: number, v: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
-/** Boxes of the three parts for a canvas; all zero (natural flow) while the canvas is unmeasured or on a phone. */
-export function kruskalLayout(canvas: CanvasSize, edges = 0): KruskalLayout {
+/**
+ * Boxes of the three parts for a canvas; all zero (natural flow) while the canvas is unmeasured or on a phone.
+ * `forestViewH` is the forest's viewBox height (DsuForest's forestHeight). The forest is drawn at the graph's scale
+ * at most, so its ids are never larger than the graph's: the room it does not take goes to the graph.
+ */
+export function kruskalLayout(canvas: CanvasSize, edges = 0, forestViewH = FOREST_H): KruskalLayout {
   const none: Box = { width: 0, height: 0 };
   if (!(canvas.width > 0) || !(canvas.height > 0) || canvas.phone) return { mode: 'free', graph: none, forest: none, list: none };
   const avail = canvas.height - 2 * PAD;
+  // The forest's box at a scale, never under its readable floor (below it the box scrolls).
+  const forestBox = (s: number): number => Math.ceil(forestViewH * Math.max(s, FOREST_FIT.min));
   if (canvas.width < SIDE_MIN_WIDTH) {
     const listH = listHeight(edges, canvas.width);
-    let forestH = clamp(Math.round(avail * 0.2), FOREST_MIN_H, 168);
-    // A tight canvas: the forest gives way to the graph, which has a readable height of its own.
-    if (avail - forestH - listH - 2 * GAP < GRAPH_FLOOR_H) forestH = FOREST_MIN_H;
+    // Graph and forest share what the list leaves at one scale, at most the scale the canvas width allows the graph.
+    const byWidth = Math.min((canvas.width - GRAPH_PAD_X) / GRAPH_W, (canvas.width - FOREST_PAD_X) / FOREST_W);
+    const shared = clamp(GRAPH_MIN, (avail - listH - 2 * GAP - GRAPH_INSET) / (GRAPH_H + forestViewH), Math.max(GRAPH_MIN, byWidth));
+    // A tight canvas: the forest gives way (down to its floor) before the graph goes under its readable height.
+    const forestH = Math.min(forestBox(shared), Math.max(forestBox(FOREST_FIT.min), avail - listH - 2 * GAP - GRAPH_FLOOR_H));
     const graphH = Math.max(GRAPH_FLOOR_H, avail - forestH - listH - 2 * GAP);
     return {
       mode: 'stack',
@@ -89,12 +99,11 @@ export function kruskalLayout(canvas: CanvasSize, edges = 0): KruskalLayout {
   const graphW = Math.min(Math.round(GRAPH_W * wanted + GRAPH_PAD_X), Math.round(canvas.width * 0.55));
   const restW = canvas.width - graphW - SIDE_GAP;
   const listH = listHeight(edges, restW);
-  const forestScale = Math.min(FOREST_MAX, Math.max(0, (restW - 16) / FOREST_W));
-  const forestH = clamp(Math.round(FOREST_H * forestScale), FOREST_MIN_H, Math.max(FOREST_MIN_H, avail - listH - GAP));
+  const forestScale = Math.min(wanted, (restW - FOREST_PAD_X) / FOREST_W, (avail - listH - GAP) / forestViewH);
   return {
     mode: 'side',
     graph: { width: graphW, height: Math.max(avail, GRAPH_FLOOR_H) },
-    forest: { width: restW, height: forestH },
+    forest: { width: restW, height: forestBox(forestScale) },
     list: { width: restW, height: listH },
   };
 }
@@ -110,7 +119,7 @@ const asCanvas = (box: Box): CanvasSize => ({ ...box, phone: false, scale: canva
  */
 export default function KruskalRenderer({ view }: { view: KruskalView }) {
   const canvas = useCanvasSize();
-  const layout = kruskalLayout(canvas, view.sorted.length);
+  const layout = kruskalLayout(canvas, view.sorted.length, forestHeight(view.forest.parent, view.forest.depth));
   const free = layout.mode === 'free';
   const box = (b: Box): CSSProperties => (free ? {} : { width: b.width, height: b.height });
   return (
@@ -126,7 +135,8 @@ export default function KruskalRenderer({ view }: { view: KruskalView }) {
             <DsuForest view={view.forest} />
           </CanvasSizeContext>
         </div>
-        <ol className={styles.list} aria-label="Edges sorted by weight" data-motion-scope="list" style={box(layout.list)}>
+        {/* The chips are labels at 12px on every canvas (their size is part of listHeight's estimate). */}
+        <ol className={styles.list} aria-label="Edges sorted by weight" data-motion-scope="list" style={{ ...box(layout.list), '--viz-fit-text': 1 } as CSSProperties}>
           {view.sorted.map((e) => (
             <li
               key={e.id}
@@ -136,6 +146,8 @@ export default function KruskalRenderer({ view }: { view: KruskalView }) {
               data-id={e.id}
               data-motion-key={`edge-${e.id}`}
               data-motion-value={e.state}
+              data-viz-text="label"
+              style={CHIP_FONT}
             >
               <span className={styles.ends}>{e.u}-{e.v}</span>
               <span className={styles.w}>w {e.w}</span>

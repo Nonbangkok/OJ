@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { render, screen } from '@testing-library/react';
 import WallGridRenderer, { type WallGridView } from '../../../../features/visualizer/renderers/graphs/WallGridRenderer';
+import { baseFont } from '../textBase';
 
 const view: WallGridView = {
   rows: 2,
@@ -28,10 +29,11 @@ describe('WallGridRenderer', () => {
     expect(screen.getByRole('img', { name: /2 rows and 3 columns/ })).toBeInTheDocument();
   });
 
-  it('fits a 10 x 10 grid with cells no smaller than 1.375rem and text no smaller than 13px', () => {
+  it('fits a 10 x 10 grid with cells no smaller than 1.375rem and text no smaller than 14px', () => {
     const css = readFileSync(join(__dirname, '../../../../features/visualizer/renderers/graphs/WallGridRenderer.module.css'), 'utf8');
     expect(css).toMatch(/max\(\s*1\.375rem/);
-    expect(css).toMatch(/font-size:\s*calc\(0\.8125rem \* var\(--viz-fit-text/);
+    // The cell text is a value (text roles): 14px at fit 1, read against --viz-fit-text, which never drops below 1.
+    expect(css).not.toMatch(/font-size/);
     const grid = Array.from({ length: 10 }, () => Array<number | null>(10).fill(null));
     const ten: WallGridView = {
       rows: 10, cols: 10,
@@ -40,8 +42,13 @@ describe('WallGridRenderer', () => {
       state: Array.from({ length: 10 }, () => Array<'open'>(10).fill('open')),
       probe: null,
     };
-    render(<WallGridRenderer view={ten} />);
+    const { container } = render(<WallGridRenderer view={ten} />);
     expect(screen.getAllByTestId('wall-cell')).toHaveLength(100);
+    for (const cell of screen.getAllByTestId('wall-cell')) {
+      expect(cell.getAttribute('data-viz-text')).toBe('value');
+      expect(baseFont(cell)).toBe(14);
+    }
+    expect(Number((container.firstChild as HTMLElement).style.getPropertyValue('--viz-fit-text'))).toBeGreaterThanOrEqual(1);
     // 10 cells at the floor plus gaps and padding stay within a 390px phone: 10 * 22px + 9 * 2px + 16px
     expect(10 * 22 + 9 * 2 + 16).toBeLessThanOrEqual(390);
   });

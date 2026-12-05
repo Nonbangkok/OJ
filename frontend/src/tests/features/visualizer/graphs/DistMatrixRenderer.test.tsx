@@ -5,9 +5,11 @@ import DistMatrixRenderer, {
   CELL_REM,
   GAP_REM,
   LABEL_REM,
+  VALUE_PX,
   cellState,
   type DistMatrixView,
 } from '../../../../features/visualizer/renderers/graphs/DistMatrixRenderer';
+import { baseFont } from '../textBase';
 
 const view = (over: Partial<DistMatrixView> = {}): DistMatrixView => ({
   labels: ['1', '2', '3'],
@@ -83,11 +85,17 @@ describe('DistMatrixRenderer', () => {
     const table = /\.table\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(parseFloat(/min-width:\s*calc\(([\d.]+)rem/.exec(cell)?.[1] ?? 'NaN')).toBe(CELL_REM);
     expect(parseFloat(/border-spacing:\s*([\d.]+)rem/.exec(table)?.[1] ?? 'NaN')).toBe(GAP_REM);
-    const fontRem = parseFloat(/font-size:\s*calc\(([\d.]+)rem/.exec(cell)?.[1] ?? 'NaN');
+    // The value role sets the size (text roles): VALUE_PX at fit 1, growing with the cell (never faster).
+    expect(cell).not.toMatch(/font-size/);
+    const fontRem = VALUE_PX / 16;
     const border = 2 / 16; // 2px each side, in rem
     // three tabular digits are about 0.62em each; they must fit inside the cell's content box
     expect(3 * 0.62 * fontRem).toBeLessThanOrEqual(CELL_REM - 2 * border);
     render(<DistMatrixRenderer view={view({ cells: [[0, 693, null], [693, 0, 4], [null, 4, 0]] })} />);
     expect(screen.getAllByTestId('dist-cell')[1].textContent).toBe('693');
+    expect(baseFont(screen.getAllByTestId('dist-cell')[1])).toBe(VALUE_PX);
+    expect(screen.getAllByTestId('dist-cell')[1].getAttribute('data-viz-text')).toBe('value');
+    expect(screen.getAllByTestId('dist-col-label')[0].getAttribute('data-viz-text')).toBe('label');
+    expect(screen.getByTestId('dist-caption').getAttribute('data-viz-text')).toBe('note');
   });
 });

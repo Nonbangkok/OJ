@@ -1,4 +1,4 @@
-import { FitSvg, textScaleBounds } from '../../motion';
+import { FitSvg, textScaleBounds, vizFont } from '../../motion';
 import styles from './DsuForest.module.css';
 
 export interface DsuForestView {
@@ -10,22 +10,33 @@ export interface DsuForestView {
   root: number | null;
   /** Nodes whose parent pointer was rewritten this step (path compression or a union). */
   hot: number[];
+  /**
+   * View-only: the deepest any tree gets over the whole trace, so the drawing keeps one height (and fit) from step to
+   * step and is no taller than the trace needs. Absent: room for three levels (FOREST_H).
+   */
+  depth?: number;
 }
 
 export const FOREST_W = 400;
-/** The least viewBox height; a tree deeper than this holds stretches it (see forestHeight). */
+/** The least viewBox height without a depth reserve; a tree deeper than this holds stretches it (see forestHeight). */
 export const FOREST_H = 140;
 export const FOREST_R = 13;
 const MARGIN = 20;
-/** Text is 16px at scale 1: FIT keeps it between 11px (0.69) and 28px (1.75). */
-const FONT = 16;
-const FIT = { ...textScaleBounds(FONT, FONT), insetX: 16 };
+/** A node's id is a value (text roles, motion/text.ts): 15 units, a little over half the circle, like the graph's ids. */
+export const FOREST_FONT = 15;
+const FONT_STYLE = vizFont(FOREST_FONT);
+/** CSS px per unit: the ids between 11px (0.73) and TEXT_MAX_PX. */
+export const FOREST_FIT = textScaleBounds(FOREST_FONT, FOREST_FONT);
+const FIT = { ...FOREST_FIT, insetX: 16 };
 /** Vertical distance between levels: never below two radii plus a gap, so circles on adjacent levels cannot touch. */
 const MIN_GAP = 2 * FOREST_R + 4;
 const MAX_GAP = 36;
+/** The level gap a depth reserve gets: a little over MIN_GAP, so a compact forest leaves its room to the graph. */
+const RESERVE_GAP = 32;
 const PAD = FOREST_R + 4;
 
-const depthOfForest = (parent: number[]): number => {
+/** The deepest tree of the forest: 0 when every node is its own root. */
+export const depthOfForest = (parent: number[]): number => {
   let deepest = 0;
   for (let x = 1; x < parent.length; x++) {
     let d = 0;
@@ -35,8 +46,12 @@ const depthOfForest = (parent: number[]): number => {
   return deepest;
 };
 
-/** viewBox height: FOREST_H, or taller when the deepest tree needs MIN_GAP per level (never for union by size on 12 nodes: depth <= 3). */
-export function forestHeight(parent: number[]): number {
+/**
+ * viewBox height. With the trace's depth reserve: RESERVE_GAP per level it holds (at least one). Without: FOREST_H, or
+ * taller when the deepest tree needs MIN_GAP per level (never for union by size on 12 nodes: depth <= 3).
+ */
+export function forestHeight(parent: number[], depth?: number): number {
+  if (depth !== undefined) return 2 * PAD + Math.max(1, depth, depthOfForest(parent)) * RESERVE_GAP;
   return Math.max(FOREST_H, 2 * PAD + depthOfForest(parent) * MIN_GAP);
 }
 
@@ -47,7 +62,7 @@ export interface ForestPlacement {
 }
 
 /** Tidy layout: leaves take consecutive slots left to right, a parent sits above the mean of its children. */
-export function layoutForest(parent: number[]): ForestPlacement[] {
+export function layoutForest(parent: number[], depth?: number): ForestPlacement[] {
   const n = parent.length - 1;
   const children: number[][] = Array.from({ length: n + 1 }, () => []);
   const roots: number[] = [];
@@ -74,7 +89,7 @@ export function layoutForest(parent: number[]): ForestPlacement[] {
   for (const r of roots) place(r, 0);
   const slotW = Math.min(46, (FOREST_W - 2 * MARGIN) / Math.max(leaves, 8));
   const offset = (FOREST_W - leaves * slotW) / 2;
-  const gap = Math.min(MAX_GAP, (forestHeight(parent) - 2 * PAD) / Math.max(maxDepth, 1));
+  const gap = Math.min(MAX_GAP, (forestHeight(parent, depth) - 2 * PAD) / Math.max(maxDepth, 1));
   const out: ForestPlacement[] = [];
   for (let x = 1; x <= n; x++) {
     out.push({
@@ -89,8 +104,8 @@ export function layoutForest(parent: number[]): ForestPlacement[] {
 /** The DSU as the forest it is: one tree per group, child -> parent links, roots on the top row. */
 export default function DsuForest({ view }: { view: DsuForestView }) {
   const { parent, path, root, hot } = view;
-  const places = layoutForest(parent);
-  const height = forestHeight(parent);
+  const places = layoutForest(parent, view.depth);
+  const height = forestHeight(parent, view.depth);
   const at = (id: number) => places[id - 1];
   const stateOf = (id: number): 'root' | 'path' | 'idle' => (id === root ? 'root' : path.includes(id) ? 'path' : 'idle');
   return (
@@ -132,7 +147,7 @@ export default function DsuForest({ view }: { view: DsuForestView }) {
             data-motion-value={stateOf(p.id)}
           >
             <circle cx={p.x} cy={p.y} r={FOREST_R} />
-            <text x={p.x} y={p.y} fontSize={FONT} textAnchor="middle" dominantBaseline="central">
+            <text x={p.x} y={p.y} data-viz-text="value" style={FONT_STYLE} textAnchor="middle" dominantBaseline="central">
               {p.id}
             </text>
           </g>
