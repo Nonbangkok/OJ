@@ -1,4 +1,4 @@
-import { FitSvg, textScaleBounds } from '../../motion';
+import { FitSvg, textScaleBounds, vizFont } from '../../motion';
 import styles from './MergeSortRenderer.module.css';
 
 export interface MergeSortView {
@@ -23,18 +23,23 @@ export interface MergeSortView {
   maxDepth: number;
 }
 
-const LM = 50;
-const CW = 30;
-const CH = 28;
+/** The cells' numbers are values (half a cell's height); row names, indexes, pointers and m are labels. */
+const VALUE = 15;
+const LABEL = 12;
+const VALUE_STYLE = vizFont(VALUE);
+const LABEL_STYLE = vizFont(LABEL);
+/** The row-name column: "calls" at the label's base size. */
+const LM = 46;
+const CW = 32;
+const CH = 30;
 const PAD = 8;
-const FONT = 13;
-// The row names and indexes are the smallest text; the fit keeps 13 units between 11 and 28px. The root's padding (16 x 24 px) does not scale.
-const FIT = { ...textScaleBounds(FONT, FONT), insetX: 16, insetY: 24 };
-const POINTER_Y = 16;
-const A_Y = 30;
-const BUF_Y = A_Y + CH + 38;
-const RUNS_Y = BUF_Y + CH + 48;
-const STACK_Y = RUNS_Y + 22;
+// The fit keeps the labels at 11px or more and the values at 26px or less. The root's padding (16 x 24 px) does not scale.
+const FIT = { ...textScaleBounds(LABEL, VALUE), insetX: 16, insetY: 24 };
+const POINTER_Y = 14;
+const A_Y = 28;
+const BUF_Y = A_Y + CH + 36;
+const RUNS_Y = BUF_Y + CH + 42;
+const STACK_Y = RUNS_Y + 20;
 const ROW = 14;
 
 export const mergeSortSize = (n: number, maxDepth: number): { W: number; H: number } => ({
@@ -58,7 +63,7 @@ export default function MergeSortRenderer({ view }: { view: MergeSortView }) {
     return (
       <g key={name} className={`${styles.pointer} ${className}`} data-testid={`pointer-${name}`} data-motion-key={`ptr-${name}`}>
         <path d={below ? `M${x} ${y} l-5 7 h10 z` : `M${x} ${y} l-5 -7 h10 z`} />
-        <text x={x} y={below ? y + 22 : POINTER_Y} textAnchor="middle">{name}</text>
+        <text data-viz-text="label" style={LABEL_STYLE} x={x} y={below ? y + 20 : POINTER_Y} textAnchor="middle">{name}</text>
       </g>
     );
   };
@@ -72,20 +77,19 @@ export default function MergeSortRenderer({ view }: { view: MergeSortView }) {
         fit={FIT}
         role="img"
         aria-label={`Merge sort of ${n} values`}
-        fontSize={FONT}
       >
-        <text className={styles.rowName} x={LM - 6} y={A_Y + CH / 2 + 4.5} textAnchor="end">a</text>
-        <text className={styles.rowName} x={LM - 6} y={BUF_Y + CH / 2 + 4.5} textAnchor="end">buf</text>
-        <text className={styles.rowName} x={LM - 6} y={RUNS_Y + 5} textAnchor="end">runs</text>
-        <text className={styles.rowName} x={LM - 6} y={STACK_Y + 9} textAnchor="end">calls</text>
+        <text className={styles.rowName} data-viz-text="label" style={LABEL_STYLE} x={LM - 6} y={A_Y + CH / 2} textAnchor="end" dominantBaseline="central">a</text>
+        <text className={styles.rowName} data-viz-text="label" style={LABEL_STYLE} x={LM - 6} y={BUF_Y + CH / 2} textAnchor="end" dominantBaseline="central">buf</text>
+        <text className={styles.rowName} data-viz-text="label" style={LABEL_STYLE} x={LM - 6} y={RUNS_Y + 4} textAnchor="end" dominantBaseline="central">runs</text>
+        <text className={styles.rowName} data-viz-text="label" style={LABEL_STYLE} x={LM - 6} y={STACK_Y + 4} textAnchor="end" dominantBaseline="central">calls</text>
 
         {a.map((value, idx) => {
           const state = read === idx ? 'read' : inRange(idx) ? 'range' : 'out';
           return (
             <g key={idx} className={`${styles.cell} ${styles[`a_${state}`]}`} data-testid="ms-cell" data-state={state}>
               <rect data-motion-key={`a-box-${idx}`} data-motion-value={state} x={cx(idx) + 1} y={A_Y} width={CW - 2} height={CH} rx={5} />
-              <text data-motion-key={`a-val-${idx}`} data-motion-value={value} x={mid(idx)} y={A_Y + CH / 2 + 4.5} textAnchor="middle">{value}</text>
-              <text className={styles.index} x={mid(idx)} y={A_Y + CH + 14} textAnchor="middle">{idx}</text>
+              <text data-viz-text="value" style={VALUE_STYLE} data-motion-key={`a-val-${idx}`} data-motion-value={value} x={mid(idx)} y={A_Y + CH / 2} textAnchor="middle" dominantBaseline="central">{value}</text>
+              <text className={styles.index} data-viz-text="label" style={LABEL_STYLE} x={mid(idx)} y={A_Y + CH + 13} textAnchor="middle">{idx}</text>
             </g>
           );
         })}
@@ -95,7 +99,7 @@ export default function MergeSortRenderer({ view }: { view: MergeSortView }) {
           return (
             <g key={idx} className={`${styles.cell} ${styles[`b_${state}`]}`} data-testid="ms-buf" data-state={state}>
               <rect data-motion-key={`buf-box-${idx}`} data-motion-value={state} x={cx(idx) + 1} y={BUF_Y} width={CW - 2} height={CH} rx={5} />
-              <text data-motion-key={`buf-val-${idx}`} data-motion-value={value ?? ''} x={mid(idx)} y={BUF_Y + CH / 2 + 4.5} textAnchor="middle">{value ?? ''}</text>
+              <text data-viz-text="value" style={VALUE_STYLE} data-motion-key={`buf-val-${idx}`} data-motion-value={value ?? ''} x={mid(idx)} y={BUF_Y + CH / 2} textAnchor="middle" dominantBaseline="central">{value ?? ''}</text>
             </g>
           );
         })}
@@ -103,7 +107,7 @@ export default function MergeSortRenderer({ view }: { view: MergeSortView }) {
         {m !== null && l !== null && r !== null && (
           <g className={styles.split} data-testid="split" data-motion-key="split">
             <line x1={cx(m)} x2={cx(m)} y1={A_Y - 4} y2={BUF_Y + CH + 4} />
-            <text x={cx(m)} y={A_Y + CH + 28} textAnchor="middle">m = {m}</text>
+            <text data-viz-text="label" style={LABEL_STYLE} x={cx(m)} y={A_Y + CH + 27} textAnchor="middle">m = {m}</text>
           </g>
         )}
 

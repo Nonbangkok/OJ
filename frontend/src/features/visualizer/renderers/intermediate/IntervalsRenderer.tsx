@@ -1,4 +1,5 @@
-import { FitSvg, textScaleBounds } from '../../motion';
+import { FitSvg, textScaleBounds, useFitScale, vizFont } from '../../motion';
+import { barHeight, labelUnits, monoWidth } from './textUnits';
 import styles from './IntervalsRenderer.module.css';
 
 export type IntervalState = 'pending' | 'current' | 'taken' | 'skipped';
@@ -14,25 +15,39 @@ export interface IntervalsView {
 
 /** Drawing units; the svg scales to the canvas width, so a 12-row input is the tallest it gets. */
 const W = 440;
-const LABEL_W = 92;
-const PLOT_X = LABEL_W + 4;
-const PLOT_W = W - PLOT_X - 12;
-const TOP = 30;
-const ROW_H = 28;
-const BAR_H = 16;
-const AXIS_H = 28;
-// The fit keeps 15 between 11 and 28px; the root's padding (16 x 24 px) does not scale.
+/** The band above the rows for "lastEnd = ...", which follows its line. */
+const TOP = 24;
+const ROW_H = 32;
+/** A bar is 18 to 24 units thick, by the size of its label at the fit (textUnits.barHeight). */
+const BAR_MIN = 18;
+const BAR_MAX = 24;
+const AXIS_H = 26;
+/** Every text is a label (names, ticks, lastEnd); 15 units keep the phone's 0.77 fit at 11px. */
 const FONT = 15;
-const FIT = { ...textScaleBounds(FONT, FONT), insetX: 16, insetY: 24 };
+const LABEL_STYLE = vizFont(FONT);
+/**
+ * No text sits inside a bar, so only the labels' 11px floor bounds the fit; the labels cap themselves at 16px and the
+ * bars grow on. The root's padding (16 x 24 px) does not scale.
+ */
+const FIT = { min: textScaleBounds(FONT, FONT).min, insetX: 16, insetY: 24 };
 
-export const intervalsHeight = (rows: number): number => TOP + rows * ROW_H + AXIS_H;
+export const intervalsHeight = (rows: number): number => TOP + rows * ROW_H + 4 + AXIS_H;
+
+const itemLabel = (it: { label: string; s: number; e: number }): string => `${it.label} [${it.s},${it.e})`;
 
 const tickStep = (axisMax: number): number => [1, 2, 5, 10, 20].find((s) => axisMax / s <= 12) ?? 20;
 
 export default function IntervalsRenderer({ view }: { view: IntervalsView }) {
   const { items, lastEnd, axisMax } = view;
   const H = intervalsHeight(items.length);
-  const x = (t: number): number => PLOT_X + (t / axisMax) * PLOT_W;
+  const fit = useFitScale(W, H, FIT);
+  // The label column is as wide as its text at this fit: what a capped label frees goes to the bars.
+  const lu = labelUnits(FONT, fit);
+  const labelW = monoWidth(Math.max(...items.map((it) => itemLabel(it).length)), lu) + 2;
+  const barH = barHeight(lu, BAR_MIN, BAR_MAX);
+  const plotX = labelW + 6;
+  const plotW = W - plotX - 12;
+  const x = (t: number): number => plotX + (t / axisMax) * plotW;
   const step = tickStep(axisMax);
   const ticks: number[] = [];
   for (let t = 0; t <= axisMax; t += step) ticks.push(t);
@@ -45,39 +60,38 @@ export default function IntervalsRenderer({ view }: { view: IntervalsView }) {
         className={styles.svg}
         viewWidth={W}
         viewHeight={H}
-        fit={FIT}
+        fit={{ min: fit, max: fit }}
         role="img"
         aria-label={`${items.length} activities on a number line from 0 to ${axisMax}`}
-        fontSize={FONT}
       >
         {ticks.map((t) => (
           <g key={t} className={styles.tick}>
-            <line x1={x(t)} x2={x(t)} y1={TOP - 4} y2={axisY} />
-            <text x={x(t)} y={axisY + 16} textAnchor="middle">{t}</text>
+            <line x1={x(t)} x2={x(t)} y1={TOP} y2={axisY} />
+            <text data-viz-text="label" style={LABEL_STYLE} x={x(t)} y={axisY + AXIS_H / 2} textAnchor="middle" dominantBaseline="central">{t}</text>
           </g>
         ))}
         {items.map((it, row) => {
-          const y = TOP + row * ROW_H + (ROW_H - BAR_H) / 2;
+          const y = TOP + row * ROW_H + (ROW_H - barH) / 2;
           return (
             <g key={it.label} className={`${styles.item} ${styles[`state_${it.state}`]}`} data-testid="interval" data-state={it.state} data-label={it.label}>
-              <text className={styles.label} data-motion-key={`label-${it.label}`} x={LABEL_W} y={y + BAR_H / 2 + 4.5} textAnchor="end">
-                {it.label} [{it.s},{it.e})
+              <text className={styles.label} data-viz-text="label" style={LABEL_STYLE} data-motion-key={`label-${it.label}`} x={labelW} y={y + barH / 2} textAnchor="end" dominantBaseline="central">
+                {itemLabel(it)}
               </text>
-              <rect className={styles.bar} data-motion-key={`bar-${it.label}`} data-motion-value={it.state} x={x(it.s)} y={y} width={Math.max(2, x(it.e) - x(it.s))} height={BAR_H} rx={3} />
+              <rect className={styles.bar} data-motion-key={`bar-${it.label}`} data-motion-value={it.state} x={x(it.s)} y={y} width={Math.max(2, x(it.e) - x(it.s))} height={barH} rx={3} />
               {it.state === 'skipped' && (
-                <line className={styles.strike} data-motion-key={`strike-${it.label}`} x1={x(it.s)} x2={x(it.e)} y1={y + BAR_H / 2} y2={y + BAR_H / 2} />
+                <line className={styles.strike} data-motion-key={`strike-${it.label}`} x1={x(it.s)} x2={x(it.e)} y1={y + barH / 2} y2={y + barH / 2} />
               )}
             </g>
           );
         })}
         {lastX !== null && (
           <g className={styles.lastEnd} data-testid="last-end">
-            <line data-motion-key="last-end-line" x1={lastX} x2={lastX} y1={TOP - 6} y2={axisY} />
-            <text data-motion-key="last-end-text" x={lastX} y={TOP - 12} textAnchor={lastX > W - 70 ? 'end' : 'middle'}>lastEnd = {lastEnd}</text>
+            <line data-motion-key="last-end-line" x1={lastX} x2={lastX} y1={TOP - 2} y2={axisY} />
+            <text data-viz-text="label" style={LABEL_STYLE} data-motion-key="last-end-text" x={lastX} y={TOP / 2} textAnchor={lastX > W - 70 ? 'end' : 'middle'} dominantBaseline="central">lastEnd = {lastEnd}</text>
           </g>
         )}
         {lastX === null && (
-          <text className={styles.lastEndNone} data-motion-key="last-end-text" data-testid="last-end-none" x={PLOT_X} y={TOP - 12}>lastEnd = -∞</text>
+          <text className={styles.lastEndNone} data-viz-text="label" style={LABEL_STYLE} data-motion-key="last-end-text" data-testid="last-end-none" x={plotX} y={TOP / 2} dominantBaseline="central">lastEnd = -∞</text>
         )}
       </FitSvg>
     </div>
