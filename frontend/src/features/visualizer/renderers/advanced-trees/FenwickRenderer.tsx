@@ -1,5 +1,6 @@
-import { useRef } from 'react';
-import { FitSvg, textScaleBounds } from '../../motion';
+import { useRef, type CSSProperties } from 'react';
+import { VISUALIZER } from '../../../../config/constants';
+import { FitSvg, textScaleBounds, useFitScale, vizFont } from '../../motion';
 import styles from './FenwickRenderer.module.css';
 import { useScrollActiveIntoView } from './useScrollActiveIntoView';
 import { bitLength, coverage, lowbit, toBinary } from './fenwickGeometry';
@@ -35,22 +36,35 @@ export interface FenwickView {
 }
 
 export const SLOT = 44;
-export const PAD = 12;
+/** Side margin: a bar or cell keeps 2 units of its slot on each side, so the edge needs little more (an 8-cell array fits a phone). */
+export const PAD = 4;
 export const BAR_H = 38;
 export const BAR_GAP = 4;
 export const INFO_H = 8;
 export const A_H = 30;
-export const FONT = 13;
+/**
+ * Text roles (motion/text.ts): a bar's value and a cell's value are values (15 units, half a cell); a bar's name
+ * t[i], the index row and the values row are labels (12 units). The info lines above the drawing are labels too,
+ * at most 13px, and its caption a note.
+ */
+export const VALUE_FONT = 15;
+export const LABEL_FONT = 12;
+export const INFO_FONT = 13;
+const VALUE_STYLE = vizFont(VALUE_FONT);
+const LABEL_STYLE = vizFont(LABEL_FONT);
+const INFO_STYLE = vizFont(INFO_FONT);
 export const MIN_W = 340;
 /** Average glyph width as a fraction of the font size, for fitting text into a bar. */
 const GLYPH = 0.6;
-/**
- * CSS px per drawing unit: the largest that fits the canvas, with the 13px text between 11px and 28px (a longer
- * array scrolls sideways inside the canvas). The root's padding (12px tall, 8px wide each side) and the info block
- * above the drawing (three lines and the caption at 13px x 1.45, and its margin) do not scale.
- */
+/** Three info lines and the caption, line-height 1.45 (their room stays put from step to step). */
 export const INFO_LINES = 4;
-const FIT = { ...textScaleBounds(FONT, FONT), insetX: 16, insetY: 24 + 4 + Math.ceil(INFO_LINES * FONT * 1.45) };
+const INFO_LINE = 1.45;
+/**
+ * CSS px per drawing unit: the largest that fits the canvas, the 12-unit labels at 11px or more (a longer array
+ * scrolls sideways inside the canvas) and the values at TEXT_MAX_PX at most. The root's padding (12px tall, 8px wide
+ * each side) and the info block above the drawing (its lines and margin) do not scale.
+ */
+const FIT = { ...textScaleBounds(LABEL_FONT, VALUE_FONT), insetX: 16, insetY: 24 + 4 + Math.ceil(INFO_LINES * INFO_FONT * INFO_LINE) };
 
 export function layout(n: number, hasValues = false) {
   const top = 1 << Math.floor(Math.log2(Math.max(1, n)));
@@ -60,18 +74,21 @@ export function layout(n: number, hasValues = false) {
   const barsTop = INFO_H;
   const barY = (i: number): number => barsTop + (levels - 1 - Math.log2(lowbit(i))) * (BAR_H + BAR_GAP);
   const aTop = barsTop + levels * (BAR_H + BAR_GAP) + 4;
-  const H = aTop + A_H + FONT + 10 + (hasValues ? FONT + 6 : 0);
+  const H = aTop + A_H + LABEL_FONT + 10 + (hasValues ? LABEL_FONT + 6 : 0);
   return { W, H, x0, levels, barY, aTop };
 }
 
 type BarState = 'idle' | 'visited' | 'current';
 type CellState = 'idle' | 'target' | 'cover' | 'plus' | 'minus';
 
-const fit = (text: string, width: number) => (text.length * FONT * GLYPH > width ? { textLength: width, lengthAdjust: 'spacingAndGlyphs' as const } : {});
+const fit = (text: string, width: number, font: number) => (text.length * font * GLYPH > width ? { textLength: width, lengthAdjust: 'spacingAndGlyphs' as const } : {});
 
 export default function FenwickRenderer({ view }: { view: FenwickView }) {
   const { n, a, t, cur, visited, target } = view;
   const { W, H, x0, barY, aTop } = layout(n, view.values !== undefined);
+  // The info lines are readouts (labels): never above INFO_FONT, so their room is fixed, and never above the values.
+  const scale = useFitScale(W, H, FIT);
+  const infoFit = { '--viz-fit-text': Math.min(1, scale), minHeight: Math.ceil(INFO_LINES * INFO_FONT * INFO_LINE) } as CSSProperties;
   const rootRef = useRef<HTMLDivElement>(null);
   useScrollActiveIntoView(rootRef, view);
   const bits = bitLength(n);
@@ -103,13 +120,15 @@ export default function FenwickRenderer({ view }: { view: FenwickView }) {
 
   return (
     <div className={styles.root}>
-      <div className={styles.info} data-testid="fenwick-info">
+      <div className={styles.info} data-testid="fenwick-info" style={infoFit}>
         {infoLines.map((line, k) => (
-          <div key={k} className={k === 0 ? styles.infoHead : styles.infoLine}>
+          <div key={k} className={k === 0 ? styles.infoHead : styles.infoLine} data-viz-text="label" style={INFO_STYLE}>
             {line || '\u00a0'}
           </div>
         ))}
-        <div className={styles.caption}>{view.caption ?? 'bar t[i] covers (i - lowbit(i), i]'}</div>
+        <div className={styles.caption} data-viz-text="note">
+          {view.caption ?? 'bar t[i] covers (i - lowbit(i), i]'}
+        </div>
       </div>
       <div className={styles.scroller} ref={rootRef}>
       <FitSvg
@@ -140,18 +159,19 @@ export default function FenwickRenderer({ view }: { view: FenwickView }) {
             >
               {/* Motion: the empty bar and each of its texts are keyed apart, so the bar pulses with its state and the value with itself. */}
               <rect x={x} y={y} width={w} height={BAR_H} rx={5} data-motion-key={`bar-${i}`} data-motion-value={`${state}${sign}`} />
-              <text x={x + w / 2} y={y + 14} fontSize={FONT} textAnchor="middle" className={styles.barLabel} {...fit(label, w - 4)}>
+              <text x={x + w / 2} y={y + 14} textAnchor="middle" className={styles.barLabel} data-viz-text="label" style={LABEL_STYLE} {...fit(label, w - 4, LABEL_FONT)}>
                 {label}
               </text>
               <text
                 x={x + w / 2}
-                y={y + 31}
-                fontSize={FONT}
+                y={y + 32}
                 textAnchor="middle"
                 className={styles.barValue}
+                data-viz-text="value"
+                style={VALUE_STYLE}
                 data-motion-key={`bar-value-${i}`}
                 data-motion-value={String(value)}
-                {...fit(String(value), w - 4)}
+                {...fit(String(value), w - 4, VALUE_FONT)}
               >
                 {value}
               </text>
@@ -169,21 +189,22 @@ export default function FenwickRenderer({ view }: { view: FenwickView }) {
               <text
                 x={x + (SLOT - 4) / 2}
                 y={aTop + A_H / 2 + 1}
-                fontSize={FONT}
                 textAnchor="middle"
                 dominantBaseline="central"
                 className={styles.cellValue}
+                data-viz-text="value"
+                style={VALUE_STYLE}
                 data-motion-key={`cell-value-${p}`}
                 data-motion-value={String(value)}
-                {...fit(String(value), SLOT - 8)}
+                {...fit(String(value), SLOT - 8, VALUE_FONT)}
               >
                 {value}
               </text>
-              <text x={x + (SLOT - 4) / 2} y={aTop + A_H + FONT + 2} fontSize={FONT} textAnchor="middle" className={styles.cellIndex}>
+              <text x={x + (SLOT - 4) / 2} y={aTop + A_H + LABEL_FONT + 3} textAnchor="middle" className={styles.cellIndex} data-viz-text="label" style={LABEL_STYLE}>
                 {p}
               </text>
               {view.values && (
-                <text x={x + (SLOT - 4) / 2} y={aTop + A_H + 2 * FONT + 7} fontSize={FONT} textAnchor="middle" className={styles.cellValueText} data-testid="fenwick-value" data-motion-key={`pos-value-${p}`} data-motion-value={String(view.values[k])} {...fit(String(view.values[k]), SLOT - 6)}>
+                <text x={x + (SLOT - 4) / 2} y={aTop + A_H + 2 * LABEL_FONT + 8} textAnchor="middle" className={styles.cellValueText} data-viz-text="label" style={LABEL_STYLE} data-testid="fenwick-value" data-motion-key={`pos-value-${p}`} data-motion-value={String(view.values[k])} {...fit(String(view.values[k]), SLOT - 6, LABEL_FONT)}>
                   {view.values[k]}
                 </text>
               )}

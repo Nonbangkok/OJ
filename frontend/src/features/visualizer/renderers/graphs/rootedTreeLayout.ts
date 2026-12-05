@@ -5,11 +5,16 @@
  */
 export const R = 16;
 export const SLOT = 40;
-export const LEVEL = 70;
+/** Labels under a node and tags above it are 12 units (their baseline LABEL_GAP below / TAG_GAP above the circle). */
+export const LABEL_FONT = 12;
+export const LABEL_GAP = 14;
+export const TAG_GAP = 6;
+/** A level: a circle, the label under it and a tag above the next one, with a gap (the text needs no more). */
+export const LEVEL = 68;
 export const PAD_X = 22;
-/** Room above the root for its tag (u, v, lca) and below the deepest level for the label under a node. */
-export const TOP = 38;
-export const BOTTOM = 36;
+/** Room above the root for its tag (u, v, lca) and below the deepest circle for the label under a node. */
+export const TOP = R + TAG_GAP + LABEL_FONT + 2;
+export const BOTTOM = LABEL_GAP + 4;
 /** A tiny tree still gets this much width so it is not drawn huge. */
 export const MIN_WIDTH = 200;
 

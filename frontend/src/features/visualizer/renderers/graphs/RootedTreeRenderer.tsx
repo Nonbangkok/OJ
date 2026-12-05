@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { FitSvg, textScaleBounds } from '../../motion';
-import { layoutRootedTree, R } from './rootedTreeLayout';
+import { VISUALIZER } from '../../../../config/constants';
+import { FitSvg, textScaleBounds, useCanvasSize, vizFont } from '../../motion';
+import { LABEL_FONT, LABEL_GAP, layoutRootedTree, R, TAG_GAP } from './rootedTreeLayout';
 import styles from './RootedTreeRenderer.module.css';
 
 export type RootedNodeState = 'idle' | 'frontier' | 'current' | 'settled' | 'target' | 'result';
@@ -17,16 +18,24 @@ export interface RootedTreeView {
   caption: string;
 }
 
-const NODE_FONT = 14;
-const LABEL_FONT = 13;
-const LABEL_DY = R + 14;
-const TAG_DY = R + 6;
+/** Text roles (motion/text.ts): a node's id is a value (15 units, about half the circle); its label and tag are labels. */
+export const NODE_FONT = 15;
+const NODE_STYLE = vizFont(NODE_FONT);
+const LABEL_STYLE = vizFont(LABEL_FONT);
+const LABEL_DY = R + LABEL_GAP;
+const TAG_DY = R + TAG_GAP;
 /**
- * CSS px per drawing unit: the largest that fits the canvas, never so small that the 13px labels fall under 11px (a
- * bigger tree scrolls inside the canvas) and never so big that the 14px ids pass 28px. The root's padding (12px tall,
- * 8px wide on each side) and the caption under the drawing (a gap and up to two lines) do not scale.
+ * The caption under the drawing: a 13px note, line-height 1.4, and its 0.5rem gap. It is at most 40rem wide, where
+ * the longest caption a tree entry has (about 85 characters, some 540px) takes one line; a narrower canvas keeps two.
  */
-const FIT = { ...textScaleBounds(LABEL_FONT, NODE_FONT), insetX: 16, insetY: 24 + 8 + 2 * 18 };
+const CAPTION_MAX_W = 640;
+const captionHeight = (canvasWidth: number): number => 8 + Math.ceil((canvasWidth - 16 >= CAPTION_MAX_W ? 1 : 2) * VISUALIZER.TEXT_NOTE_PX * 1.4);
+/**
+ * CSS px per drawing unit: the largest that fits the canvas, never so small that the 12-unit labels fall under 11px (a
+ * bigger tree scrolls inside the canvas) and never so big that the ids pass TEXT_MAX_PX (labels stop at
+ * TEXT_LABEL_MAX_PX on their own). The root's padding (12px tall, 8px wide on each side) and the caption do not scale.
+ */
+const BOUNDS = textScaleBounds(LABEL_FONT, NODE_FONT);
 
 /** How far to scroll one axis so [start, end] sits inside [boxStart, boxEnd] (`block: 'nearest'`); 0 when it already does. */
 export function nearestDelta(start: number, end: number, boxStart: number, boxEnd: number, margin: number): number {
@@ -41,6 +50,8 @@ const SCROLL_MARGIN = 28;
 export default function RootedTreeRenderer({ view }: { view: RootedTreeView }) {
   const { parent, nodes, edges, caption } = view;
   const g = layoutRootedTree(parent);
+  const canvas = useCanvasSize();
+  const fit = { ...BOUNDS, insetX: 16, insetY: 24 + captionHeight(canvas.width) };
   const rootRef = useRef<HTMLDivElement>(null);
   const activeId = nodes.find((nd) => nd.state === 'current')?.id ?? null;
   const layoutKey = parent.join(',');
@@ -66,7 +77,7 @@ export default function RootedTreeRenderer({ view }: { view: RootedTreeView }) {
         className={styles.svg}
         viewWidth={g.W}
         viewHeight={g.H}
-        fit={FIT}
+        fit={fit}
         role="img"
         aria-label={`Rooted tree of ${nodes.length} ${nodes.length === 1 ? 'node' : 'nodes'}, root 1`}
       >
@@ -92,7 +103,7 @@ export default function RootedTreeRenderer({ view }: { view: RootedTreeView }) {
             {/* Motion: the circle with its id pulses when the node's state changes; a label pulses when its text does, and a tag (u, v, lca) travels to the node that takes it. */}
             <g data-motion-key={`node-${nd.id}`} data-motion-value={nd.state}>
               <circle cx={g.x[nd.id]} cy={g.y[nd.id]} r={R} />
-              <text x={g.x[nd.id]} y={g.y[nd.id]} className={styles.nodeId} fontSize={NODE_FONT} textAnchor="middle" dominantBaseline="central">
+              <text x={g.x[nd.id]} y={g.y[nd.id]} className={styles.nodeId} data-viz-text="value" style={NODE_STYLE} textAnchor="middle" dominantBaseline="central">
                 {nd.id}
               </text>
             </g>
@@ -101,7 +112,8 @@ export default function RootedTreeRenderer({ view }: { view: RootedTreeView }) {
                 x={g.x[nd.id]}
                 y={g.y[nd.id] + LABEL_DY}
                 className={styles.label}
-                fontSize={LABEL_FONT}
+                data-viz-text="label"
+                style={LABEL_STYLE}
                 textAnchor="middle"
                 data-testid="tree-label"
                 data-motion-key={`label-${nd.id}`}
@@ -115,7 +127,8 @@ export default function RootedTreeRenderer({ view }: { view: RootedTreeView }) {
                 x={g.x[nd.id]}
                 y={g.y[nd.id] - TAG_DY}
                 className={styles.tag}
-                fontSize={LABEL_FONT}
+                data-viz-text="label"
+                style={LABEL_STYLE}
                 textAnchor="middle"
                 data-testid="tree-tag"
                 data-motion-key={`tag-${nd.tag}`}
@@ -126,7 +139,7 @@ export default function RootedTreeRenderer({ view }: { view: RootedTreeView }) {
           </g>
         ))}
       </FitSvg>
-      {caption !== '' && <p className={styles.caption} data-testid="tree-caption">{caption}</p>}
+      {caption !== '' && <p className={styles.caption} data-testid="tree-caption" data-viz-text="note">{caption}</p>}
     </div>
   );
 }

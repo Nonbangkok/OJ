@@ -1,8 +1,8 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { render, screen } from '@testing-library/react';
-import RootedTreeRenderer, { nearestDelta, type RootedTreeView } from '../../../../features/visualizer/renderers/graphs/RootedTreeRenderer';
-import { BOTTOM, LEVEL, R, SLOT, TOP, layoutRootedTree } from '../../../../features/visualizer/renderers/graphs/rootedTreeLayout';
+import RootedTreeRenderer, { NODE_FONT, nearestDelta, type RootedTreeView } from '../../../../features/visualizer/renderers/graphs/RootedTreeRenderer';
+import { BOTTOM, LABEL_FONT, LABEL_GAP, LEVEL, R, SLOT, TAG_GAP, TOP, layoutRootedTree } from '../../../../features/visualizer/renderers/graphs/rootedTreeLayout';
 import { CanvasSizeContext, type CanvasSize } from '../../../../features/visualizer/motion';
 import { mulberry32 } from '../../../../features/visualizer/rng';
 
@@ -49,8 +49,9 @@ describe('layoutRootedTree', () => {
       for (let v = 1; v <= n; v++) {
         expect(g.x[v] - R).toBeGreaterThanOrEqual(0);
         expect(g.x[v] + R).toBeLessThanOrEqual(g.W);
-        expect(g.y[v] - R - 20).toBeGreaterThanOrEqual(0);
-        expect(g.y[v] + R + 14 + 7).toBeLessThanOrEqual(g.H);
+        // The tag above a node (its cap height) and the label under it (its baseline and descent) stay inside.
+        expect(g.y[v] - R - TAG_GAP - LABEL_FONT).toBeGreaterThanOrEqual(0);
+        expect(g.y[v] + R + LABEL_GAP + LABEL_FONT / 4).toBeLessThanOrEqual(g.H);
         for (let u = v + 1; u <= n; u++) {
           if (g.depth[u] === g.depth[v]) expect(Math.abs(g.x[u] - g.x[v])).toBeGreaterThanOrEqual(SLOT - 1e-9);
         }
@@ -58,7 +59,7 @@ describe('layoutRootedTree', () => {
     }
     expect(TOP).toBeGreaterThanOrEqual(R + 20);
     expect(BOTTOM).toBeGreaterThanOrEqual(R);
-    expect(LEVEL).toBeGreaterThan(2 * R + 14);
+    expect(LEVEL).toBeGreaterThan(2 * R + LABEL_GAP);
   });
 });
 
@@ -111,7 +112,7 @@ describe('RootedTreeRenderer on-screen scale', () => {
     expect(rule('.root')).toMatch(/overflow:\s*auto/);
   });
 
-  it('sizes the drawing to the canvas: text between 11px and 28px, growing with a roomy canvas, a deep chain scrolling at the floor', () => {
+  it('sizes the drawing to the canvas: ids up to 26px, growing with a roomy canvas, a deep chain scrolling at the 11px floor', () => {
     const chain = fromParents(...Array.from({ length: 9 }, (_, i) => i + 1));
     const g = layoutRootedTree(chain);
     const drawn = (canvas: CanvasSize) => {
@@ -129,11 +130,11 @@ describe('RootedTreeRenderer on-screen scale', () => {
     };
     const roomy = drawn({ width: 1000, height: 1400, phone: false, scale: 2.25 });
     expect(roomy).toBeGreaterThan(1.25);
-    expect(14 * roomy).toBeLessThanOrEqual(28);
-    // A canvas the chain cannot fit: the floor keeps 13px labels at 11px and the root scrolls.
+    expect(NODE_FONT * roomy).toBeLessThanOrEqual(26 + 1e-9);
+    // A canvas the chain cannot fit: the floor keeps the 12-unit labels at 11px and the root scrolls.
     const tight = drawn({ width: 556, height: 300, phone: false, scale: 1 });
-    expect(tight).toBeCloseTo(11 / 13, 2);
-    expect(13 * tight).toBeGreaterThanOrEqual(11 - 1e-9);
+    expect(tight).toBeCloseTo(11 / LABEL_FONT, 2);
+    expect(LABEL_FONT * tight).toBeGreaterThanOrEqual(11 - 0.01);
   });
 
   it('keys nodes, edges, labels and tags once each, tags by their text so they travel', () => {
@@ -152,8 +153,8 @@ describe('RootedTreeRenderer on-screen scale', () => {
 
 describe('RootedTreeRenderer text clearance', () => {
   it('keeps a node label (under the parent) clear of the tag (over its child) one level down', () => {
-    const labelBottom = R + 14 + 4; // baseline + descender
-    const tagTop = LEVEL - (R + 6) - 13; // baseline - font height
+    const labelBottom = R + LABEL_GAP + 4; // baseline + descender
+    const tagTop = LEVEL - (R + TAG_GAP) - LABEL_FONT; // baseline - font height
     expect(tagTop).toBeGreaterThanOrEqual(labelBottom);
   });
 });

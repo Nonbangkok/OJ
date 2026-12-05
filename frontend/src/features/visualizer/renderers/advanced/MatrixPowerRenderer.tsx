@@ -1,5 +1,6 @@
 import { useId, type CSSProperties } from 'react';
-import { fitScale, textScaleBounds, useCanvasSize, type CanvasSize } from '../../motion';
+import { VISUALIZER } from '../../../../config/constants';
+import { fitScale, textScaleBounds, useCanvasSize, vizFont, type CanvasSize } from '../../motion';
 import styles from './MatrixPowerRenderer.module.css';
 
 export type MatrixRole = 'idle' | 'read' | 'written';
@@ -29,7 +30,9 @@ export interface MatrixReserve {
 
 /**
  * Size at scale 1 (CSS px), matching MatrixPowerRenderer.module.css. Everything but the root's padding scales
- * with --viz-fit; the exponent line and the matrix captions are 12-14px.
+ * with --viz-fit. Text roles (motion/text.ts): a cell and a bit are values (14px, up to TEXT_MAX_PX); the exponent
+ * line and a matrix's name and role word are labels (12-14px, up to TEXT_LABEL_MAX_PX), so their lines stop growing
+ * before the cells do and the cells take the room.
  */
 const CELL_MIN_PX = 48;
 const DIGIT_PX = 8.6;
@@ -38,23 +41,36 @@ const CELL_H_PX = 32;
 const SPACING_PX = 2;
 const BLOCK_PAD_X_PX = 28;
 const BLOCK_PAD_Y_PX = 22;
-const CAPTION_PX = 24;
+/** A caption line (14px name, line-height 1.4) and its 0.25rem gap to the table. */
+const CAPTION_TEXT_PX = 14;
+const CAPTION_GAP_PX = 4;
+const LINE = 1.4;
 const BLOCK_GAP_PX = 16;
 /** A block is at least as wide as its caption with the longest role word ("v written"), whatever its role. */
 const BLOCK_MIN_PX = 84;
 const BIT_W_PX = 22;
 const BIT_H_PX = 28;
 const BIT_GAP_PX = 2;
-const E_LINE_PX = 20;
+/** The exponent line: 14px text, line-height 1.4. */
+const E_TEXT_PX = 14;
 const SECTION_GAP_PX = 20;
 const E_BITS_GAP_PX = 8;
 const PAD_X_PX = 24;
 const PAD_Y_PX = 32;
-const FIT_BOUNDS = textScaleBounds(12, 14);
+const VALUE_PX = 14;
+const FIT_BOUNDS = textScaleBounds(12, VALUE_PX);
+const VALUE_FONT = vizFont(VALUE_PX);
+const NAME_FONT = vizFont(14);
+const SMALL_LABEL_FONT = vizFont(12);
+
+/** Height of a line of label text of base size `px` at scale `s`: the label stops growing at TEXT_LABEL_MAX_PX. */
+const labelLine = (px: number, s: number): number => Math.min(px * s, VISUALIZER.TEXT_LABEL_MAX_PX) * LINE;
 
 const blockWidth = (cols: number, digits: number): number =>
   Math.max(BLOCK_MIN_PX, cols * (Math.max(CELL_MIN_PX, digits * DIGIT_PX + CELL_PAD_PX) + SPACING_PX) + BLOCK_PAD_X_PX);
-const blockHeight = (rows: number): number => rows * (CELL_H_PX + SPACING_PX) + SPACING_PX + BLOCK_PAD_Y_PX + CAPTION_PX;
+/** A block's height at scale `s`, in canvas px: the table and padding scale, the caption is a label line. */
+const blockHeight = (rows: number, s: number): number =>
+  (rows * (CELL_H_PX + SPACING_PX) + SPACING_PX + BLOCK_PAD_Y_PX + CAPTION_GAP_PX) * s + labelLine(CAPTION_TEXT_PX, s);
 
 /**
  * The room of the most matrices the trace draws at once at scale `s`, wrapping into rows like the flex layout: the
@@ -73,7 +89,7 @@ function blocksAt(canvas: CanvasSize, reserve: MatrixReserve, s: number): { widt
     } else line += (line > 0 ? BLOCK_GAP_PX : 0) + w;
     widest = Math.max(widest, line);
   }
-  return { width: Math.min(content, widest) * s, height: (rows * blockHeight(reserve.rows) + (rows - 1) * BLOCK_GAP_PX) * s };
+  return { width: Math.min(content, widest) * s, height: rows * blockHeight(reserve.rows, s) + (rows - 1) * BLOCK_GAP_PX * s };
 }
 
 /**
@@ -90,7 +106,7 @@ export function matrixPowerFit(canvas: CanvasSize, bitCount: number, reserve: Ma
     const content = (canvas.width - PAD_X_PX) / s;
     const perRow = Math.max(1, Math.floor((content + BIT_GAP_PX) / (BIT_W_PX + BIT_GAP_PX)));
     const bitRows = Math.max(1, Math.ceil(bitCount / perRow));
-    return (E_LINE_PX + E_BITS_GAP_PX + bitRows * BIT_H_PX + (bitRows - 1) * BIT_GAP_PX + SECTION_GAP_PX) * s + blocksAt(canvas, reserve, s).height + PAD_Y_PX;
+    return labelLine(E_TEXT_PX, s) + (E_BITS_GAP_PX + bitRows * BIT_H_PX + (bitRows - 1) * BIT_GAP_PX + SECTION_GAP_PX) * s + blocksAt(canvas, reserve, s).height + PAD_Y_PX;
   };
   for (let s = byWidth; s > FIT_BOUNDS.min + 0.005; s = Math.round((s - 0.01) * 100) / 100) {
     if (heightAt(s) <= canvas.height) return s;
@@ -128,9 +144,9 @@ export default function MatrixPowerRenderer({ view }: { view: MatrixPowerView })
     <div className={styles.root} data-motion-scope={scope} style={{ '--viz-fit': fit } as CSSProperties}>
       <div className={styles.exponent}>
         <div className={styles.eLine}>
-          <span className={styles.name}>e</span>
-          <span className={styles.eValue} data-testid="matrix-e">{view.e}</span>
-          <span className={styles.mod}>mod {view.mod}</span>
+          <span className={styles.name} data-viz-text="label" style={NAME_FONT}>e</span>
+          <span className={styles.eValue} data-testid="matrix-e" data-viz-text="label" style={NAME_FONT}>{view.e}</span>
+          <span className={styles.mod} data-viz-text="label" style={SMALL_LABEL_FONT}>mod {view.mod}</span>
         </div>
         <ol className={styles.bits} aria-label={`Bits of n, most significant first (${bits})`}>
           {bits.split('').map((b, i) => (
@@ -141,6 +157,8 @@ export default function MatrixPowerRenderer({ view }: { view: MatrixPowerView })
               data-state={bitState(i)}
               data-motion-key={`bit-${i}`}
               data-motion-value={bitState(i)}
+              data-viz-text="value"
+              style={VALUE_FONT}
             >
               {b}
             </li>
@@ -151,9 +169,9 @@ export default function MatrixPowerRenderer({ view }: { view: MatrixPowerView })
         {matrices.map((m) => (
           <figure key={m.name} className={`${styles.block} ${styles[`block_${m.role}`]}`} data-testid="matrix-block" data-name={m.name} data-role={m.role}>
             <figcaption className={styles.caption}>
-              <span className={styles.name}>{m.name}</span>
+              <span className={styles.name} data-viz-text="label" style={NAME_FONT}>{m.name}</span>
               {m.role !== 'idle' && (
-                <span className={styles.role} data-motion-key={`role-${m.name}`} data-motion-value={m.role}>
+                <span className={styles.role} data-motion-key={`role-${m.name}`} data-motion-value={m.role} data-viz-text="label" style={SMALL_LABEL_FONT}>
                   {ROLE_WORD[m.role]}
                 </span>
               )}
@@ -171,6 +189,8 @@ export default function MatrixPowerRenderer({ view }: { view: MatrixPowerView })
                         data-col={c}
                         data-motion-key={`cell-${m.name}-${r}-${c}`}
                         data-motion-value={String(cell)}
+                        data-viz-text="value"
+                        style={VALUE_FONT}
                       >
                         {cell}
                       </td>

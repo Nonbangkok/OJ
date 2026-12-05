@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { CanvasSizeContext, type CanvasSize } from '../../../../features/visualizer/motion';
-import FenwickRenderer, { type FenwickView } from '../../../../features/visualizer/renderers/advanced-trees/FenwickRenderer';
+import FenwickRenderer, { LABEL_FONT, type FenwickView } from '../../../../features/visualizer/renderers/advanced-trees/FenwickRenderer';
+import { baseFont } from '../textBase';
 import { bitLength, coverage, lowbit, toBinary } from '../../../../features/visualizer/renderers/advanced-trees/fenwickGeometry';
 
 const view = (n: number, over: Partial<FenwickView> = {}): FenwickView => ({
@@ -100,13 +101,13 @@ describe('FenwickRenderer', () => {
       const rect = g.querySelector('rect') as Element;
       for (const tx of Array.from(g.querySelectorAll('text'))) {
         const len = tx.getAttribute('textLength');
-        const width = len ? Number(len) : 0.6 * num(tx, 'font-size') * (tx.textContent ?? '').length;
+        const width = len ? Number(len) : 0.6 * baseFont(tx) * (tx.textContent ?? '').length;
         expect(width).toBeLessThanOrEqual(num(rect, 'width'));
       }
     }
   });
 
-  it('sizes the drawing to the canvas: text between 11px and 28px, and only a drawing at its floor scrolls', () => {
+  it('sizes the drawing to the canvas: values up to 26px, labels from 11px, and only a drawing at its floor scrolls', () => {
     const canvases: CanvasSize[] = [
       { width: 556, height: 500, phone: false, scale: 1.07 },
       { width: 1004, height: 400, phone: false, scale: 1.1 },
@@ -125,12 +126,16 @@ describe('FenwickRenderer', () => {
         expect(Number(svg.getAttribute('width'))).toBe(Math.round(W * scale));
         expect(Number(svg.getAttribute('height'))).toBe(Math.round(H * scale));
         for (const tx of Array.from(svg.querySelectorAll('text'))) {
-          const px = Number(tx.getAttribute('font-size')) * scale;
-          expect(px).toBeGreaterThanOrEqual(11 - 1e-9);
-          expect(px).toBeLessThanOrEqual(28);
+          // Text roles: a value grows with the drawing to 26px, a label to 16px (motion/text.ts).
+          const role = tx.getAttribute('data-viz-text');
+          expect(role === 'value' || role === 'label').toBe(true);
+          expect(tx.hasAttribute('font-size')).toBe(false);
+          const px = baseFont(tx) * scale;
+          expect(px).toBeGreaterThanOrEqual(11 - 0.01);
+          if (role === 'value') expect(px).toBeLessThanOrEqual(26 + 1e-9);
         }
         // Above its floor the drawing fits the canvas width (phones: the width only).
-        if (scale > 11 / 13 + 0.01) expect(W * scale).toBeLessThanOrEqual(canvas.width - 16);
+        if (scale > 11 / LABEL_FONT + 0.01) expect(W * scale).toBeLessThanOrEqual(canvas.width - 16);
         unmount();
       }
     }
