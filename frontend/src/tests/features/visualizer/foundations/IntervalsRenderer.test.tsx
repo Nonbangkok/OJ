@@ -1,7 +1,7 @@
-import fs from 'fs';
-import path from 'path';
 import { render, screen } from '@testing-library/react';
-import IntervalsRenderer, { FONT_SIZE, layoutIntervals, VIEW_BOX, type IntervalsView } from '../../../../features/visualizer/renderers/foundations/IntervalsRenderer';
+import { CanvasSizeContext, type CanvasSize } from '../../../../features/visualizer/motion';
+import IntervalsRenderer, { FONT_SIZE, labelUnits, layoutIntervals, VIEW_BOX, type IntervalsView } from '../../../../features/visualizer/renderers/foundations/IntervalsRenderer';
+import { baseFont } from '../textBase';
 
 const view = (over: Partial<IntervalsView> = {}): IntervalsView => ({
   rows: [{ id: 2, s: 1, e: 5 }, { id: 3, s: 4, e: 9 }, { id: 1, s: 12, e: 20 }],
@@ -38,15 +38,28 @@ describe('IntervalsRenderer', () => {
     expect(screen.queryByTestId('overlap')).toBeNull();
   });
 
-  it('keeps every drawn box inside the viewBox with 12 meetings up to 99', () => {
+  it('keeps every drawn box inside the viewBox with 12 meetings up to 99, at every label size', () => {
     const rows = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, s: i, e: 99 - i }));
-    const boxes = layoutIntervals(view({ rows, axisMax: 99, active: 10, clashAt: Array.from({ length: 11 }, (_, i) => i) }));
-    expect(boxes.length).toBeGreaterThan(12);
-    for (const b of boxes) {
-      expect(b.x0).toBeGreaterThanOrEqual(0);
-      expect(b.x1).toBeLessThanOrEqual(VIEW_BOX.width);
-      expect(b.y0).toBeGreaterThanOrEqual(0);
-      expect(b.y1).toBeLessThanOrEqual(VIEW_BOX.height(12));
+    for (const units of [FONT_SIZE, labelUnits(1.5), labelUnits(2.25)]) {
+      const boxes = layoutIntervals(view({ rows, axisMax: 99, active: 10, clashAt: Array.from({ length: 11 }, (_, i) => i) }), units);
+      expect(boxes.length).toBeGreaterThan(12);
+      for (const b of boxes) {
+        expect(b.x0).toBeGreaterThanOrEqual(0);
+        expect(b.x1).toBeLessThanOrEqual(VIEW_BOX.width);
+        expect(b.y0).toBeGreaterThanOrEqual(0);
+        expect(b.y1).toBeLessThanOrEqual(VIEW_BOX.height(12, units));
+      }
+    }
+  });
+
+  it('gives every text a role: the caption a note, the readout and every svg text a label', () => {
+    const { container } = render(<IntervalsRenderer view={view({ active: 0, readout: 'm[0].e = 5 > m[1].s = 4: clash' })} />);
+    expect(screen.getByText('m after sort: ordered by s, then e').getAttribute('data-viz-text')).toBe('note');
+    expect(screen.getByTestId('readout').getAttribute('data-viz-text')).toBe('label');
+    for (const t of Array.from(container.querySelectorAll('svg text'))) {
+      expect(t.getAttribute('data-viz-text')).toBe('label');
+      expect(baseFont(t)).toBe(FONT_SIZE);
+      expect(t.hasAttribute('font-size')).toBe(false);
     }
   });
 
@@ -63,10 +76,14 @@ describe('IntervalsRenderer', () => {
     expect(end(rect as Element)).toBeLessThanOrEqual(end(bar) + 0.001);
   });
 
-  it('renders SVG text at 11px or more on the narrowest canvas (340px wide at a 390px viewport)', () => {
-    const css = fs.readFileSync(path.join(__dirname, '../../../../features/visualizer/renderers/foundations/IntervalsRenderer.module.css'), 'utf8');
-    const font = Number(/\.svg \{[^}]*font-size: ([\d.]+)px/.exec(css)?.[1]);
-    expect(font).toBe(FONT_SIZE);
-    expect((font * 340) / VIEW_BOX.width).toBeGreaterThanOrEqual(11);
+  it('keeps SVG text at 11px or more on the narrowest canvas (356px at a 390px viewport): it scrolls instead', () => {
+    const phone: CanvasSize = { width: 356, height: 0, scale: 1, phone: true };
+    const { container } = render(
+      <CanvasSizeContext value={phone}>
+        <IntervalsRenderer view={view()} />
+      </CanvasSizeContext>,
+    );
+    const fit = Number(container.querySelector('svg')?.getAttribute('data-fit-scale'));
+    expect(FONT_SIZE * fit).toBeGreaterThanOrEqual(11 - 0.01);
   });
 });

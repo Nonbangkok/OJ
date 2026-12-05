@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { textScaleBounds, useFitScale } from '../../motion';
+import { textScaleBounds, useFitScale, vizFont } from '../../motion';
 import styles from './ContainerRenderer.module.css';
 
 export type CellState = 'idle' | 'new' | 'changed' | 'removed';
@@ -34,12 +34,29 @@ export interface ContainerView {
 }
 
 /**
- * Size at scale 1 (CSS px), matching ContainerRenderer.module.css: a 3.25rem slot with a 0.375rem gap, and
- * the title, stream, cells and output rows (a priority_queue adds the caveat line).
+ * Size at scale 1 (CSS px), matching ContainerRenderer.module.css: a 3.25rem slot with a 0.375rem gap. Down, what
+ * grows with the drawing (HEIGHT_PX): the gaps between the rows, the stream's chips, the cells and the pointer lane's
+ * margin. What does not (FIXED_PX): the title and the caveat (13px notes) and the label lanes (tags, pointers, the
+ * output line), counted at their 16px label cap.
  */
-export const CONTAINER_LAYOUT = { SLOT_PX: 52, GAP_PX: 6, HEIGHT_PX: 214, CAVEAT_PX: 22, PAD_X_PX: 24, PAD_Y_PX: 32, MIN_SLOTS: 4 } as const;
+export const CONTAINER_LAYOUT = {
+  SLOT_PX: 52,
+  GAP_PX: 6,
+  HEIGHT_PX: 3 * 14 + 26 + 50,
+  FIXED_PX: 20 + 3 * 22,
+  CAVEAT_PX: 20,
+  PAD_X_PX: 24,
+  PAD_Y_PX: 32,
+  MIN_SLOTS: 4,
+} as const;
 
-const FIT = { ...textScaleBounds(12, 15), insetX: CONTAINER_LAYOUT.PAD_X_PX, insetY: CONTAINER_LAYOUT.PAD_Y_PX };
+/** Text roles (motion/text.ts): the cells and the stream's chips hold values (15 and 13px at fit 1); the rest are labels or notes. */
+const FIT = { ...textScaleBounds(12, 15), insetX: CONTAINER_LAYOUT.PAD_X_PX };
+const CELL_FONT = vizFont(15);
+const SUB_FONT = vizFont(12);
+const CHIP_FONT = vizFont(13);
+const LABEL_FONT = vizFont(12);
+const POINTER_FONT = vizFont(13);
 
 export default function ContainerRenderer({ view }: { view: ContainerView }) {
   const { cells, pointer, stream, output } = view;
@@ -48,11 +65,10 @@ export default function ContainerRenderer({ view }: { view: ContainerView }) {
   // The tag belongs to the first element still in the container, never to a removed ghost.
   const firstLive = cells.findIndex((c) => c.state !== 'removed');
   const reserved = Math.max(view.capacity ?? 0, slots, CONTAINER_LAYOUT.MIN_SLOTS);
-  const fit = useFitScale(
-    reserved * (CONTAINER_LAYOUT.SLOT_PX + CONTAINER_LAYOUT.GAP_PX) - CONTAINER_LAYOUT.GAP_PX,
-    CONTAINER_LAYOUT.HEIGHT_PX + (view.kind === 'priority_queue' ? CONTAINER_LAYOUT.CAVEAT_PX : 0),
-    FIT,
-  );
+  const fit = useFitScale(reserved * (CONTAINER_LAYOUT.SLOT_PX + CONTAINER_LAYOUT.GAP_PX) - CONTAINER_LAYOUT.GAP_PX, CONTAINER_LAYOUT.HEIGHT_PX, {
+    ...FIT,
+    insetY: CONTAINER_LAYOUT.PAD_Y_PX + CONTAINER_LAYOUT.FIXED_PX + (view.kind === 'priority_queue' ? CONTAINER_LAYOUT.CAVEAT_PX : 0),
+  });
   // A cell keeps its key while it is in the container (a priority_queue may repeat a value: the n-th copy keeps its own).
   const seen = new Map<string, number>();
   const cellKey = (label: string): string => {
@@ -63,19 +79,23 @@ export default function ContainerRenderer({ view }: { view: ContainerView }) {
 
   return (
     <div className={styles.root} style={{ '--viz-fit': fit } as CSSProperties} role="img" aria-label={`${view.title} holding ${cells.length} ${cells.length === 1 ? 'element' : 'elements'}`}>
-      <div className={styles.title}>{view.title}</div>
+      <div className={styles.title} data-viz-text="note">
+        {view.title}
+      </div>
       {view.kind === 'priority_queue' && (
-        <div className={styles.caveat} data-testid="container-caveat">
+        <div className={styles.caveat} data-testid="container-caveat" data-viz-text="note">
           sorted view (pop order), not the heap&apos;s internal array
         </div>
       )}
       {stream && (
         <div className={styles.streamRow}>
-          <span className={styles.rowLabel}>{stream.label}</span>
+          <span className={styles.rowLabel} data-viz-text="label" style={LABEL_FONT}>
+            {stream.label}
+          </span>
           {stream.items.map((item, k) => {
             const state = stream.current === k ? 'current' : k < stream.done ? 'done' : 'pending';
             return (
-              <span key={k} className={`${styles.streamItem} ${styles[`stream_${state}`]}`} data-testid="container-stream" data-state={state}>
+              <span key={k} className={`${styles.streamItem} ${styles[`stream_${state}`]}`} data-testid="container-stream" data-state={state} data-viz-text="value" style={CHIP_FONT}>
                 {item}
               </span>
             );
@@ -84,7 +104,7 @@ export default function ContainerRenderer({ view }: { view: ContainerView }) {
       )}
       <div className={styles.cells}>
         {cells.length === 0 && !ghost && (
-          <div className={styles.empty} data-testid="container-empty">
+          <div className={styles.empty} data-testid="container-empty" data-viz-text="label" style={POINTER_FONT}>
             empty
           </div>
         )}
@@ -93,7 +113,9 @@ export default function ContainerRenderer({ view }: { view: ContainerView }) {
           const cell = isGhost ? null : cells[i];
           return (
             <div key={i} className={styles.slot}>
-              <div className={styles.tag} data-motion-key={i === firstLive && !isGhost ? 'first-tag' : undefined}>{i === firstLive && !isGhost ? view.firstTag : ''}</div>
+              <div className={styles.tag} data-motion-key={i === firstLive && !isGhost ? 'first-tag' : undefined} data-viz-text="label" style={LABEL_FONT}>
+                {i === firstLive && !isGhost ? view.firstTag : ''}
+              </div>
               {cell ? (
                 <div
                   className={`${styles.cell} ${styles[`cell_${cell.state}`]}`}
@@ -102,17 +124,25 @@ export default function ContainerRenderer({ view }: { view: ContainerView }) {
                   data-motion-key={cellKey(cell.label)}
                   data-motion-value={cell.sub ?? undefined}
                 >
-                  <span className={styles.cellLabel}>{cell.label}</span>
-                  {cell.sub !== null && <span className={styles.cellSub}>{cell.sub}</span>}
+                  <span className={styles.cellLabel} data-viz-text="value" style={CELL_FONT}>
+                    {cell.label}
+                  </span>
+                  {cell.sub !== null && (
+                    <span className={styles.cellSub} data-viz-text="value" style={SUB_FONT}>
+                      {cell.sub}
+                    </span>
+                  )}
                 </div>
               ) : (
                 <div className={`${styles.cell} ${styles.cell_end}`} data-testid="container-end" data-state="end" data-motion-key="end">
-                  <span className={styles.cellLabel}>end()</span>
+                  <span className={styles.cellLabel} data-viz-text="value" style={SUB_FONT}>
+                    end()
+                  </span>
                 </div>
               )}
               <div className={styles.pointers}>
                 {pointer !== null && pointer.index === i && (
-                  <span className={styles.pointer} data-testid="container-pointer" data-motion-key="ptr">
+                  <span className={styles.pointer} data-testid="container-pointer" data-motion-key="ptr" data-viz-text="label" style={POINTER_FONT}>
                     {pointer.name}
                   </span>
                 )}
@@ -122,8 +152,10 @@ export default function ContainerRenderer({ view }: { view: ContainerView }) {
         })}
       </div>
       <div className={styles.outputRow}>
-        <span className={styles.rowLabel}>output</span>
-        <span className={styles.output} data-testid="container-output">
+        <span className={styles.rowLabel} data-viz-text="label" style={LABEL_FONT}>
+          output
+        </span>
+        <span className={styles.output} data-testid="container-output" data-viz-text="label" style={POINTER_FONT}>
           {output.length === 0 ? '-' : output.join(' | ')}
         </span>
       </div>

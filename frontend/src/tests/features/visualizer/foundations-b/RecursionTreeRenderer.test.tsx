@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import RecursionTreeRenderer, { type RecursionView } from '../../../../features/visualizer/renderers/foundations-b/RecursionTreeRenderer';
 import recursionTree from '../../../../features/visualizer/algorithms/foundations-b/recursionTree';
+import { baseFont } from '../textBase';
 
 const view = (): RecursionView => ({
   cols: 2,
@@ -39,8 +40,12 @@ describe('RecursionTreeRenderer', () => {
     }
   });
 
-  it('keeps text at or above 11px', () => {
+  it('keeps text at or above 11px, with a role and no font-size attribute: box text is a value, edge text a label', () => {
     const { container } = render(<RecursionTreeRenderer view={view()} />);
-    for (const t of Array.from(container.querySelectorAll('text'))) expect(Number(t.getAttribute('font-size'))).toBeGreaterThanOrEqual(11);
+    for (const t of Array.from(container.querySelectorAll('text'))) {
+      expect(baseFont(t)).toBeGreaterThanOrEqual(11);
+      expect(t.hasAttribute('font-size')).toBe(false);
+      expect(t.getAttribute('data-viz-text')).toBe(t.closest('[data-testid="rec-node"]') ? 'value' : 'label');
+    }
   });
 });

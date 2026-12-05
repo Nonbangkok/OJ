@@ -1,5 +1,5 @@
 import { useId, type CSSProperties } from 'react';
-import { useFitScale } from '../../motion';
+import { textScaleBounds, useFitScale, vizFont } from '../../motion';
 import styles from './PointerRowRenderer.module.css';
 
 export interface PointerRowView {
@@ -67,9 +67,24 @@ export const POINTER_ROW = {
   /** The root's side padding, which does not scale. */
   PAD_X_PX: 16,
   HEIGHT_PX: 208,
-  /** The readout and cell text is 14px: it stops growing at TEXT_MAX_PX. */
-  MAX_SCALE: 2,
+  /**
+   * HEIGHT_PX split for a drawing that stacks more under the row: GROW_PX grows with the row (padding, cell,
+   * margins, window lane); LABELS_PX is the badge, index, pointer and readout lanes at their 16px label cap.
+   */
+  GROW_PX: 98,
+  LABELS_PX: 128,
+  /**
+   * Cell values are 16px in a 40px cell (text roles: a value grows with the drawing, labels stop at 16px). The row
+   * grows until its values reach TEXT_MAX_PX.
+   */
+  MAX_SCALE: textScaleBounds(12, 16).max,
 } as const;
+
+/** Base sizes at fit 1 (motion/text.ts): the cell values, then the index, the pointer names and badges, the readout. */
+const VALUE_FONT = vizFont(16);
+const INDEX_FONT = vizFont(12);
+const POINTER_FONT = vizFont(13);
+const READOUT_FONT = vizFont(14);
 
 /** The row's width at scale 1, with room for a ghost cell so the scale never changes within a trace. */
 export function pointerRowNaturalWidth(n: number): number {
@@ -123,7 +138,7 @@ export default function PointerRowRenderer({
               <div key={i} className={styles.slot} aria-hidden="true" style={{ visibility: 'hidden' }}>
                 <div className={styles.badge} />
                 <div className={styles.cell} />
-                <div className={styles.index}>{i}</div>
+                <div className={styles.index} data-viz-text="label" style={INDEX_FONT}>{i}</div>
                 <div className={styles.windowLane} />
                 <div className={styles.pointers} />
               </div>
@@ -135,7 +150,7 @@ export default function PointerRowRenderer({
             <div key={i} className={styles.slot} data-index={i}>
               <div className={styles.badge}>
                 {badges.filter((b) => b.index === i).map((b) => (
-                  <span key={b.text} className={styles.badgeText} data-testid="cell-badge" data-motion-key={`badge-${i}-${b.text}`}>{b.text}</span>
+                  <span key={b.text} className={styles.badgeText} data-testid="cell-badge" data-motion-key={`badge-${i}-${b.text}`} data-viz-text="label" style={POINTER_FONT}>{b.text}</span>
                 ))}
               </div>
               <div
@@ -144,10 +159,12 @@ export default function PointerRowRenderer({
                 data-state={state}
                 data-motion-key={ghost ? 'ghost' : `cell-${i}`}
                 data-motion-value={ghost ? undefined : String(values[i])}
+                data-viz-text="value"
+                style={VALUE_FONT}
               >
                 {ghost ? '' : values[i]}
               </div>
-              <div className={styles.index}>{i}</div>
+              <div className={styles.index} data-viz-text="label" style={INDEX_FONT}>{i}</div>
               <div className={styles.windowLane}>
                 {bar && bar.from === i && (
                   <div
@@ -167,6 +184,8 @@ export default function PointerRowRenderer({
                     className={`${styles.pointer} ${styles[`p_${p.name}`] ?? ''}`}
                     data-testid={`pointer-${p.name}`}
                     data-motion-key={`ptr-${p.name}`}
+                    data-viz-text="label"
+                    style={POINTER_FONT}
                   >
                     {p.name}
                   </span>
@@ -176,7 +195,7 @@ export default function PointerRowRenderer({
           );
         })}
       </div>
-      {!compact && <div className={styles.readout} data-testid="readout">{readout}</div>}
+      {!compact && <div className={styles.readout} data-testid="readout" data-viz-text="label" style={READOUT_FONT}>{readout}</div>}
     </div>
   );
 }

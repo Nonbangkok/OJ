@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { FitSvg, textScaleBounds } from '../../motion';
+import { FitSvg, textScaleBounds, vizFont } from '../../motion';
 import styles from './RecursionTreeRenderer.module.css';
 
 export type RecState = 'active' | 'waiting' | 'returned';
@@ -50,6 +50,10 @@ export const REC = {
  * instead of shrinking further) and 28px. The root's padding is kept free.
  */
 const FIT = { ...textScaleBounds(REC.EDGE_FONT, REC.LABEL_FONT), insetX: 16, insetY: 24 };
+/** Text roles (motion/text.ts): a box's call and its value are values; the take / skip on an edge is a label. */
+const LABEL_STYLE = vizFont(REC.LABEL_FONT);
+const VALUE_STYLE = vizFont(REC.VALUE_FONT);
+const EDGE_STYLE = vizFont(REC.EDGE_FONT);
 
 /** Drawing size of a finished tree with `cols` leaf slots and `levels` levels; `cx(x)` / `cy(depth)` are box centres. */
 export function recursionGeometry(cols: number, levels: number) {
@@ -120,7 +124,8 @@ export default function RecursionTreeRenderer({ view }: { view: RecursionView })
                   data-motion-key={`edge-label-${n.id}`}
                   x={x1 + (x2 - x1) * 0.55 + side * 5}
                   y={y1 + (y2 - y1) * 0.55}
-                  fontSize={REC.EDGE_FONT}
+                  data-viz-text="label"
+                  style={EDGE_STYLE}
                   textAnchor={side < 0 ? 'end' : side > 0 ? 'start' : 'middle'}
                   dominantBaseline="central"
                 >
@@ -137,10 +142,10 @@ export default function RecursionTreeRenderer({ view }: { view: RecursionView })
             <g key={`n${n.id}`} className={`${styles.node} ${styles[`node_${n.state}`] ?? ''}`} data-testid="rec-node" data-state={n.state} data-id={n.id}>
               {n.full && n.full !== n.value && <title>{n.full}</title>}
               <rect x={x - REC.NODE_W / 2} y={y - REC.NODE_H / 2} width={REC.NODE_W} height={REC.NODE_H} rx={8} data-motion-key={`box-${n.id}`} data-motion-value={n.state} />
-              <text className={styles.label} data-motion-key={`label-${n.id}`} x={x} y={y - 8} fontSize={REC.LABEL_FONT} textAnchor="middle" dominantBaseline="central" {...fit(n.label, REC.LABEL_FONT, inner)}>
+              <text className={styles.label} data-motion-key={`label-${n.id}`} x={x} y={y - 8} data-viz-text="value" style={LABEL_STYLE} textAnchor="middle" dominantBaseline="central" {...fit(n.label, REC.LABEL_FONT, inner)}>
                 {n.label}
               </text>
-              <text className={styles.value} x={x} y={y + 10} fontSize={REC.VALUE_FONT} textAnchor="middle" dominantBaseline="central" data-testid="rec-value" data-motion-key={`value-${n.id}`} data-motion-value={n.value ?? ''} {...fit(n.value ?? '', REC.VALUE_FONT, inner)}>
+              <text className={styles.value} x={x} y={y + 10} data-viz-text="value" style={VALUE_STYLE} textAnchor="middle" dominantBaseline="central" data-testid="rec-value" data-motion-key={`value-${n.id}`} data-motion-value={n.value ?? ''} {...fit(n.value ?? '', REC.VALUE_FONT, inner)}>
                 {n.value ?? ''}
               </text>
             </g>

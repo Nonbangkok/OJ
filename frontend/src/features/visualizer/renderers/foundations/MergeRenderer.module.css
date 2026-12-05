@@ -1,27 +1,32 @@
+/* Font sizes come from the text roles (data-viz-text, motion/text.ts). The name column and the readout line are as
+   wide and tall as their labels, which stop at 16px; MERGE_LAYOUT counts them at that size. */
 .root {
+  --merge-label: min(calc(14px * var(--merge-text, 1)), 16px);
+  --viz-fit-text: var(--merge-text, 1);
   padding: calc(0.25rem * var(--merge-text, 1)) 0.5rem;
 }
 
 .row {
   display: grid;
-  grid-template-columns: calc(1.75rem * var(--merge-text, 1)) 1fr;
+  grid-template-columns: calc(var(--merge-label) * 2) 1fr;
   align-items: start;
 }
 
 .name {
-  margin: calc(0.75rem * var(--merge-text, 1)) 0 0;
+  /* Centred on the row's cells: the compact row's 4px padding, then half a 2.5rem cell, less half the name's line. */
+  margin: calc(4px + 1.25rem * var(--merge-text, 1) - var(--merge-label) * 0.625) 0 0;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
-  font-size: calc(0.875rem * var(--merge-text, 1));
+  line-height: 1.25;
   font-weight: 700;
   color: var(--text-secondary);
 }
 
 .readout {
-  min-height: calc(1.5rem * var(--merge-text, 1));
+  min-height: calc(var(--merge-label) * 1.5);
+  line-height: 1.5;
   text-align: center;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
-  font-size: calc(0.875rem * var(--merge-text, 1));
   color: var(--text-primary);
 }

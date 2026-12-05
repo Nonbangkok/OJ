@@ -1,11 +1,16 @@
 /*
  * Sized by two factors the component sets: --viz-fit (slot width, below 1 on a narrow canvas, down to a
  * 1.6rem slot) and --viz-fit-text (text and heights: never below 1). POINTER_ROW in the component holds
- * the scale-1 size these rules give; keep them in step.
+ * the scale-1 size these rules give; keep them in step. Font sizes come from the text roles (data-viz-text,
+ * motion/text.ts), not from here.
+ *
+ * --pr-label is the rendered size of a 13px label (it stops at 16px, motion/text.ts): the badge, pointer and
+ * readout lanes are sized from it, so they stay as tall as their text when the cells grow further.
  */
 .root {
   --viz-slot: max(1.6rem, calc(2.75rem * var(--viz-fit, 1)));
   --viz-gap: calc(0.25rem * var(--viz-fit, 1));
+  --pr-label: min(calc(13px * var(--viz-fit-text, 1)), 16px);
   padding: calc(1rem * var(--viz-fit-text, 1)) 0.5rem;
 }
 
@@ -28,10 +33,10 @@
 }
 
 .badge {
-  min-height: calc(1.25rem * var(--viz-fit-text, 1));
+  min-height: calc(var(--pr-label) * 20 / 13);
+  line-height: calc(var(--pr-label) * 20 / 13);
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
-  font-size: calc(0.8125rem * var(--viz-fit-text, 1));
   font-weight: 700;
   color: var(--viz-current);
 }
@@ -50,7 +55,6 @@
   height: calc(2.5rem * var(--viz-fit-text, 1));
   border: 2px solid var(--viz-muted);
   border-radius: calc(6px * var(--viz-fit-text, 1));
-  font-size: calc(0.875rem * var(--viz-fit-text, 1));
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--text-primary);
@@ -87,7 +91,7 @@
 
 .index {
   margin-top: calc(0.25rem * var(--viz-fit-text, 1));
-  font-size: calc(0.75rem * var(--viz-fit-text, 1));
+  line-height: 1.25;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -115,12 +119,12 @@
   flex-direction: column;
   align-items: center;
   gap: calc(0.125rem * var(--viz-fit-text, 1));
-  min-height: calc(2.75rem * var(--viz-fit-text, 1));
+  min-height: calc(var(--pr-label) * 44 / 13);
   margin-top: calc(0.125rem * var(--viz-fit-text, 1));
 }
 
 .pointer {
-  font-size: calc(0.8125rem * var(--viz-fit-text, 1));
+  line-height: 1.2;
   font-weight: 700;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
@@ -139,11 +143,11 @@
 
 .readout {
   margin-top: calc(0.75rem * var(--viz-fit-text, 1));
-  min-height: calc(1.5rem * var(--viz-fit-text, 1));
+  min-height: calc(var(--pr-label) * 24 / 13);
+  line-height: 1.5;
   text-align: center;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
-  font-size: calc(0.875rem * var(--viz-fit-text, 1));
   color: var(--text-primary);
 }
 
@@ -165,7 +169,7 @@
 }
 
 .compact .pointers {
-  min-height: calc(1.5rem * var(--viz-fit-text, 1));
+  min-height: calc(var(--pr-label) * 24 / 13);
 }
 
 .noPointers .pointers {

@@ -8,6 +8,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Font sizes come from the text roles (data-viz-text, motion/text.ts), not from here. */
 .rowLabel,
 .rowValue,
 .boxValue,
@@ -99,9 +100,19 @@
   fill: var(--text-primary);
 }
 
+/* The note under the svg: this step's note over the trace's longest (hidden), so its room never changes. */
+.noteBox {
+  display: grid;
+  margin-top: 4px;
+}
+
 .note {
+  grid-area: 1 / 1;
+  margin: 0;
+  line-height: 1.5;
+  text-align: center;
   font-weight: 600;
-  fill: var(--viz-visited);
+  color: var(--viz-visited);
 }
 
 @media (prefers-reduced-motion: no-preference) {
