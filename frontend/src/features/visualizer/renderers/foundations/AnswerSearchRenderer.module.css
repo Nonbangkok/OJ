@@ -2,19 +2,36 @@
   padding: 0.75rem 0.5rem;
 }
 
-/* Line heights are set (not "normal", which follows the font: the Thai UI font's is tall), so ANSWER_LAYOUT holds. */
+/*
+ * Font sizes come from the text roles (data-viz-text, motion/text.ts), not from here. Line heights are set (not
+ * "normal", which follows the font: the Thai UI font's is tall), so ANSWER_LAYOUT holds.
+ */
+
+/* A 13px note: an icon about as tall as its word, then the word; the items wrap on a narrow canvas. */
 .legend {
-  margin: calc(0.25rem * var(--viz-fit, 1)) 0;
-  line-height: 1.4;
-  text-align: center;
-  font-size: calc(0.75rem * var(--viz-fit, 1));
-  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.875rem;
+  margin: 0 0 8px;
+  line-height: 20px;
+  color: var(--text-secondary);
 }
 
-/* FitSvg sizes it (inline) to the largest box that fits; 15 units of text in a 440-unit box. */
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.legendIcon {
+  flex: none;
+}
+
+/* FitSvg sizes it (inline) to the largest box that fits. */
 .svg {
   font-variant-numeric: tabular-nums;
-  font-size: 15px;
 }
 
 /* The three stretches differ in width and dashing as well as colour. */
@@ -80,12 +97,11 @@
 }
 
 .check {
-  margin: calc(0.75rem * var(--viz-fit, 1)) auto 0;
+  margin: calc(0.75rem * var(--viz-fit-text, 1)) auto 0;
   border-collapse: collapse;
   /* Equal columns: a value coming in never moves the others. */
   table-layout: fixed;
   line-height: 1.25;
-  font-size: calc(0.875rem * var(--viz-fit, 1));
   font-variant-numeric: tabular-nums;
 }
 
@@ -93,20 +109,21 @@
 .caption {
   caption-side: top;
   white-space: nowrap;
-  padding-bottom: calc(0.25rem * var(--viz-fit, 1));
-  font-size: calc(0.8125rem * var(--viz-fit, 1));
+  padding-bottom: 4px;
+  line-height: 20px;
   color: var(--text-secondary);
 }
 
 .check th,
 .check td {
-  padding: calc(0.125rem * var(--viz-fit, 1)) calc(0.75rem * var(--viz-fit, 1));
+  padding: calc(0.125rem * var(--viz-fit-text, 1)) calc(0.75rem * var(--viz-fit-text, 1));
   text-align: center;
   border-bottom: 1px solid var(--border-color);
   font-weight: 500;
 }
 
-.check thead th {
+.check thead th,
+.check tbody th {
   color: var(--text-muted);
   font-weight: 600;
 }

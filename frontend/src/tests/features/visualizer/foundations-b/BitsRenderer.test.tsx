@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import BitsRenderer, { BITS, bitsGeometry, type BitsView } from '../../../../features/visualizer/renderers/foundations-b/BitsRenderer';
+import BitsRenderer, { BITS, bitsGeometry, withBitsReserve, type BitsView } from '../../../../features/visualizer/renderers/foundations-b/BitsRenderer';
+import { baseFont } from '../textBase';
 
 const view = (over: Partial<BitsView> = {}): BitsView => ({
   width: 4,
@@ -51,6 +52,26 @@ describe('BitsRenderer', () => {
       expect(y + Number(rect.getAttribute('height'))).toBeLessThanOrEqual(g.H);
     }
     expect(g.cellX(0) + BITS.CELL + 10 + 9 * BITS.FONT * 0.62).toBeLessThanOrEqual(g.W);
-    for (const t of Array.from(container.querySelectorAll('text'))) expect(Number(t.getAttribute('font-size'))).toBeGreaterThanOrEqual(11);
+    for (const t of Array.from(container.querySelectorAll('text'))) {
+      expect(baseFont(t)).toBeGreaterThanOrEqual(11);
+      expect(t.hasAttribute('font-size')).toBe(false);
+    }
+  });
+
+  it('gives every text a role: bits and box values are values, names and indices labels, the note a label under the svg', () => {
+    const { container } = render(<BitsRenderer view={view()} />);
+    const roles = (sel: string) => Array.from(container.querySelectorAll(sel)).map((el) => el.getAttribute('data-viz-text'));
+    expect(new Set(roles('[data-testid="bit"] text'))).toEqual(new Set(['value']));
+    expect(new Set(roles('[data-testid="bits-box"] text'))).toEqual(new Set(['label', 'value']));
+    expect(screen.getByTestId('bits-value').getAttribute('data-viz-text')).toBe('label');
+    const note = screen.getByTestId('bits-note');
+    expect(note.closest('svg')).toBeNull();
+    expect(note.getAttribute('data-viz-text')).toBe('label');
+  });
+
+  it('narrows the label columns with labels that have stopped growing, and reserves the longest note', () => {
+    expect(bitsGeometry(view(), 0.6).W).toBeLessThanOrEqual(bitsGeometry(view()).W);
+    const steps = withBitsReserve([{ view: view({ note: 'a' }) }, { view: view({ note: 'a longer note' }) }]);
+    expect(steps[0].view.reserve?.note).toBe('a longer note');
   });
 });

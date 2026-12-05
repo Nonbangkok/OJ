@@ -3,7 +3,8 @@
   overflow-x: auto;
 }
 
-/* FitSvg sizes it (inline) to the largest box that fits, never below the 11px text floor; the root scrolls instead. */
+/* FitSvg sizes it (inline) to the largest box that fits, never below the 11px text floor; the root scrolls instead.
+   Font sizes come from the text roles (data-viz-text, motion/text.ts). */
 .svg {
   font-variant-numeric: tabular-nums;
 }
