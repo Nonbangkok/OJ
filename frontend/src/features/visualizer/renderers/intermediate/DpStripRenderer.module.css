@@ -1,0 +1,125 @@
+.root {
+  padding: 1.25rem 0.5rem;
+}
+
+/* Sizes are multiples of --viz-fit; DpStripRenderer.tsx holds the same numbers at scale 1. */
+
+.strip {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(0.375rem * var(--viz-fit, 1));
+  /* Wraps into rows of --viz-cols cells (all of them in one row while the canvas is unmeasured). */
+  max-width: calc((var(--viz-cols, 99) * (var(--viz-cell-w, 44) + 6) - 6) * 1px * var(--viz-fit, 1));
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.25rem * var(--viz-fit, 1));
+}
+
+.index {
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.cell {
+  box-sizing: border-box;
+  width: calc(var(--viz-cell-w, 44) * 1px * var(--viz-fit, 1));
+  height: calc(2rem * var(--viz-fit, 1));
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--viz-muted);
+  border-radius: 6px;
+  background: var(--background-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+/* State shows in the outline (solid / dashed / thick) as well as the colour. */
+.empty .cell {
+  border-style: dashed;
+  opacity: 0.55;
+  color: var(--text-muted);
+}
+
+.filled .cell {
+  border-color: var(--viz-visited);
+}
+
+.read .cell {
+  border-color: var(--viz-read);
+  border-style: dashed;
+  color: var(--viz-read);
+}
+
+.current .cell {
+  border-color: var(--viz-current);
+  border-width: 4px;
+  color: var(--viz-current);
+}
+
+.current .index {
+  color: var(--viz-current);
+  font-weight: 700;
+}
+
+.read .index {
+  color: var(--viz-read);
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.375rem 1rem;
+  margin: calc(0.75rem * var(--viz-fit, 1)) 0 0;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.legend span::before {
+  content: '';
+  display: inline-block;
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border: 2px solid var(--viz-muted);
+  border-radius: 3px;
+}
+
+.keyCurrent::before {
+  border-color: var(--viz-current);
+  border-width: 3px;
+}
+
+.keyRead::before {
+  border-color: var(--viz-read);
+  border-style: dashed;
+}
+
+.keyFilled::before {
+  border-color: var(--viz-visited);
+}
+
+.keyEmpty::before {
+  border-style: dashed;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell {
+    transition: border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+  }
+}

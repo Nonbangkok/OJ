@@ -1,0 +1,84 @@
+.root {
+  padding: 0.75rem 0.5rem;
+}
+
+/* Font sizes come from the text roles (data-viz-text, motion/text.ts). Explicit line-heights keep the caption and
+   readout inside INTERVALS_LAYOUT's 21 and 32px (the UI font's normal line height is taller). */
+.caption {
+  margin: 0 0 4px;
+  line-height: 17px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+/* FitSvg sizes it (inline) to the largest box that fits. */
+.svg {
+  font-variant-numeric: tabular-nums;
+}
+
+.grid {
+  stroke: var(--border-color);
+  stroke-width: 1;
+}
+
+.axis {
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+}
+
+.tick {
+  fill: var(--text-muted);
+}
+
+.label {
+  fill: var(--text-secondary);
+  font-weight: 600;
+}
+
+.pointer text {
+  fill: var(--viz-current);
+  font-weight: 700;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+}
+
+/* State is carried by outline weight and dashing as well as colour. */
+.bar {
+  fill: var(--viz-highlight-bg);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.bar[data-state='current'] {
+  stroke: var(--viz-current);
+  stroke-width: 3.5;
+}
+
+.bar[data-state='clash'] {
+  stroke: var(--viz-result);
+  stroke-width: 3;
+  stroke-dasharray: 5 3;
+}
+
+.overlap {
+  fill: none;
+  stroke: var(--viz-result);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+}
+
+.readout {
+  margin-top: 8px;
+  line-height: 1.5;
+  min-height: 24px;
+  text-align: center;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  color: var(--text-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    transition: stroke 0.2s ease, stroke-width 0.2s ease;
+  }
+}

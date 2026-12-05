@@ -23,7 +23,7 @@ export default function VisualizerHome() {
   };
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-full-width="">
       <PageHeader
         title="Visualizer"
         description="Watch algorithms run step by step."

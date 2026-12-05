@@ -1,7 +1,10 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
+import { VISUALIZER } from '../../config/constants';
 import { ActionMenu, Button, InlineError } from '../../components/ui';
+import { CodeSplitter, codeColumnStyle, useCodeWidth } from './CodeSplitter';
+import { CanvasSizeContext, MotionLayer, motionDuration, useMeasureCanvas } from './motion';
 import { CodePanel } from './panels/CodePanel';
 import { InputDialog } from './panels/InputDialog';
 import { LessonLinks } from './panels/LessonLinks';
@@ -9,6 +12,7 @@ import { Narration } from './panels/Narration';
 import { PlayerBar } from './panels/PlayerBar';
 import { VariablesPanel } from './panels/VariablesPanel';
 import { VISUALIZER_PATH } from './registry';
+import { useSoundSetting, useStepSound } from './stepSound';
 import { TRACK_LABELS, type AnyAlgorithmModule, type Options, type VisualizerEntry } from './types';
 import { usePlayer, type Player } from './usePlayer';
 import styles from './Viewer.module.css';
@@ -19,7 +23,7 @@ interface InputState {
 }
 
 /** Phones start with Code and Variables folded so the canvas, narration and player come first. */
-const startsFolded = () => typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px)').matches;
+const startsFolded = () => typeof window.matchMedia === 'function' && window.matchMedia(VISUALIZER.PHONE_QUERY).matches;
 
 const withDefaults = (module: AnyAlgorithmModule, options?: Options): Options => ({
   ...Object.fromEntries(module.options.map((o) => [o.key, o.defaultValue])),
@@ -81,14 +85,25 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
   const codeTitleId = useId();
   const varsTitleId = useId();
   const [panelsOpen] = useState(() => !startsFolded());
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const sideRef = useRef<HTMLDivElement>(null);
+  const [codeWidth, setCodeWidth] = useCodeWidth();
 
   const steps = useMemo(() => {
     const result = module.parse(input.text, input.options);
     return 'errors' in result ? [] : module.trace(result.value);
   }, [module, input]);
   const code = useMemo(() => (module.codeFor ? module.codeFor(input.options) : module.code), [module, input.options]);
+  // The longest narrations size the narration box for the whole trace, so the canvas keeps its height between steps.
+  const narrationSizers = useMemo(
+    () => [...new Set(steps.map((s) => s.narration))].sort((a, b) => b.length - a.length).slice(0, VISUALIZER.NARRATION_SIZERS),
+    [steps],
+  );
   const player = usePlayer(steps.length, steps);
   usePlayerKeys(player);
+  const [soundOn, toggleSound] = useSoundSetting();
+  useStepSound(player.index, steps, soundOn);
+  const [canvas, canvasRef] = useMeasureCanvas();
 
   const apply = (text: string, options: Options) => {
     player.pause();
@@ -98,48 +113,69 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
 
   const step = steps[player.index];
   const { Renderer } = module;
+  // Motion between consecutive steps only (Next, Prev, Play); a jump or a new trace simply shows the step.
+  const motion = { stepKey: step, singleStep: player.navigation === 'step', duration: motionDuration(player.speed) };
 
   return (
     <>
-      <div className={styles.layout}>
-        <div className={styles.canvas} aria-label="Visualization" role="region">
-          {step ? <Renderer view={step.view} /> : <InlineError message="This input could not be traced." />}
-        </div>
-        <details className={`${styles.panel} ${styles.code}`} open={panelsOpen}>
-          <summary id={codeTitleId} className={styles.panelTitle}>Code</summary>
-          <CodePanel code={code} lines={step?.line ?? []} labelledBy={codeTitleId} />
-        </details>
-        <details className={`${styles.panel} ${styles.vars}`} open={panelsOpen}>
-          <summary id={varsTitleId} className={styles.panelTitle}>Variables</summary>
-          <VariablesPanel vars={step?.vars ?? {}} labelledBy={varsTitleId} />
-        </details>
-        <div className={styles.narration}>
-          <Narration index={player.index} total={steps.length} text={step?.narration ?? ''} playing={player.playing} />
-        </div>
-        <div className={styles.controls}>
-          <PlayerBar player={player} total={steps.length} />
-          <div className={styles.inputActions}>
-            <ActionMenu
-              label="Examples"
-              trigger="text"
-              triggerContent="Examples"
-              items={module.examples.map((example, i) => ({
-                key: String(i),
-                label: example.name,
-                onClick: () => apply(example.input, withDefaults(module, example.options)),
-              }))}
-            />
-            <Button
-              variant="secondary"
-              size="compact"
-              onClick={() => {
-                player.pause();
-                setEditing(true);
-              }}
-            >
-              Edit input
-            </Button>
+      <div ref={layoutRef} className={styles.layout} style={codeColumnStyle(codeWidth)}>
+        <div className={styles.stage}>
+          <div
+            ref={canvasRef}
+            className={styles.canvas}
+            aria-label="Visualization"
+            role="region"
+            style={{ '--viz-scale': canvas.scale } as CSSProperties}
+          >
+            <CanvasSizeContext value={canvas}>
+              <MotionLayer {...motion} trackHeight={!canvas.phone} className={styles.canvasLayer}>
+                {step ? <Renderer view={step.view} /> : <InlineError message="This input could not be traced." />}
+              </MotionLayer>
+            </CanvasSizeContext>
           </div>
+          <div className={styles.narration}>
+            <Narration index={player.index} total={steps.length} text={step?.narration ?? ''} playing={player.playing} sizers={narrationSizers} />
+          </div>
+          <PlayerBar player={player} total={steps.length} sound={{ on: soundOn, toggle: toggleSound }}>
+            <div className={styles.inputActions}>
+              <ActionMenu
+                label="Examples"
+                trigger="text"
+                triggerContent="Examples"
+                items={module.examples.map((example, i) => ({
+                  key: String(i),
+                  label: example.name,
+                  onClick: () => apply(example.input, withDefaults(module, example.options)),
+                }))}
+              />
+              <Button
+                variant="secondary"
+                size="compact"
+                onClick={() => {
+                  player.pause();
+                  setEditing(true);
+                }}
+              >
+                Edit input
+              </Button>
+            </div>
+          </PlayerBar>
+        </div>
+        <CodeSplitter layoutRef={layoutRef} sideRef={sideRef} onChange={setCodeWidth} />
+        <div ref={sideRef} className={styles.side}>
+          <details className={`${styles.panel} ${styles.code}`} open={panelsOpen}>
+            <summary id={codeTitleId} className={styles.panelTitle}>Code</summary>
+            <CodePanel code={code} lines={step?.line ?? []} labelledBy={codeTitleId} />
+          </details>
+          <details className={`${styles.panel} ${styles.vars}`} open={panelsOpen}>
+            <summary id={varsTitleId} className={styles.panelTitle}>Variables</summary>
+            <div className={styles.varsBody}>
+              {/* Chips only fade in and pulse here: a chip that came or went reflows the row, which is not motion. */}
+              <MotionLayer {...motion} trackHeight={false} slide={false}>
+                <VariablesPanel vars={step?.vars ?? {}} prev={player.index > 0 ? steps[player.index - 1]?.vars : undefined} labelledBy={varsTitleId} />
+              </MotionLayer>
+            </div>
+          </details>
         </div>
       </div>
       <InputDialog
@@ -181,7 +217,7 @@ export function Viewer({ entry }: { entry: VisualizerEntry }) {
   };
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-full-width="">
       <header className={styles.header}>
         <div className={styles.titleRow}>
           <Link to={VISUALIZER_PATH} className={styles.back}>

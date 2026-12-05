@@ -1,0 +1,104 @@
+/* Sizes follow --viz-fit, which the component sets so the table fills the canvas. Font sizes come from the text roles
+   (data-viz-text, motion/text.ts): values grow with the cells, headers to 16px, the caption is a 13px note. */
+.root {
+  overflow: auto;
+  padding: 1rem 0.5rem;
+}
+
+.table {
+  border-collapse: separate;
+  border-spacing: 0.125rem;
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.corner,
+.label,
+.rowLabel {
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 0.125rem 0.25rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.label {
+  text-align: center;
+}
+
+.rowLabel {
+  text-align: right;
+}
+
+/* The k row and column are named in their headers, so the tint is not the only cue. */
+.kLabel {
+  color: var(--viz-current);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cell {
+  min-width: calc(2.25rem * var(--viz-fit, 1));
+  height: calc(2rem * var(--viz-fit, 1));
+  box-sizing: border-box;
+  text-align: center;
+  font-weight: 600;
+  color: var(--text-primary);
+  border: 2px solid var(--viz-muted);
+  border-radius: calc(4px * var(--viz-fit, 1));
+  background: var(--background-primary);
+}
+
+.cell_infinite {
+  color: var(--text-muted);
+}
+
+.cell_k_line {
+  background: var(--viz-highlight-bg);
+  border-color: var(--viz-current);
+  border-style: dashed;
+}
+
+.cell_scan {
+  border-color: var(--viz-visited);
+}
+
+.cell_read {
+  background: var(--viz-highlight-bg);
+  border-color: var(--viz-read);
+  color: var(--text-primary);
+  border-width: 3px;
+}
+
+.cell_current {
+  border-color: var(--viz-current);
+  color: var(--viz-current);
+  border-width: 4px;
+}
+
+/* Improved = the value just got smaller: thick amber border and a heavier weight. */
+.cell_improved {
+  border-color: var(--viz-changed);
+  color: var(--viz-changed);
+  border-width: 4px;
+  font-weight: 800;
+}
+
+/* Two lines kept (PAD_Y_PX counts them), so a one-line caption does not move the table. */
+.caption {
+  margin: 0.75rem auto 0;
+  max-width: 30rem;
+  line-height: 1.4;
+  min-height: 2.8em;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  color: var(--text-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell {
+    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+  }
+}

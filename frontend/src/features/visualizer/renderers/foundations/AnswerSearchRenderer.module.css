@@ -1,0 +1,167 @@
+.root {
+  padding: 0.75rem 0.5rem;
+}
+
+/*
+ * Font sizes come from the text roles (data-viz-text, motion/text.ts), not from here. Line heights are set (not
+ * "normal", which follows the font: the Thai UI font's is tall), so ANSWER_LAYOUT holds.
+ */
+
+/* A 13px note: an icon about as tall as its word, then the word; the items wrap on a narrow canvas. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.875rem;
+  margin: 0 0 8px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.legendIcon {
+  flex: none;
+}
+
+/* FitSvg sizes it (inline) to the largest box that fits. */
+.svg {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The three stretches differ in width and dashing as well as colour. */
+.zoneFalse {
+  stroke: var(--viz-muted);
+  stroke-width: 3;
+  stroke-dasharray: 5 4;
+}
+
+.zoneUnknown {
+  stroke: var(--viz-current);
+  stroke-width: 9;
+  stroke-linecap: butt;
+}
+
+.zoneTrue {
+  stroke: var(--viz-visited);
+  stroke-width: 4;
+}
+
+.tick {
+  stroke: var(--text-primary);
+  stroke-width: 2;
+}
+
+.mid,
+.answer {
+  fill: var(--viz-current);
+}
+
+.answer {
+  fill: var(--viz-result);
+}
+
+.topLabel {
+  font-weight: 700;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+}
+
+.endLabel text {
+  fill: var(--text-primary);
+  font-weight: 600;
+}
+
+.endLabel .name {
+  fill: var(--text-muted);
+  font-weight: 700;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+}
+
+.probeFalse {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 2;
+}
+
+.probeTrue {
+  fill: var(--viz-visited);
+  stroke: var(--viz-visited);
+  stroke-width: 2;
+}
+
+.check {
+  margin: calc(0.75rem * var(--viz-fit-text, 1)) auto 0;
+  border-collapse: collapse;
+  /* Equal columns: a value coming in never moves the others. */
+  table-layout: fixed;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One line: the caption is narrower than the line above it, so the table's height is the same at every width. */
+.caption {
+  caption-side: top;
+  white-space: nowrap;
+  padding-bottom: 4px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+.check th,
+.check td {
+  padding: calc(0.125rem * var(--viz-fit-text, 1)) calc(0.75rem * var(--viz-fit-text, 1));
+  text-align: center;
+  border-bottom: 1px solid var(--border-color);
+  font-weight: 500;
+}
+
+.check thead th,
+.check tbody th {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.check tr[data-state='current'] {
+  outline: 3px solid var(--viz-current);
+  outline-offset: -3px;
+  background: var(--viz-highlight-bg);
+}
+
+.check tr[data-state='done'] td {
+  color: var(--text-primary);
+}
+
+/* Machines the loop never reached: struck through, not just faded. */
+.check tr[data-state='skipped'] {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.check tr[data-state='pending'] td {
+  color: var(--text-muted);
+}
+
+.check tfoot th {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-weight: 700;
+}
+
+.check tfoot td {
+  font-weight: 700;
+}
+
+.check tfoot tr[data-verdict='true'] td {
+  color: var(--viz-visited);
+}
+
+.check tfoot tr[data-verdict='false'] td {
+  color: var(--viz-result);
+}

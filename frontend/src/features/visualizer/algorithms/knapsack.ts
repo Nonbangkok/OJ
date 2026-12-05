@@ -36,7 +36,7 @@ int main() {
 
   vector<int> chosen;
   for (int i = n, c = cap; i >= 1; i--)
-    if (dp[i][c] != dp[i - 1][c]) {   // ค่าเปลี่ยน = ชิ้น i ถูกเลือก
+    if (dp[i][c] != dp[i - 1][c]) {   // ค่าเปลี่ยน = เราเลือกชิ้น i
       chosen.push_back(i);
       c -= w[i];
     }

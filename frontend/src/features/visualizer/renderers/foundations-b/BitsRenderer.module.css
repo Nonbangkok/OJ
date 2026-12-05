@@ -1,0 +1,123 @@
+.root {
+  padding: 0.75rem 0.5rem;
+  overflow-x: auto;
+}
+
+/* FitSvg sizes it (inline) to the largest box that fits, never below 1:1; the root scrolls instead. */
+.svg {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Font sizes come from the text roles (data-viz-text, motion/text.ts), not from here. */
+.rowLabel,
+.rowValue,
+.boxValue,
+.note {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+}
+
+.rowLabel {
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.rowValue {
+  font-weight: 600;
+  fill: var(--text-primary);
+}
+
+.index {
+  fill: var(--text-muted);
+}
+
+.caption {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-weight: 600;
+  fill: var(--text-primary);
+}
+
+.focusMark {
+  fill: var(--viz-read);
+}
+
+/* A bit: 1 = solid blue outline on a tint, 0 = thin grey outline, focus = thick outline (the bit being looked at). */
+.bit rect {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.bit text {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-weight: 700;
+  fill: var(--text-muted);
+}
+
+.bit_on rect {
+  fill: var(--viz-highlight-bg);
+  stroke: var(--viz-current);
+  stroke-width: 2;
+}
+
+.bit_on text {
+  fill: var(--viz-current);
+}
+
+.bit_focus rect {
+  stroke: var(--viz-read);
+  stroke-width: 4;
+}
+
+.bit_focus text {
+  fill: var(--viz-read);
+}
+
+.dim {
+  opacity: 0.45;
+}
+
+.box rect {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.box_changed rect {
+  stroke: var(--viz-changed);
+  stroke-width: 3.5;
+}
+
+.boxLabel {
+  fill: var(--text-muted);
+  font-weight: 600;
+}
+
+.boxValue {
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+/* The note under the svg: this step's note over the trace's longest (hidden), so its room never changes. */
+.noteBox {
+  display: grid;
+  margin-top: 4px;
+}
+
+.note {
+  grid-area: 1 / 1;
+  margin: 0;
+  line-height: 1.5;
+  text-align: center;
+  font-weight: 600;
+  color: var(--viz-visited);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bit rect,
+  .box rect {
+    transition: stroke 0.2s ease, stroke-width 0.2s ease, fill 0.2s ease;
+  }
+}

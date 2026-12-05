@@ -1,0 +1,88 @@
+.root {
+  padding: 0.75rem 0.5rem;
+}
+
+.svg {
+  font-variant-numeric: tabular-nums;
+}
+
+.tick line {
+  stroke: var(--viz-muted);
+  stroke-width: 1;
+  stroke-opacity: 0.35;
+}
+
+.tick text {
+  fill: var(--text-muted);
+}
+
+.label {
+  fill: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-weight: 600;
+}
+
+/* Bars: outline weight, dashing and a strike-through carry the state besides colour. */
+.bar {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.state_current .bar {
+  stroke: var(--viz-current);
+  stroke-width: 4;
+}
+
+.state_current .label {
+  fill: var(--viz-current);
+}
+
+.state_taken .bar {
+  fill: var(--viz-visited);
+  fill-opacity: 0.3;
+  stroke: var(--viz-visited);
+  stroke-width: 3;
+}
+
+.state_taken .label {
+  fill: var(--viz-visited);
+}
+
+.state_skipped .bar {
+  stroke: var(--viz-muted);
+  stroke-dasharray: 4 3;
+}
+
+.state_skipped .label {
+  fill: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.strike {
+  stroke: var(--viz-muted);
+  stroke-width: 2;
+}
+
+.lastEnd line {
+  stroke: var(--viz-frontier);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+}
+
+.lastEnd text,
+.lastEndNone {
+  fill: var(--viz-frontier);
+  font-weight: 700;
+}
+
+.lastEndNone {
+  fill: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    transition: stroke 0.2s ease, stroke-width 0.2s ease, fill-opacity 0.2s ease;
+  }
+}

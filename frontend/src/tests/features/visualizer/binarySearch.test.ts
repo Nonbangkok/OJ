@@ -54,10 +54,10 @@ describe('binary search module', () => {
       const n = 1 + Math.floor(rnd() * 32);
       const a = Array.from({ length: n }, () => Math.floor(rnd() * 21) - 10).sort((p, q) => p - q);
       const x = Math.floor(rnd() * 31) - 15;
-      for (const mode of ['lower_bound', 'upper_bound', 'find'] as const) {
+      for (const mode of ['lower_bound', 'upper_bound', 'last_at_most'] as const) {
         const steps = binarySearch.trace({ a, x, mode });
         const expected =
-          mode === 'lower_bound' ? lowerBound(a, x) : mode === 'upper_bound' ? upperBound(a, x) : a.includes(x) ? lowerBound(a, x) : -1;
+          mode === 'lower_bound' ? lowerBound(a, x) : mode === 'upper_bound' ? upperBound(a, x) : upperBound(a, x) - 1;
         expect(steps[steps.length - 1].view.result).toBe(expected);
         expect(steps.length).toBeLessThan(VISUALIZER.MAX_STEPS);
         for (const s of steps) {
@@ -72,6 +72,13 @@ describe('binary search module', () => {
         }
       }
     }
+  });
+
+  it('lastAtMost lights its return line and reports index - 1', () => {
+    const steps = binarySearch.trace({ a: [1, 3, 5, 7], x: 0, mode: 'last_at_most' });
+    const last = steps[steps.length - 1];
+    expect(last.view.result).toBe(-1);
+    expect(last.line.map((l) => codeLines_[l - 1]).join('\n')).toContain('return firstGreater(a, x) - 1;');
   });
 
   it('narrates the first mid step in Thai', () => {

@@ -1,3 +1,4 @@
+import { FitSvg, textScaleBounds, vizFont } from '../motion';
 import styles from './TreeRenderer.module.css';
 
 export interface HeapView {
@@ -31,14 +32,35 @@ const MIN_ROW = 240;
 const CELL_H = 28;
 const PAD = 8;
 const TMP = { x: PAD, y: 8, w: 104, h: 52 };
-/** On-screen px per drawing unit when the canvas has room (a small heap is drawn a little larger). */
-const DISPLAY_SCALE = 1.25;
-/** Never shrink below this; a narrower canvas scrolls sideways instead, so text stays at least ~11px. */
-const MIN_SCALE = 0.85;
+/**
+ * CSS px per drawing unit: text stays between 11px (13px cells and indices; a narrower canvas scrolls
+ * instead) and 28px (tmp's 16px value). The root's padding is kept free.
+ */
+const FIT = { ...textScaleBounds(Math.min(CELL_FONT, INDEX_FONT), NODE_FONT + 2), insetX: 16, insetY: 24 };
+/** Node, tmp and cell values are values; "tmp" and the indices are labels (text roles, motion/text.ts). */
+const NODE_STYLE = vizFont(NODE_FONT);
+const TMP_VALUE_STYLE = vizFont(NODE_FONT + 2);
+const CELL_STYLE = vizFont(CELL_FONT);
+const INDEX_STYLE = vizFont(INDEX_FONT);
 
 type SlotState = 'idle' | 'compare' | 'gap' | 'unused';
 
 const levelOf = (i: number): number => Math.floor(Math.log2(i + 1));
+
+/**
+ * Motion keys for values: a value keeps its key (its text and which occurrence of that text it is) as
+ * it moves between slots, so a sift shows values travelling. Node values and tmp share one namespace,
+ * so the value held in tmp flies into the gap it is written to.
+ */
+function valueKeys(texts: (string | null)[], prefix: string): (string | undefined)[] {
+  const seen = new Map<string, number>();
+  return texts.map((t) => {
+    if (t === null || t === '') return undefined;
+    const k = seen.get(t) ?? 0;
+    seen.set(t, k + 1);
+    return `${prefix}${t}#${k}`;
+  });
+}
 
 /** The drawing is sized from the levels the heap actually uses, not a fixed 31-node canvas. */
 function layout(slotCount: number) {
@@ -68,15 +90,18 @@ export default function TreeRenderer({ view }: { view: HeapView }) {
   const tmpCompared = gap !== null && compare !== null && compare.includes(gap);
   const tmpState = tmp === null ? 'empty' : 'held';
   const shown = slots.map((_, i) => i < size || i === gap);
+  const nodeTexts = slots.map((v, i) => (shown[i] && v !== null ? String(v) : null));
+  const nodeKeys = valueKeys([...nodeTexts, tmp === null ? null : String(tmp)], 'v-');
+  const tmpKey = nodeKeys[slots.length];
+  const cellKeys = valueKeys(slots.map((v, i) => (i < size && v !== null ? String(v) : null)), 'cv-');
 
   return (
     <div className={styles.root}>
-      <svg
+      <FitSvg
         className={styles.svg}
-        viewBox={`0 0 ${W} ${H}`}
-        width={W * DISPLAY_SCALE}
-        height={H * DISPLAY_SCALE}
-        style={{ minWidth: `${Math.round(W * MIN_SCALE)}px` }}
+        viewWidth={W}
+        viewHeight={H}
+        fit={FIT}
         role="img"
         aria-label={`Binary heap of ${size} ${size === 1 ? 'element' : 'elements'}: ${view.op}`}
       >
@@ -104,8 +129,8 @@ export default function TreeRenderer({ view }: { view: HeapView }) {
               data-state={state}
               data-index={i}
             >
-              <circle cx={nodeX(i)} cy={nodeY(i)} r={R} />
-              <text x={nodeX(i)} y={nodeY(i)} className={styles.nodeValue} fontSize={NODE_FONT} textAnchor="middle" dominantBaseline="central">
+              <circle cx={nodeX(i)} cy={nodeY(i)} r={R} data-motion-key={`slot-${i}`} />
+              <text x={nodeX(i)} y={nodeY(i)} className={styles.nodeValue} data-viz-text="value" style={NODE_STYLE} textAnchor="middle" dominantBaseline="central" data-motion-key={nodeKeys[i]}>
                 {v ?? ''}
               </text>
             </g>
@@ -114,17 +139,19 @@ export default function TreeRenderer({ view }: { view: HeapView }) {
 
         <g className={`${styles.tmpBox} ${styles[`tmp_${tmpState}`]}`} data-testid="heap-tmp" data-state={tmpState} data-compare={tmpCompared ? 'true' : 'false'}>
           <rect x={TMP.x} y={TMP.y} width={TMP.w} height={TMP.h} rx={6} />
-          <text x={TMP.x + TMP.w / 2} y={TMP.y + 15} className={styles.tmpLabel} fontSize={INDEX_FONT} textAnchor="middle" dominantBaseline="central">
+          <text x={TMP.x + TMP.w / 2} y={TMP.y + 15} className={styles.tmpLabel} data-viz-text="label" style={INDEX_STYLE} textAnchor="middle" dominantBaseline="central">
             tmp
           </text>
           <text
             x={TMP.x + TMP.w / 2}
             y={TMP.y + 36}
             className={styles.tmpValue}
-            fontSize={NODE_FONT + 2}
+            data-viz-text="value"
+            style={TMP_VALUE_STYLE}
             textAnchor="middle"
             dominantBaseline="central"
             data-testid="heap-tmp-value"
+            data-motion-key={tmpKey}
           >
             {tmp ?? ''}
           </text>
@@ -145,16 +172,27 @@ export default function TreeRenderer({ view }: { view: HeapView }) {
               data-index={i}
             >
               <rect x={x + 1} y={arrayTop} width={cellW - 2} height={CELL_H} rx={3} />
-              <text x={x + cellW / 2} y={arrayTop + CELL_H / 2} className={styles.cellValue} fontSize={CELL_FONT} textAnchor="middle" dominantBaseline="central" textLength={squeeze ? cellW - 6 : undefined} lengthAdjust={squeeze ? 'spacingAndGlyphs' : undefined}>
+              <text
+                x={x + cellW / 2}
+                y={arrayTop + CELL_H / 2}
+                className={styles.cellValue}
+                data-viz-text="value"
+                style={CELL_STYLE}
+                textAnchor="middle"
+                dominantBaseline="central"
+                textLength={squeeze ? cellW - 6 : undefined}
+                lengthAdjust={squeeze ? 'spacingAndGlyphs' : undefined}
+                data-motion-key={cellKeys[i]}
+              >
                 {text}
               </text>
-              <text x={x + cellW / 2} y={arrayTop + CELL_H + INDEX_FONT + 2} className={styles.cellIndex} fontSize={INDEX_FONT} textAnchor="middle">
+              <text x={x + cellW / 2} y={arrayTop + CELL_H + INDEX_FONT + 2} className={styles.cellIndex} data-viz-text="label" style={INDEX_STYLE} textAnchor="middle">
                 {i}
               </text>
             </g>
           );
         })}
-      </svg>
+      </FitSvg>
     </div>
   );
 }

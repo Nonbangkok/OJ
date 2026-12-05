@@ -1,0 +1,191 @@
+.root {
+  padding: 0.75rem 0.5rem;
+}
+
+.svg {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The ways readout above the drawing: a label in HTML, one fixed row (textUnits.READOUT_ROW_PX) at every fit. */
+.readouts {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  margin: 0 0 6px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.readouts > span {
+  display: inline-block;
+}
+
+/* The legend under the drawing: a note row of icon + word (textUnits.NOTE_ROW_PX). */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legendIcon {
+  display: block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  overflow: visible;
+}
+
+/* Ring edges: solid green = a prime sum that stands, dashed = being tested, thick dashed red = rejected. */
+.edge line {
+  stroke: var(--viz-muted);
+  stroke-width: 2;
+}
+
+.edge text {
+  fill: var(--text-muted);
+  font-weight: 600;
+}
+
+.edgeOk line {
+  stroke: var(--viz-visited);
+  stroke-width: 3;
+}
+
+.edgeOk text {
+  fill: var(--viz-visited);
+}
+
+.edgeTry line {
+  stroke: var(--viz-current);
+  stroke-width: 3;
+  stroke-dasharray: 5 4;
+}
+
+.edgeTry text {
+  fill: var(--viz-current);
+}
+
+.edgeBad line {
+  stroke: var(--viz-result);
+  stroke-width: 3;
+  stroke-dasharray: 2 4;
+}
+
+.edgeBad text {
+  fill: var(--viz-result);
+}
+
+.node circle {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.node text {
+  fill: var(--text-primary);
+  font-weight: 700;
+}
+
+.node_placed circle {
+  stroke: var(--viz-visited);
+  stroke-width: 3;
+}
+
+.node_trying circle {
+  stroke: var(--viz-current);
+  stroke-width: 3;
+  stroke-dasharray: 4 3;
+}
+
+.node_trying text {
+  fill: var(--viz-current);
+}
+
+.node_empty circle {
+  stroke-dasharray: 2 3;
+  stroke-opacity: 0.5;
+}
+
+.hdr {
+  fill: var(--text-muted);
+  font-weight: 600;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+}
+
+.ways {
+  color: var(--text-primary);
+  font-weight: 700;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+}
+
+.cand rect {
+  fill: none;
+  stroke: var(--viz-muted);
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+}
+
+.c_trying rect {
+  stroke: var(--viz-current);
+  stroke-opacity: 1;
+  stroke-width: 2.5;
+}
+
+.c_chosen rect {
+  stroke: var(--viz-visited);
+  stroke-opacity: 1;
+  stroke-width: 2.5;
+}
+
+.c_pruned rect {
+  stroke: var(--viz-result);
+  stroke-opacity: 1;
+  stroke-dasharray: 3 2;
+}
+
+.gChosen {
+  fill: var(--viz-visited);
+}
+
+.gDone {
+  fill: var(--viz-visited);
+  fill-opacity: 0.3;
+}
+
+.gPruned line {
+  stroke: var(--viz-result);
+  stroke-width: 2.5;
+}
+
+.gUsed {
+  stroke: var(--viz-muted);
+  stroke-width: 2.5;
+}
+
+.gTrying {
+  fill: none;
+  stroke: var(--viz-current);
+  stroke-width: 2.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cand rect,
+  .node circle,
+  .edge line {
+    transition: stroke 0.2s ease, stroke-width 0.2s ease;
+  }
+}
