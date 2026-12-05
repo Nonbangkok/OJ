@@ -62,7 +62,12 @@
   border-radius: var(--radius-md);
 }
 
+/* Scrolling boxes that can hold inline math are `position: relative`: KaTeX's hidden
+   MathML layer (`.katex-mathml`) is absolutely positioned, so without a positioned
+   ancestor inside the box the overflow clip misses it and math in a wide table's far
+   columns widens the whole page on phones. */
 .content :global(table) {
+  position: relative;
   border-collapse: collapse;
   font-size: 14px;
   display: block;
@@ -90,6 +95,7 @@
 
 /* Display math scrolls instead of overflowing the column on phones. */
 .content :global(.katex-display) {
+  position: relative;
   margin: 4px 0 16px;
   padding: 14px 12px;
   border-radius: var(--radius-md);
@@ -113,6 +119,7 @@
 }
 
 .content :global(pre) {
+  position: relative;
   margin: 0;
   padding: 14px 16px;
   overflow-x: auto;
