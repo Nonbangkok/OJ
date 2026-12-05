@@ -76,8 +76,8 @@ describe('fitScale', () => {
     expect(fitScale({ width: 100, height: 100 }, { width: 0, height: 0, phone: false, scale: 1 }, { min: 2 })).toBe(1);
   });
 
-  it('derives text-based bounds: 11px at the smallest font, 28px at the largest', () => {
-    expect(textScaleBounds(14, 15)).toEqual({ min: 11 / 14, max: 28 / 15 });
+  it('derives text-based bounds: 11px at the smallest font, 26px at the largest value', () => {
+    expect(textScaleBounds(14, 15)).toEqual({ min: 11 / 14, max: 26 / 15 });
     expect(textScaleBounds(11, 11).max).toBe(VISUALIZER.SCALE_MAX);
   });
 });

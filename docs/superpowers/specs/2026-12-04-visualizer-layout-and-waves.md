@@ -198,3 +198,10 @@ Each wave owns its renderer folders. For every renderer it uses `--viz-scale` / 
 Owner, with a screenshot of the wide layout: the variable chips sat level with Examples and Edit input and looked like more buttons to press; lay it out so it reads well and is easy to use.
 - **Variables** sit in a box of their own (as the code does), and scalars are name-over-value readouts with no outline. A changed value gets a dot by its name, a bold value and a bar under it, as a changed cell does.
 - **Player controls** lay out by the bar's own width instead of wrapping wherever there was room: transport and scrubber on the first row, then speed on the left and Examples / Edit input on the right; one row (with a divider before the input buttons) when the bar is at least 50rem wide. Edit input matches the Examples trigger in height and text size and never wraps.
+
+### Owner round 4 (2026-12-05): text size balance
+Owner, with screenshots (state-space search, binary search on the answer, fractional knapsack): in some visualizations the text is far too large; balance the graphic, the text in it and the explanatory text around it; try it with Playwright.
+- Survey (Playwright, all 74 entries at 1440/1280/390): every renderer scaled all its text by the drawing's fit, so captions, legends and readouts reached 26-28px, as large as the values in the cells.
+- **Text roles** (`data-viz-text`, `motion/text.ts`, rules in `MotionLayer.module.css`): `value` (inside a shape) grows with the drawing to 26px; `label` (index, pointer, axis, weight, readout) grows to 16px and never past the values; `note` (caption, legend) is 13px at every size. The drawing's fit is bounded by its values only.
+- **Guard** (catalog spec): every canvas text has a role; each role stays in its band; on desktop the largest value is at least 14px unless listed with a reason.
+- Adopted by the shared renderers, then by four waves over the renderer folders.

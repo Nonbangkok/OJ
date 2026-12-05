@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
-import { useFitScale } from '../motion';
+import { VISUALIZER } from '../../../config/constants';
+import { useFitScale, vizFont } from '../motion';
 import styles from './GridRenderer.module.css';
 
 export type GridCellState = 'open' | 'wall' | 'frontier' | 'visited' | 'current';
@@ -22,8 +23,9 @@ const PAD_X_PX = 16;
 const PAD_Y_PX = 40;
 /** A large grid narrows its cells to 1.375rem (the text keeps its size), then the canvas scrolls. */
 const MIN_SCALE = 22 / CELL_PX;
-/** Cell text is 13px: it stops growing at TEXT_MAX_PX. */
-const MAX_SCALE = 28 / 13;
+/** Cell text is 13px (a value: it stops growing at TEXT_MAX_PX), and never shrinks with narrowed cells. */
+const VALUE_FONT = vizFont(13);
+const MAX_SCALE = VISUALIZER.TEXT_MAX_PX / 13;
 
 /**
  * Cells keep their place; each carries `data-motion-key` with its state and distance as the value, so a
@@ -57,6 +59,8 @@ export default function GridRenderer({ view }: { view: GridView }) {
                 data-col={c}
                 data-motion-key={`cell-${r}-${c}`}
                 data-motion-value={walls[r][c] ? undefined : `${state[r][c]}:${dist[r][c] ?? ''}`}
+                data-viz-text="value"
+                style={VALUE_FONT}
               >
                 {dist[r][c] ?? ''}
               </div>

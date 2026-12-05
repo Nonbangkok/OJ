@@ -117,6 +117,13 @@ export interface Frame {
   /** Every fit the drawing uses: `data-fit-scale` of its svgs, `--viz-fit` set inline, and the canvas `--viz-scale`. */
   scaleSignature: string;
   keyed: number;
+  /** Rendered text size range per role (data-viz-text on the text or around it); [999, 0] when the role is absent (Infinity does not survive page.evaluate). */
+  roles: Record<'value' | 'label' | 'note', [number, number]>;
+  /** Text with no role, and a sample of it. */
+  unroled: number;
+  unroledSample: string;
+  /** Svg text inside a role that sets its own font-size attribute (it escapes, or is silently replaced by, the role's size). */
+  fontAttr: number;
 }
 
 /** Measures the settled canvas: fill, text sizes, overflow and the scales in use. */
@@ -141,6 +148,8 @@ export async function measureFrame(page: Page): Promise<Frame> {
       l = Math.min(l, bl); r = Math.max(r, br); t = Math.min(t, bt); b = Math.max(b, bb);
     };
     let minText = Infinity, maxText = 0, minTextSample = '';
+    const roles: Record<string, [number, number]> = { value: [999, 0], label: [999, 0], note: [999, 0] };
+    let unroled = 0, unroledSample = '', fontAttr = 0;
     let innerOverflow = 0;
     for (const el of Array.from(layer.querySelectorAll('*'))) {
       const st = getComputedStyle(el);
@@ -164,6 +173,16 @@ export async function measureFrame(page: Page): Promise<Frame> {
         const m = (el as SVGGraphicsElement).getScreenCTM();
         size *= m ? Math.hypot(m.a, m.b) : 1;
       }
+      const roleEl = el.closest('[data-viz-text]');
+      const role = roleEl?.getAttribute('data-viz-text') ?? '';
+      if (roles[role]) {
+        roles[role][0] = Math.min(roles[role][0], size);
+        roles[role][1] = Math.max(roles[role][1], size);
+      } else {
+        unroled += 1;
+        if (!unroledSample) unroledSample = (el.textContent ?? '').trim().slice(0, 24);
+      }
+      if (svgText && roleEl && el.hasAttribute('font-size')) fontAttr += 1;
       if (size < minText) {
         minText = size;
         minTextSample = (el.textContent ?? '').trim().slice(0, 24);
@@ -189,6 +208,10 @@ export async function measureFrame(page: Page): Promise<Frame> {
       innerOverflow,
       scaleSignature: JSON.stringify([fits, vizFit, canvas.style.getPropertyValue('--viz-scale')]),
       keyed: layer.querySelectorAll('[data-motion-key]').length,
+      roles: roles as Frame['roles'],
+      unroled,
+      unroledSample,
+      fontAttr,
     };
   });
 }

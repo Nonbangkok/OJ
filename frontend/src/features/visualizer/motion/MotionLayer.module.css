@@ -10,3 +10,43 @@
   transform-box: fill-box;
   transform-origin: center;
 }
+
+/*
+ * Text roles (data-viz-text; VISUALIZER.TEXT_* mirror these numbers). --viz-font is the base size at fit 1 (a length:
+ * CSS px in HTML, drawing units in an svg); it does not inherit, so a role reads only its own.
+ *   value  text inside a shape: grows with the drawing, at most 26px;
+ *   label  text attached to the drawing (index, pointer, axis, edge weight, readout): grows with it, at most 16px;
+ *   note   a caption or a legend: 13px at every size.
+ * In HTML the fit is --viz-fit-text when the drawing sets one (text that must not shrink with its cells), else
+ * --viz-fit, else the canvas --viz-scale; in an svg it is --viz-fit, CSS px per drawing unit,
+ * which FitSvg sets, so the caps divide by it. The rules set font-size: a role element sets no font-size of its own
+ * (no class rule, and in an svg no font-size attribute, which these rules would silently replace).
+ */
+@property --viz-font {
+  syntax: '*';
+  inherits: false;
+}
+
+.layer :global([data-viz-text='value']) {
+  font-size: min(calc(var(--viz-font, 14px) * var(--viz-fit-text, var(--viz-fit, var(--viz-scale, 1)))), 26px);
+}
+
+.layer :global([data-viz-text='label']) {
+  font-size: min(calc(var(--viz-font, 12px) * var(--viz-fit-text, var(--viz-fit, var(--viz-scale, 1)))), 16px);
+}
+
+.layer :global([data-viz-text='note']) {
+  font-size: 13px;
+}
+
+.layer :global(svg [data-viz-text='value']) {
+  font-size: min(var(--viz-font, 1em), calc(26px / var(--viz-fit, 1)));
+}
+
+.layer :global(svg [data-viz-text='label']) {
+  font-size: min(var(--viz-font, 1em), calc(16px / var(--viz-fit, 1)));
+}
+
+.layer :global(svg [data-viz-text='note']) {
+  font-size: calc(13px / var(--viz-fit, 1));
+}

@@ -21,7 +21,9 @@ import {
  *
  * - fill: the drawing spans at least 60% of the binding axis (the larger of width and height on desktop, the width
  *   on a phone) at step 4;
- * - text: settled canvas text stays between 11 and 28px;
+ * - text: settled canvas text stays between 11 and 26px, and every piece of it has a role (data-viz-text): a value
+ *   (inside a shape) at most 26px, a label at most 16px and never larger than the values, a note 13px; on desktop the
+ *   largest value is at least 14px (the drawing is not tiny next to its labels and notes);
  * - overflow: the page never scrolls sideways, and neither the canvas nor a box inside it scrolls (1px slack);
  * - stability over the first Nexts, with motion on: the drawing as a whole does not move (keyed elements share no
  *   translation of 2px or more, neither in the settled layout nor in the motion), and the canvas size and every fit
@@ -42,7 +44,10 @@ const VIEWPORTS: Viewport[] = [
 const NEXTS = 10;
 const MIN_FILL = 0.6;
 const TEXT_MIN = 10.95;
-const TEXT_MAX = 28.05;
+const TEXT_MAX = 26.05;
+const LABEL_MAX = 16.05;
+const NOTE_PX = 13;
+const VALUE_MIN_DESKTOP = 14;
 const OVERFLOW_SLACK = 1;
 const SLIDE_PX = 2;
 
@@ -79,6 +84,14 @@ const SHRINK_AND_SCROLL: Record<string, string> = {
   'sort-adjacent-clash@390': 'the time axis with its caption and readout does not fit the phone canvas at 11px',
 };
 
+/** Desktop entries whose largest value may stay under VALUE_MIN_DESKTOP, with the reason. */
+const SMALL_VALUES: Record<string, string> = {
+  'knapsack@1440': 'a 9-column dp table in the 414px-wide stage: its values reach 13.8px',
+};
+
+/** Entries whose labels may be larger than their values, with the reason. */
+const LABEL_OVER_VALUE: Record<string, string> = {};
+
 /** Entries allowed to change their canvas size, fit or position between steps, with the reason. */
 const UNSTABLE: Record<string, string> = {};
 
@@ -96,6 +109,10 @@ interface Row {
   canvasMotion: number;
   /** Canvas animations on an element with no motion key. */
   keyless: number;
+  roles: Frame['roles'];
+  unroled: number;
+  unroledSample: string;
+  fontAttr: number;
 }
 
 async function walk(page: Page, slug: string, vp: Viewport, total: number): Promise<Row> {
@@ -139,6 +156,14 @@ async function walk(page: Page, slug: string, vp: Viewport, total: number): Prom
     animSlides,
     canvasMotion,
     keyless,
+    roles: {
+      value: [Math.min(...texts.map((f) => f.roles.value[0]), 999), Math.max(0, ...texts.map((f) => f.roles.value[1]))],
+      label: [Math.min(...texts.map((f) => f.roles.label[0]), 999), Math.max(0, ...texts.map((f) => f.roles.label[1]))],
+      note: [Math.min(...texts.map((f) => f.roles.note[0]), 999), Math.max(0, ...texts.map((f) => f.roles.note[1]))],
+    },
+    unroled: Math.max(0, ...frames.map((f) => f.unroled)),
+    unroledSample: frames.find((f) => f.unroled > 0)?.unroledSample ?? '',
+    fontAttr: Math.max(0, ...frames.map((f) => f.fontAttr)),
   };
   if (process.env.VIZ_CATALOG_LOG) {
     const { fill: f, ...rest } = row;
@@ -177,6 +202,18 @@ test.describe('visualizer catalog', () => {
         if (!FILL_EXEMPT[key]) expect(binding, 'fill of the binding axis at step 4').toBeGreaterThanOrEqual(MIN_FILL);
         expect(row.minText, 'smallest canvas text').toBeGreaterThanOrEqual(TEXT_MIN);
         expect(row.maxText, 'largest canvas text').toBeLessThanOrEqual(TEXT_MAX);
+
+        // Text roles: every text has one, and each stays in its size band.
+        expect(row.unroled, `canvas text without a data-viz-text role (e.g. "${row.unroledSample}")`).toBe(0);
+        expect(row.fontAttr, 'svg text in a role sets its own font-size attribute').toBe(0);
+        const { value, label, note } = row.roles;
+        expect(value[1], 'largest value').toBeLessThanOrEqual(TEXT_MAX);
+        expect(label[1], 'largest label').toBeLessThanOrEqual(LABEL_MAX);
+        if (note[1] > 0) expect([note[0], note[1]], 'notes are 13px').toEqual([NOTE_PX, NOTE_PX].map((n) => expect.closeTo(n, 0)));
+        if (value[1] > 0 && label[1] > 0 && !LABEL_OVER_VALUE[key]) expect(label[1], 'a label larger than the values').toBeLessThanOrEqual(value[1] + 0.5);
+        if (!isPhone(vp) && value[1] > 0 && !SHRINK_AND_SCROLL[key] && !SMALL_VALUES[key]) {
+          expect(value[1], 'the values are small for the canvas').toBeGreaterThanOrEqual(VALUE_MIN_DESKTOP);
+        }
 
         // Overflow: only a drawing already at the text floor may scroll.
         if (SHRINK_AND_SCROLL[key]) {

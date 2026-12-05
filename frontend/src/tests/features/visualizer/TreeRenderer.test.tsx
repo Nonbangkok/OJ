@@ -1,4 +1,6 @@
 import { render, screen } from '@testing-library/react';
+import { VISUALIZER } from '../../../config/constants';
+import { baseFont } from './textBase';
 import { CanvasSizeContext, type CanvasSize } from '../../../features/visualizer/motion';
 import TreeRenderer from '../../../features/visualizer/renderers/TreeRenderer';
 import type { HeapView } from '../../../features/visualizer/algorithms/binaryHeap';
@@ -80,7 +82,7 @@ describe('TreeRenderer', () => {
       expect(n(t, 'x')).toBeLessThan(W);
       expect(n(t, 'y')).toBeGreaterThan(0);
       expect(n(t, 'y')).toBeLessThan(H);
-      expect(n(t, 'font-size')).toBeGreaterThanOrEqual(10);
+      expect(baseFont(t)).toBeGreaterThanOrEqual(10);
     }
     // 31 slots must not overlap horizontally in the array row
     const cells = screen.getAllByTestId('heap-cell').map((el) => el.querySelector('rect') as Element);
@@ -114,9 +116,9 @@ describe('TreeRenderer', () => {
         expect(Number(svg.getAttribute('width'))).toBe(Math.round(W * scale));
         expect(Number(svg.getAttribute('height'))).toBe(Math.round(H * scale));
         for (const t of Array.from(svg.querySelectorAll('text'))) {
-          const px = Number(t.getAttribute('font-size')) * scale;
+          const px = baseFont(t) * scale;
           expect(px).toBeGreaterThanOrEqual(11);
-          expect(px).toBeLessThanOrEqual(28);
+          expect(px).toBeLessThanOrEqual(VISUALIZER.TEXT_MAX_PX);
         }
         // It scrolls only when it has to: up to 7 nodes fit a phone; on a desktop canvas it fits unless
         // it is already at its readable minimum (13px text at 11px).

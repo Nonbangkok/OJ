@@ -16,6 +16,7 @@ export {
   type FitOptions,
 } from './canvasSize';
 export { FitSvg, type FitSvgProps } from './FitSvg';
+export { VIZ_TEXT, vizFont, type VizTextRole } from './text';
 export { MotionLayer, MOTION_KEY, MOTION_SCOPE, MOTION_VALUE, type MotionLayerProps } from './MotionLayer';
 export { commonShift, motionDuration, planMotion, shouldAnimate, layerResized, type Navigation, type PlanOptions, type Shift } from './motionLogic';
 export { useMeasureCanvas } from './useMeasureCanvas';

@@ -1,4 +1,4 @@
-import type { ReactNode, SVGProps } from 'react';
+import type { CSSProperties, ReactNode, SVGProps } from 'react';
 import { useFitScale, type FitOptions } from './canvasSize';
 
 export interface FitSvgProps extends Omit<SVGProps<SVGSVGElement>, 'viewBox' | 'width' | 'height' | 'children'> {
@@ -28,7 +28,8 @@ export function FitSvg({ viewWidth, viewHeight, fit, children, style, ...rest }:
       height={height}
       preserveAspectRatio="xMidYMid meet"
       data-fit-scale={scale}
-      style={{ display: 'block', flex: 'none', width, height, maxWidth: 'none', maxHeight: 'none', margin: '0 auto', ...style }}
+      // --viz-fit: CSS px per drawing unit, which the text roles divide their caps by (motion/text.ts).
+      style={{ display: 'block', flex: 'none', width, height, maxWidth: 'none', maxHeight: 'none', margin: '0 auto', '--viz-fit': scale, ...style } as CSSProperties}
       {...rest}
     >
       {children}

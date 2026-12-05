@@ -113,9 +113,16 @@ export const VISUALIZER = {
   SCALE_MAX: 2.25,
   PHONE_SCALE_BASE_WIDTH: 360,
   PHONE_SCALE_MAX: 1.25,
-  /** Rendered text stays within these sizes (px) when a drawing grows or shrinks to the canvas. */
+  /**
+   * Canvas text roles (features/visualizer/motion, `data-viz-text`; the CSS in MotionLayer.module.css mirrors these):
+   * a value (text inside a shape) grows with its drawing up to TEXT_MAX_PX; a label (attached to the drawing: an index,
+   * a pointer, an axis, a readout) grows with it up to TEXT_LABEL_MAX_PX; a note (a caption or a legend) is always
+   * TEXT_NOTE_PX. A drawing shrinks no further than TEXT_MIN_PX for its smallest scaled text, then the canvas scrolls.
+   */
   TEXT_MIN_PX: 11,
-  TEXT_MAX_PX: 28,
+  TEXT_MAX_PX: 26,
+  TEXT_LABEL_MAX_PX: 16,
+  TEXT_NOTE_PX: 13,
   /** Step motion lasts min(MOTION_MAX_MS, MOTION_STEP_FRACTION x BASE_STEP_MS / speed). */
   MOTION_MAX_MS: 320,
   MOTION_STEP_FRACTION: 0.45,

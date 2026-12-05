@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { textScaleBounds, useFitScale } from '../motion';
+import { textScaleBounds, useFitScale, vizFont } from '../motion';
 import styles from './TableRenderer.module.css';
 
 export interface TableView {
@@ -24,8 +24,10 @@ const LABEL_CHAR_PX = 7.2;
 const LABEL_PAD_PX = 16;
 const PAD_X_PX = 16;
 const PAD_Y_PX = 40;
-/** Labels are 12px and cell text 13px: text stays between TEXT_MIN_PX and TEXT_MAX_PX. */
+/** Labels are 12px (to at most 16px) and cell values 13px (to at most TEXT_MAX_PX). */
 const FIT_BOUNDS = textScaleBounds(12, 13);
+const LABEL_FONT = vizFont(12);
+const VALUE_FONT = vizFont(13);
 
 function naturalSize(rowLabels: string[], colLabels: string[]): { width: number; height: number } {
   const labelW = Math.max(0, ...rowLabels.map((l) => l.length)) * LABEL_CHAR_PX + LABEL_PAD_PX;
@@ -47,7 +49,7 @@ export default function TableRenderer({ view }: { view: TableView }) {
           <tr>
             <th className={styles.corner} scope="col" />
             {colLabels.map((label, c) => (
-              <th key={c} scope="col" className={styles.colLabel}>{label}</th>
+              <th key={c} scope="col" className={styles.colLabel} data-viz-text="label" style={LABEL_FONT}>{label}</th>
             ))}
           </tr>
         </thead>
@@ -58,6 +60,8 @@ export default function TableRenderer({ view }: { view: TableView }) {
                 scope="row"
                 className={[styles.rowLabel, chosenRows.includes(r) ? styles.chosen : ''].filter(Boolean).join(' ')}
                 data-testid="table-row-label"
+                data-viz-text="label"
+                style={LABEL_FONT}
               >
                 {label}
               </th>
@@ -86,6 +90,8 @@ export default function TableRenderer({ view }: { view: TableView }) {
                     data-col={c}
                     data-motion-key={`cell-${r}-${c}`}
                     data-motion-value={String(cells[r][c] ?? '')}
+                    data-viz-text="value"
+                    style={VALUE_FONT}
                   >
                     {cells[r][c] ?? ''}
                   </td>

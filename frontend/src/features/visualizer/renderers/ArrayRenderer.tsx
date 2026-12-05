@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { textScaleBounds, useFitScale } from '../motion';
+import { textScaleBounds, useFitScale, vizFont } from '../motion';
 import styles from './ArrayRenderer.module.css';
 
 export interface ArrayView {
@@ -31,8 +31,10 @@ const GAP_PX = 6;
 const PAD_X_PX = 16;
 /** Padding, cell, index, pointer labels and the "not found" line. */
 const HEIGHT_PX = 188;
-/** Index and pointer labels are 12px, cell values 16px: text stays between TEXT_MIN_PX and TEXT_MAX_PX. */
+/** Index and pointer labels are 12px, cell values 16px (text roles: the values grow with the cells, the labels to 16px). */
 const FIT_BOUNDS = textScaleBounds(12, 16);
+const VALUE_FONT = vizFont(16);
+const LABEL_FONT = vizFont(12);
 
 export default function ArrayRenderer({ view }: { view: ArrayView }) {
   const { values, pointers, range, highlight, result, reserve } = view;
@@ -67,10 +69,12 @@ export default function ArrayRenderer({ view }: { view: ArrayView }) {
                 data-testid={spare ? undefined : ghost ? 'array-ghost' : 'array-cell'}
                 data-motion-key={spare ? undefined : ghost ? 'ghost' : `cell-${i}`}
                 data-motion-value={ghost ? undefined : String(values[i])}
+                data-viz-text="value"
+                style={VALUE_FONT}
               >
                 {ghost ? '' : values[i]}
               </div>
-              <div className={styles.index}>{i}</div>
+              <div className={styles.index} data-viz-text="label" style={LABEL_FONT}>{i}</div>
               <div className={styles.pointers}>
                 {here.map((p) => (
                   <span
@@ -78,6 +82,8 @@ export default function ArrayRenderer({ view }: { view: ArrayView }) {
                     className={`${styles.pointer} ${styles[`p_${p.name}`] ?? ''}`}
                     data-testid={`pointer-${p.name}`}
                     data-motion-key={`ptr-${p.name}`}
+                    data-viz-text="label"
+                    style={LABEL_FONT}
                   >
                     {p.name}
                   </span>
@@ -88,12 +94,12 @@ export default function ArrayRenderer({ view }: { view: ArrayView }) {
         })}
       </div>
       {result === -1 ? (
-        <div className={styles.notFound} data-testid="not-found" data-motion-key="not-found">
+        <div className={styles.notFound} data-testid="not-found" data-motion-key="not-found" data-viz-text="label" style={VALUE_FONT}>
           not found
         </div>
       ) : (
         reserve?.notFound && (
-          <div className={styles.notFound} aria-hidden="true" style={{ visibility: 'hidden' }}>
+          <div className={styles.notFound} aria-hidden="true" data-viz-text="label" style={{ ...VALUE_FONT, visibility: 'hidden' }}>
             not found
           </div>
         )

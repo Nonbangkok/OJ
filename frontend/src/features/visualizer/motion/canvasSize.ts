@@ -60,7 +60,11 @@ export function fitScale(natural: { width: number; height: number }, canvas: Can
   return clamp(min, Math.floor(Math.min(byWidth, byHeight) * 100) / 100, Math.max(min, cap));
 }
 
-/** Scale bounds that keep text between VISUALIZER.TEXT_MIN_PX and TEXT_MAX_PX, given a drawing's smallest and largest font (px at scale 1). */
+/**
+ * Scale bounds that keep text between VISUALIZER.TEXT_MIN_PX and TEXT_MAX_PX: `smallestPx` is the drawing's smallest
+ * scaled text (value or label) and `largestPx` its largest value text, at scale 1. Labels and notes cap themselves
+ * (motion/text.ts), so they do not bound the drawing's growth.
+ */
 export function textScaleBounds(smallestPx: number, largestPx: number, max: number = VISUALIZER.SCALE_MAX): { min: number; max: number } {
   return {
     min: VISUALIZER.TEXT_MIN_PX / smallestPx,

@@ -117,7 +117,7 @@ at 1440 x 900, 1280 x 800 and 390 x 844. Rendered text stays between 11px and ~2
 | `useCanvasSize()` | `{ width, height, scale, phone }`: the canvas content box in CSS px. `phone`: the height follows the drawing, so only the width binds. Outside a Viewer (renderer tests) it is unmeasured (`width` 0) and every fit is 1. |
 | `var(--viz-scale, 1)` | Set on the canvas: `clamp(1, min(w / 520, h / 360), 2.25)`, on phones `clamp(1, w / 360, 1.25)`. Enough for a small CSS drawing: `width: calc(2.5rem * var(--viz-scale, 1))`. It does not know your drawing's size, so on the wide layout (canvas ~520px wide, scale 1) it does not reach the fill goal: use a fit. |
 | `useFitScale(naturalW, naturalH, { min, max, insetX, insetY, axis })` | The scale that makes a drawing of that natural size (CSS px at scale 1) the largest that fits. Set it on your root as `--viz-fit` and write every size as `calc(2.75rem * var(--viz-fit, 1))`. Compute the natural size from what is constant for the whole trace (n, rows x cols, the labels), never from the step, or the drawing would change size between steps; reserve room for things that come and go (a ghost cell, a "not found" line). The natural size counts only what scales: `insetX` / `insetY` are the px that do not (padding, fixed `gap`s: `(n - 1) * gap`). `axis: 'width'` for a part of a taller drawing. |
-| `textScaleBounds(smallestPx, largestPx)` | `{ min, max }` that keep your smallest font at 11px or more and your largest at 28px or less. Spread it into the options. Text that must not shrink: use `max(1, fit)` for it (`--viz-fit-text` in PointerRowRenderer). |
+| `textScaleBounds(smallestPx, largestPx)` | `{ min, max }` that keep your smallest scaled text at 11px or more and your largest **value** at 26px or less (labels and notes cap themselves, see Text roles). Spread it into the options. Text that must not shrink: set `--viz-fit-text: max(1, fit)` on the drawing; the text roles read it before `--viz-fit`. |
 | `<FitSvg viewWidth viewHeight fit={{ ...textScaleBounds(14, 15), insetX, insetY }}>` | An `<svg>` with that viewBox at the largest size that fits (`preserveAspectRatio="xMidYMid meet"`, `data-fit-scale` = the scale); below `fit.min` it keeps the minimum and scrolls. Its size is inline style, so delete any `width: 100%` / `max-height` rule on the svg (only a `style` prop overrides it). |
 
 **Keep the room.** The canvas size, the fit scale and the drawing's position must not change from step to step.
@@ -141,6 +141,32 @@ root's single child); fill = union width / canvas width and union height / canva
 Text: the smallest and largest `getComputedStyle(el).fontSize` over the drawing's text elements (HTML), or font
 size x `data-fit-scale` for SVG text; both within 11-28px. Also check `document.documentElement.scrollWidth <=
 innerWidth` (no page side scroll).
+
+### Text roles
+
+Every piece of text in the canvas has a role, `data-viz-text`, on the text or on an element around it. The role sets
+the rendered size; a renderer only gives the base size at fit 1 with `style={vizFont(n)}` (`motion/text.ts`):
+
+| Role | For | Rendered size |
+| --- | --- | --- |
+| `value` | text inside a shape: a cell's number, a node's id, a bar's amount drawn in it | grows with the drawing, at most 26px |
+| `label` | text attached to the drawing: indices, pointer names, axis ticks, edge weights, row and column headers, readouts such as `total = 14` or `ways = 0` | grows with it, at most 16px |
+| `note` | captions, legends, explanations, a table's title | 13px at every size, like the page's own secondary text |
+
+Balance, the reason for the roles: the drawing is what grows; a legend or a caption reads like the page around it,
+and a label never outgrows the values it labels. Size shapes from their text: a value about 40-60% of its shape's
+height, a label no larger than the values.
+
+Rules:
+- In HTML the fit is `--viz-fit-text`, else `--viz-fit`, else the canvas `--viz-scale`. In an svg it is `--viz-fit`
+  (CSS px per drawing unit), which `FitSvg` sets; an svg you size yourself sets it.
+- A role element sets no font size of its own: no `font-size` in its class, and in an svg no `fontSize` attribute
+  (the role rule would silently replace it). In an svg, a role element without `vizFont` takes the size it inherits
+  (the svg's `fontSize`).
+- Put notes in HTML around the drawing where you can (above or below the svg), so they wrap at the canvas width
+  instead of overflowing a shrunk drawing. A note inside an svg keeps 13px at every fit, so leave it room.
+- The catalog spec (`tests/visual/visualizer-catalog.spec.ts`) fails on text with no role, on an svg role text with
+  a `font-size` attribute, and on a role outside its band; on desktop it wants the largest value at 14px or more.
 
 ### Motion
 

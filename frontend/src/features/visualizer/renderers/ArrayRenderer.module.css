@@ -1,4 +1,5 @@
-/* Every size follows --viz-fit, which the component sets so the drawing fills the canvas (ArrayRenderer.tsx holds the scale-1 size). */
+/* Every size follows --viz-fit, which the component sets so the drawing fills the canvas (ArrayRenderer.tsx holds the scale-1 size).
+   Font sizes come from the text roles (data-viz-text, motion/text.ts), not from here. */
 .root {
   overflow-x: auto;
   padding: calc(1.25rem * var(--viz-fit, 1)) 0.5rem;
@@ -27,7 +28,6 @@
   box-sizing: border-box;
   border: 2px solid var(--viz-muted);
   border-radius: calc(6px * var(--viz-fit, 1));
-  font-size: calc(1rem * var(--viz-fit, 1));
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--text-primary);
@@ -56,7 +56,6 @@
 
 .index {
   margin-top: calc(0.25rem * var(--viz-fit, 1));
-  font-size: calc(0.75rem * var(--viz-fit, 1));
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -73,7 +72,6 @@
 /* Three stacked labels fit the 3rem the pointer column keeps, so the row is as tall with one pointer or three. */
 .pointer {
   line-height: 1.2;
-  font-size: calc(0.75rem * var(--viz-fit, 1));
   font-weight: 700;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
@@ -95,7 +93,6 @@
 .notFound {
   margin-top: calc(0.5rem * var(--viz-fit, 1));
   text-align: center;
-  font-size: calc(1rem * var(--viz-fit, 1));
   font-weight: 700;
   color: var(--viz-result);
 }

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { FitSvg, textScaleBounds } from '../motion';
+import { FitSvg, textScaleBounds, vizFont } from '../motion';
 import { LAYOUT_HI, LAYOUT_LO } from './graphLayout';
 import styles from './GraphRenderer.module.css';
 
@@ -39,6 +39,9 @@ const LOOP_STEP = 12;
 const LOOP_BUDGET = 24;
 /** CSS px per unit: text stays between 11px (14px labels) and 28px (15px ids); the root's padding is kept free. */
 const FIT = { ...textScaleBounds(LABEL_FONT, NODE_FONT), insetX: 16, insetY: 24 };
+/** Node ids are values, edge weights and distances labels (text roles, motion/text.ts). */
+const NODE_STYLE = vizFont(NODE_FONT);
+const LABEL_STYLE = vizFont(LABEL_FONT);
 const EDGE_STATES: GraphEdgeState[] = ['idle', 'active', 'tree'];
 
 interface Geometry {
@@ -167,7 +170,7 @@ export default function GraphRenderer({ view }: { view: GraphView }) {
           return (
             <g key={i} className={`${styles.edge} ${styles[`edge_${e.state}`]}`} data-testid="graph-edge" data-state={e.state} data-u={e.u} data-v={e.v}>
               <path d={geo.d} fill="none" markerEnd={directed ? `url(#${markerId(e.state)})` : undefined} />
-              <text x={geo.lx} y={geo.ly} className={styles.weight} fontSize={LABEL_FONT} textAnchor="middle" dominantBaseline="central" data-testid="graph-weight">
+              <text x={geo.lx} y={geo.ly} className={styles.weight} data-viz-text="label" style={LABEL_STYLE} textAnchor="middle" dominantBaseline="central" data-testid="graph-weight">
                 {e.w}
               </text>
             </g>
@@ -185,7 +188,7 @@ export default function GraphRenderer({ view }: { view: GraphView }) {
             {/* Motion: the node pulses when its state changes, its dist label when the distance does. */}
             <g data-motion-key={`node-${nd.id}`} data-motion-value={nd.state}>
               <circle cx={toX(nd.x)} cy={toY(nd.y)} r={R} />
-              <text x={toX(nd.x)} y={toY(nd.y)} className={styles.nodeId} fontSize={NODE_FONT} textAnchor="middle" dominantBaseline="central">
+              <text x={toX(nd.x)} y={toY(nd.y)} className={styles.nodeId} data-viz-text="value" style={NODE_STYLE} textAnchor="middle" dominantBaseline="central">
                 {nd.id}
               </text>
             </g>
@@ -193,7 +196,8 @@ export default function GraphRenderer({ view }: { view: GraphView }) {
               x={toX(nd.x)}
               y={toY(nd.y) + DIST_DY}
               className={styles.dist}
-              fontSize={LABEL_FONT}
+              data-viz-text="label"
+              style={LABEL_STYLE}
               textAnchor="middle"
               data-motion-key={`dist-${nd.id}`}
               data-motion-value={nd.label}
