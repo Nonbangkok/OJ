@@ -1,4 +1,4 @@
-import { FitSvg, textScaleBounds, useFitScale } from '../../motion';
+import { FitSvg, textScaleBounds, useFitScale, vizFont } from '../../motion';
 import styles from './BufferRenderer.module.css';
 
 /** spare = past mSize (it may still hold a stale value), read / write = the two ends of the copy this step. */
@@ -63,7 +63,8 @@ const HELD = { w: 96, h: 40 };
 /** Ring geometry: slot circle radius, minimum ring radius, room around a ring for pointer labels. */
 const RING_CELL = 17;
 const RING_PITCH = 42;
-const RING_FONT = 13;
+/** 14 keeps "-999" inside a slot (4 x 0.6 x 14 < 34) and the values no smaller than the facts line, a label of 14. */
+const RING_FONT = 14;
 const RING_MIN_R = 56;
 const RING_SIDE = 46;
 const RING_TOP = 50;
@@ -72,6 +73,16 @@ const RING_GAP = 8;
 const INSET_X = 16;
 const INSET_Y = 24;
 const GLYPH = 0.6;
+/**
+ * Text roles (motion/text.ts): the numbers in the slots and in the held box are values; the facts, array names,
+ * indexes, pointer marks and the held box's name are labels; an array's remark is a note.
+ */
+const VALUE_STYLE = vizFont(VALUE_FONT);
+const RING_VALUE_STYLE = vizFont(RING_FONT);
+const INDEX_STYLE = vizFont(INDEX_FONT);
+const MARK_STYLE = vizFont(MARK_FONT);
+const NAME_STYLE = vizFont(NAME_FONT);
+const FACT_STYLE = vizFont(FACT_FONT);
 
 const ringRadius = (cap: number): number => Math.max(RING_MIN_R, Math.ceil((cap * RING_PITCH) / (2 * Math.PI)));
 const ringWidth = (cap: number): number => 2 * (ringRadius(cap) + RING_SIDE);
@@ -145,9 +156,9 @@ function GridPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
   const rows = Math.ceil(panel.cells.length / GRID_COLS);
   return (
     <g data-testid="buffer-panel" data-name={panel.name}>
-      <text x={box.x} y={box.y + NAME_H / 2} className={styles.panelName} fontSize={NAME_FONT} dominantBaseline="central">
+      <text x={box.x} y={box.y + NAME_H / 2} className={styles.panelName} data-viz-text="label" style={NAME_STYLE} dominantBaseline="central">
         {panel.name}
-        {panel.note ? <tspan className={styles.panelNote} dx={8}>{panel.note}</tspan> : null}
+        {panel.note ? <tspan className={styles.panelNote} data-viz-text="note" dx={8}>{panel.note}</tspan> : null}
       </text>
       {Array.from({ length: rows }, (_, r) => {
         const top = box.y + NAME_H + r * ROW_H;
@@ -163,14 +174,15 @@ function GridPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
                 x={x + 2 + (CELL_W - 2) / 2}
                 y={top + CELL_H / 2}
                 className={styles.cellValue}
-                fontSize={VALUE_FONT}
+                data-viz-text="value"
+                style={VALUE_STYLE}
                 textAnchor="middle"
                 dominantBaseline="central"
                 data-motion-key={keys[i]}
               >
                 {text}
               </text>
-              <text x={x + 2 + (CELL_W - 2) / 2} y={top + CELL_H + INDEX_FONT - 2} className={styles.cellIndex} fontSize={INDEX_FONT} textAnchor="middle">
+              <text x={x + 2 + (CELL_W - 2) / 2} y={top + CELL_H + INDEX_FONT - 2} className={styles.cellIndex} data-viz-text="label" style={INDEX_STYLE} textAnchor="middle">
                 {i}
               </text>
               {here.map((m, k) => (
@@ -179,7 +191,8 @@ function GridPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
                   x={x + 2 + (CELL_W - 2) / 2}
                   y={top + CELL_H + INDEX_FONT + 4 + MARK_FONT / 2 + 2 + k * (MARK_FONT + 2)}
                   className={styles.mark}
-                  fontSize={MARK_FONT}
+                  data-viz-text="label"
+                  style={MARK_STYLE}
                   textAnchor="middle"
                   dominantBaseline="central"
                   data-testid="buffer-mark"
@@ -209,9 +222,9 @@ function RingPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
   };
   return (
     <g data-testid="buffer-panel" data-name={panel.name}>
-      <text x={cx} y={box.y + NAME_H / 2} className={styles.panelName} fontSize={NAME_FONT} textAnchor="middle" dominantBaseline="central">
+      <text x={cx} y={box.y + NAME_H / 2} className={styles.panelName} data-viz-text="label" style={NAME_STYLE} textAnchor="middle" dominantBaseline="central">
         {panel.name}
-        {panel.note ? <tspan className={styles.panelNote} dx={8}>{panel.note}</tspan> : null}
+        {panel.note ? <tspan className={styles.panelNote} data-viz-text="note" dx={8}>{panel.note}</tspan> : null}
       </text>
       <circle cx={cx} cy={cy} r={R} fill="none" stroke="var(--viz-muted)" strokeWidth={1} strokeDasharray="1 5" />
       {panel.cells.map((cell, i) => {
@@ -222,16 +235,16 @@ function RingPanel({ panel, box }: { panel: BufferPanel; box: Box }) {
         return (
           <g key={i} className={`${styles.cell} ${styles[`cell_${cell.state}`]}`} data-testid="buffer-cell" data-state={cell.state} data-index={i}>
             <circle cx={p.x} cy={p.y} r={RING_CELL} data-motion-key={`slot-${panel.name}-${i}`} data-motion-value={cell.state} />
-            <text x={p.x} y={p.y} className={styles.cellValue} fontSize={RING_FONT} textAnchor="middle" dominantBaseline="central" data-motion-key={keys[i]}>
+            <text x={p.x} y={p.y} className={styles.cellValue} data-viz-text="value" style={RING_VALUE_STYLE} textAnchor="middle" dominantBaseline="central" data-motion-key={keys[i]}>
               {text}
             </text>
-            <text x={label.x} y={label.y} className={styles.cellIndex} fontSize={INDEX_FONT} textAnchor="middle" dominantBaseline="central">
+            <text x={label.x} y={label.y} className={styles.cellIndex} data-viz-text="label" style={INDEX_STYLE} textAnchor="middle" dominantBaseline="central">
               {i}
             </text>
             {here.map((m, k) => {
               const t = at(i, R + RING_CELL + 12 + k * (MARK_FONT + 1));
               return (
-                <text key={m.name} x={t.x} y={t.y} className={styles.mark} fontSize={MARK_FONT} textAnchor="middle" dominantBaseline="central" data-testid="buffer-mark" data-name={m.name} data-motion-key={`mark-${panel.name}-${m.name}`}>
+                <text key={m.name} x={t.x} y={t.y} className={styles.mark} data-viz-text="label" style={MARK_STYLE} textAnchor="middle" dominantBaseline="central" data-testid="buffer-mark" data-name={m.name} data-motion-key={`mark-${panel.name}-${m.name}`}>
                   {m.name}
                 </text>
               );
@@ -269,7 +282,7 @@ export default function BufferRenderer({ view }: { view: BufferView }) {
         role="img"
         aria-label={label}
       >
-        <text x={PAD} y={HEAD_H / 2 + 2} fontSize={FACT_FONT} dominantBaseline="central" data-testid="buffer-facts">
+        <text x={PAD} y={HEAD_H / 2 + 2} data-viz-text="label" style={FACT_STYLE} dominantBaseline="central" data-testid="buffer-facts">
           {view.facts.map((f, i) => (
             <tspan key={f.label} className={styles.fact} dx={i === 0 ? 0 : 14}>
               <tspan className={styles.factLabel}>{f.label} = </tspan>
@@ -280,10 +293,10 @@ export default function BufferRenderer({ view }: { view: BufferView }) {
         {view.held ? (
           <g className={`${styles.held} ${styles[`held_${heldState}`]}`} data-testid="buffer-held" data-state={heldState}>
             <rect x={heldX} y={2} width={HELD.w} height={HELD.h - 6} rx={6} data-motion-key="held" data-motion-value={heldState} />
-            <text x={heldX + 8} y={2 + (HELD.h - 6) / 2} className={styles.heldLabel} fontSize={NAME_FONT} dominantBaseline="central">
+            <text x={heldX + 8} y={2 + (HELD.h - 6) / 2} className={styles.heldLabel} data-viz-text="label" style={NAME_STYLE} dominantBaseline="central">
               {view.held.label}
             </text>
-            <text x={heldX + HELD.w - 8} y={2 + (HELD.h - 6) / 2} className={styles.heldValue} fontSize={VALUE_FONT} textAnchor="end" dominantBaseline="central" data-testid="buffer-held-value" data-motion-key={view.held.value === null ? undefined : 'held-value'} data-motion-value={String(view.held.value ?? '')}>
+            <text x={heldX + HELD.w - 8} y={2 + (HELD.h - 6) / 2} className={styles.heldValue} data-viz-text="value" style={VALUE_STYLE} textAnchor="end" dominantBaseline="central" data-testid="buffer-held-value" data-motion-key={view.held.value === null ? undefined : 'held-value'} data-motion-value={String(view.held.value ?? '')}>
               {view.held.value ?? ''}
             </text>
           </g>

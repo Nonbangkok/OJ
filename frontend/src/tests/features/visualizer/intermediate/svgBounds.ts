@@ -32,13 +32,17 @@ export function svgBoundsViolations(svg: Element, defaultFont = 13): string[] {
   svg.querySelectorAll('circle').forEach((el) =>
     check('circle', el, num(el, 'cx') - num(el, 'r'), num(el, 'cy') - num(el, 'r'), num(el, 'cx') + num(el, 'r'), num(el, 'cy') + num(el, 'r')));
   svg.querySelectorAll('text').forEach((el) => {
-    const size = Number(el.closest('[font-size]')?.getAttribute('font-size') ?? defaultFont);
+    // The base size: a text role's --viz-font (motion/text.ts) on the text or around it, else an inherited font-size attribute.
+    const role = el.closest('[style*="--viz-font"]') as SVGElement | null;
+    const size = parseFloat(role?.style.getPropertyValue('--viz-font') ?? '') || Number(el.closest('[font-size]')?.getAttribute('font-size') ?? defaultFont);
     const width = (el.textContent ?? '').length * size * GLYPH;
     const x = num(el, 'x');
     const anchor = el.getAttribute('text-anchor') ?? 'start';
     const x0 = anchor === 'middle' ? x - width / 2 : anchor === 'end' ? x - width : x;
     const y = num(el, 'y');
-    check(`text "${el.textContent}"`, el, x0, y - size, x0 + width, y + size * 0.25);
+    // An alphabetic baseline: an ascent of about one size above y; a central one: half a size each way.
+    const central = el.getAttribute('dominant-baseline') === 'central';
+    check(`text "${el.textContent}"`, el, x0, central ? y - size / 2 : y - size, x0 + width, central ? y + size / 2 : y + size * 0.25);
   });
   return out;
 }

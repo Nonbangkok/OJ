@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { VISUALIZER } from '../../../../config/constants';
-import { textScaleBounds, useCanvasSize, type CanvasSize } from '../../motion';
+import { textScaleBounds, useCanvasSize, vizFont, type CanvasSize } from '../../motion';
 import styles from './DpStripRenderer.module.css';
 
 export interface DpStripView {
@@ -19,19 +19,27 @@ export interface DpStripView {
 }
 
 /** Sizes at scale 1 (CSS px), matching DpStripRenderer.module.css. */
-const SLOT_MIN_W = 44;
-const SLOT_H = 66; // index line + gap + 44px cell
+const SLOT_MIN_W = 50;
+const CELL_H = 32;
+const SLOT_H = 15 + 4 + CELL_H; // index line (12px, line height 1.25) + gap + cell
 const GAP = 6;
 const PAD_X = 16;
 const PAD_Y = 40;
-const LEGEND_H = 40; // margin + one or two lines
-// Text is 12px (index, legend) to 13px (cells): the fit keeps it between 11 and 28px.
-const BOUNDS = textScaleBounds(12, 13);
+/** Margin above the legend, at scale 1; it grows with the cells. */
+const LEGEND_GAP = 12;
+/** The legend: one row of 13px notes (two on a narrow canvas), the same at every scale. */
+const LEGEND_PX = 20;
+/**
+ * A cell's number is a value (13px at scale 1, 40% of the cell's height), its index a label (12px). The fit keeps the
+ * index at 11px or more and the number at 26px or less.
+ */
+const VALUE = 13;
+const LABEL = 12;
+const VALUE_STYLE = vizFont(VALUE);
+const LABEL_STYLE = vizFont(LABEL);
+const BOUNDS = textScaleBounds(LABEL, VALUE);
 
 export const dpCellWidth = (maxDigits: number): number => Math.max(SLOT_MIN_W, maxDigits * 8 + 18);
-
-/** The legend text grows with the cells only up to this factor (it is a key, not the drawing). */
-const LEGEND_MAX = 1.4;
 
 /**
  * How the strip lays out on this canvas: the scale and the cells per row. It tries one row, then two, and so
@@ -48,10 +56,8 @@ export function dpStripLayout(cells: number, cellW: number, canvas: CanvasSize):
     const byWidth = (canvas.width - PAD_X) / (cols * cellW + (cols - 1) * GAP);
     let byHeight = Infinity;
     if (!canvas.phone && canvas.height > 0) {
-      // height(s) = rows * SLOT_H * s + (rows - 1) * GAP * s + LEGEND_H * s + PAD_Y, the legend growing only up to LEGEND_MAX.
-      const rest = rows * SLOT_H + (rows - 1) * GAP + LEGEND_H;
-      byHeight = (canvas.height - PAD_Y) / rest;
-      if (byHeight > LEGEND_MAX) byHeight = (canvas.height - PAD_Y + LEGEND_H * (byHeight - LEGEND_MAX)) / rest;
+      // height(s) = (rows * SLOT_H + (rows - 1) * GAP + LEGEND_GAP) * s + LEGEND_PX + PAD_Y: the legend is a note and does not grow.
+      byHeight = (canvas.height - PAD_Y - LEGEND_PX) / (rows * SLOT_H + (rows - 1) * GAP + LEGEND_GAP);
     }
     options.push({ fit: Math.floor(Math.min(byWidth, byHeight, cap) * 100) / 100, cols });
   }
@@ -73,13 +79,13 @@ export default function DpStripRenderer({ view }: { view: DpStripView }) {
           const state = i === current ? 'current' : reads.includes(i) ? 'read' : i < filled ? 'filled' : 'empty';
           return (
             <li key={i} className={`${styles.slot} ${styles[state]}`} data-testid="dp-cell" data-state={state} data-index={i}>
-              <span className={styles.index}>{i}</span>
-              <span className={styles.cell} data-motion-key={`cell-${i}`} data-motion-value={String(value)}>{value}</span>
+              <span className={styles.index} data-viz-text="label" style={LABEL_STYLE}>{i}</span>
+              <span className={styles.cell} data-viz-text="value" style={VALUE_STYLE} data-motion-key={`cell-${i}`} data-motion-value={String(value)}>{value}</span>
             </li>
           );
         })}
       </ol>
-      <p className={styles.legend} aria-hidden="true">
+      <p className={styles.legend} data-viz-text="note" aria-hidden="true">
         <span className={styles.keyCurrent}>building</span>
         <span className={styles.keyRead}>reading</span>
         <span className={styles.keyFilled}>done</span>

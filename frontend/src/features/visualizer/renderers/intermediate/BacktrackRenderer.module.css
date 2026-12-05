@@ -6,6 +6,47 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The ways readout above the drawing: a label in HTML, one fixed row (textUnits.READOUT_ROW_PX) at every fit. */
+.readouts {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  margin: 0 0 6px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.readouts > span {
+  display: inline-block;
+}
+
+/* The legend under the drawing: a note row of icon + word (textUnits.NOTE_ROW_PX). */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legendIcon {
+  display: block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  overflow: visible;
+}
+
 /* Ring edges: solid green = a prime sum that stands, dashed = being tested, thick dashed red = rejected. */
 .edge line {
   stroke: var(--viz-muted);
@@ -85,7 +126,7 @@
 }
 
 .ways {
-  fill: var(--text-primary);
+  color: var(--text-primary);
   font-weight: 700;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
@@ -139,10 +180,6 @@
   fill: none;
   stroke: var(--viz-current);
   stroke-width: 2.5;
-}
-
-.legend text {
-  fill: var(--text-muted);
 }
 
 @media (prefers-reduced-motion: no-preference) {

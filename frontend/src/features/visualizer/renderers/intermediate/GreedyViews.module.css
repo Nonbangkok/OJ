@@ -6,6 +6,46 @@
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * The readouts above the drawing (total, worst, reach, hp): labels in HTML, so they take one fixed row
+ * (textUnits.READOUT_ROW_PX) at every fit instead of a band of the drawing that grows with it.
+ */
+.readouts {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  height: 20px;
+  margin: 0 0 6px;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.readouts > span {
+  display: inline-block;
+}
+
+.readoutStat {
+  color: var(--viz-frontier);
+  font-weight: 700;
+}
+
+.readoutMuted {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* A caption under the drawing: a note, 13px at every fit (textUnits.NOTE_ROW_PX). */
+.caption {
+  margin: 8px 0 0;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--text-muted);
+}
+
 .mono,
 .label {
   font-family: var(--font-family-mono);

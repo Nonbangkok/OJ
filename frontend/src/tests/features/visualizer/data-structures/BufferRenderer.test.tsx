@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { baseFont } from '../textBase';
 import BufferRenderer, { GLYPH_WIDTH, SMALLEST_FONT, bufferLayoutSize, type BufferCell, type BufferPanel, type BufferView, type CellState } from '../../../../features/visualizer/renderers/data-structures/BufferRenderer';
 
 const cells = (n: number, value: number | null = 1, state: CellState = 'used'): BufferCell[] => Array.from({ length: n }, () => ({ value, state }));
@@ -17,6 +18,8 @@ const view = (over: Partial<BufferView> = {}): BufferView => ({
   ...over,
 });
 const num = (el: Element, a: string) => Number(el.getAttribute(a));
+/** A text's base size (its role's --viz-font), 0 for a text without one. */
+const font = (el: Element) => baseFont(el);
 
 /** Every shape and text of the drawing lies inside the viewBox, and text is big enough. */
 function expectInsideViewBox(container: HTMLElement) {
@@ -35,7 +38,7 @@ function expectInsideViewBox(container: HTMLElement) {
     expect(num(r, 'y') + num(r, 'height')).toBeLessThanOrEqual(H);
   }
   for (const t of Array.from(svg.querySelectorAll('text'))) {
-    const size = num(t, 'font-size') || 14;
+    const size = font(t) || 14;
     const half = (0.6 * size * (t.textContent ?? '').length) / 2;
     const anchor = t.getAttribute('text-anchor');
     const x = num(t, 'x');
@@ -47,7 +50,7 @@ function expectInsideViewBox(container: HTMLElement) {
     }
     expect(num(t, 'y')).toBeGreaterThan(0);
     expect(num(t, 'y')).toBeLessThan(H);
-    if (t.getAttribute('font-size')) expect(num(t, 'font-size')).toBeGreaterThanOrEqual(11);
+    if (font(t)) expect(font(t)).toBeGreaterThanOrEqual(11);
   }
   return { W, H };
 }
@@ -127,7 +130,7 @@ describe('BufferRenderer', () => {
     for (const cell of Array.from(container.querySelectorAll('[data-testid="buffer-cell"]'))) {
       const rect = cell.querySelector('rect') as Element;
       const text = cell.querySelector('text') as Element;
-      expect(GLYPH_WIDTH * num(text, 'font-size') * (text.textContent ?? '').length).toBeLessThanOrEqual(num(rect, 'width'));
+      expect(GLYPH_WIDTH * font(text) * (text.textContent ?? '').length).toBeLessThanOrEqual(num(rect, 'width'));
     }
   });
 
@@ -136,7 +139,7 @@ describe('BufferRenderer', () => {
     for (const cell of Array.from(container.querySelectorAll('[data-testid="buffer-cell"]'))) {
       const circle = cell.querySelector('circle') as Element;
       const text = cell.querySelector('text') as Element;
-      expect(GLYPH_WIDTH * num(text, 'font-size') * (text.textContent ?? '').length).toBeLessThanOrEqual(2 * num(circle, 'r'));
+      expect(GLYPH_WIDTH * font(text) * (text.textContent ?? '').length).toBeLessThanOrEqual(2 * num(circle, 'r'));
     }
   });
 
@@ -176,7 +179,7 @@ describe('BufferRenderer', () => {
       const minScale = 11 / SMALLEST_FONT;
       expect(Number(svg.getAttribute('data-fit-scale'))).toBeGreaterThanOrEqual(minScale);
       for (const t of Array.from(svg.querySelectorAll('text'))) {
-        const size = num(t, 'font-size') || 14;
+        const size = font(t) || 14;
         expect(size * minScale).toBeGreaterThanOrEqual(10.99);
       }
       expect(svg.getAttribute('aria-label')).toContain('mData');
