@@ -1,4 +1,5 @@
-/* The line height is set (not "normal", which the Thai UI font makes tall): meetHeightAt assumes it. */
+/* The line height is set (not "normal", which the Thai UI font makes tall): meetHeightAt assumes it. Text sizes come from
+   the text roles (data-viz-text, motion/text.ts); a chip's height follows its 15px value. */
 .root {
   padding: calc(0.75rem * var(--viz-fit, 1)) calc(0.5rem * var(--viz-fit, 1)) calc(1rem * var(--viz-fit, 1));
   overflow: auto;
@@ -20,14 +21,12 @@
 }
 
 .facts dt {
-  font-size: calc(0.75rem * var(--viz-fit-text, 1));
   font-weight: 600;
   color: var(--text-muted);
 }
 
 .facts dd {
   margin: 0;
-  font-size: calc(1rem * var(--viz-fit-text, 1));
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -35,7 +34,6 @@
 .note {
   margin: 0 0 calc(0.75rem * var(--viz-fit, 1));
   text-align: center;
-  font-size: calc(0.8125rem * var(--viz-fit-text, 1));
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -49,7 +47,6 @@
   align-items: baseline;
   gap: calc(0.5rem * var(--viz-fit, 1));
   margin: 0 0 calc(0.25rem * var(--viz-fit, 1));
-  font-size: calc(0.875rem * var(--viz-fit-text, 1));
 }
 
 .name {
@@ -64,7 +61,6 @@
 
 .sumsLabel {
   margin: 0 0 calc(0.375rem * var(--viz-fit, 1));
-  font-size: calc(0.75rem * var(--viz-fit-text, 1));
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -75,7 +71,6 @@
 }
 
 .empty {
-  font-size: calc(0.75rem * var(--viz-fit-text, 1));
   color: var(--text-muted);
 }
 
@@ -98,12 +93,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: calc(0.8125rem * 1.3 * var(--viz-fit-text, 1) + 0.25rem * var(--viz-fit, 1) + 4px);
+  height: calc(15px * 1.3 * var(--viz-fit-text, 1) + 0.25rem * var(--viz-fit, 1) + 4px);
   min-width: calc(2.25rem * var(--viz-fit, 1));
   padding: 0 calc(0.375rem * var(--viz-fit, 1));
   box-sizing: border-box;
   text-align: center;
-  font-size: calc(0.8125rem * var(--viz-fit-text, 1));
   font-weight: 600;
   color: var(--text-primary);
   background: var(--background-primary);
