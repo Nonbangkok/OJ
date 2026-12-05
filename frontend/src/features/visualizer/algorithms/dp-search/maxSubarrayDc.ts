@@ -235,7 +235,7 @@ function trace(input: MaxSubInput): Step<CallTreeView>[] {
     line: r.line,
     narration: r.narration,
     vars: r.vars,
-    view: { nodes: nodeList(r.states, r.values), strip: { label: 'a', cells: r.strip, dividerBefore: r.divider }, note: null },
+    view: { nodes: nodeList(r.states, r.values), strip: { label: 'a', cells: r.strip, dividerBefore: r.divider, sides: true }, note: null },
   }));
   steps.push({
     line: [L.out],
@@ -243,7 +243,7 @@ function trace(input: MaxSubInput): Step<CallTreeView>[] {
     vars: { answer, stack: stackVar([]) },
     view: {
       nodes: nodeList(rest, value),
-      strip: { label: 'a', cells: stripFor(first, () => 'range'), dividerBefore: null },
+      strip: { label: 'a', cells: stripFor(first, () => 'range'), dividerBefore: null, sides: true },
       note: null,
     },
   });

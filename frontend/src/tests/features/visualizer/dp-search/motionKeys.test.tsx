@@ -65,9 +65,12 @@ describe('dp-search motion keys', () => {
   });
 
   it('works out the Meet drawing height from how the chips wrap', () => {
-    const wide = meetHeightAt([16, 16], 1, 1200);
-    const narrow = meetHeightAt([16, 16], 1, 300);
+    const halves = [{ count: 16, chars: 2 }, { count: 16, chars: 2 }];
+    const wide = meetHeightAt(halves, 1, 1, 1200);
+    const narrow = meetHeightAt(halves, 1, 1, 300);
     expect(narrow).toBeGreaterThan(wide);
-    expect(meetHeightAt([16, 16], 2, 1200)).toBeGreaterThan(wide);
+    expect(meetHeightAt(halves, 1.5, 1.5, 1200)).toBeGreaterThan(wide);
+    // Longer sums make wider chips, which wrap sooner.
+    expect(meetHeightAt([{ count: 16, chars: 4 }, { count: 16, chars: 4 }], 1, 1, 300)).toBeGreaterThan(narrow);
   });
 });

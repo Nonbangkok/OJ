@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
-import { FitSvg } from '../../motion';
-import { fillVars, useWrapFill } from '../dp-search/fill';
+import { FitSvg, vizFont } from '../../motion';
+import { fillVars, roleSize, useWrapFill } from '../dp-search/fill';
 import styles from './SweepRenderer.module.css';
 
 export interface SweepEvent {
@@ -87,33 +87,49 @@ export function queryRows(centres: number[]): number[] {
   return rows;
 }
 
-/** Size at scale 1 (CSS px) of what is under the svg: counters, sets, and the wrapping event chips. */
-const COUNTERS_PX = 8 + 22;
-const SET_PX = 8 + 26;
-const EVENT_ROW_PX = 24 + 4;
-const EVENTS_MARGIN_PX = 8;
+/**
+ * Text roles (motion/text.ts): an event chip and a set's chip are 12px values; the axis numbers, the intervals'
+ * numbers, the rooms, the queries and "x = 3" (12 units in the svg), the counters (cur = 2) and a set's name are 12px
+ * labels, so a label never outgrows the chips (it stops at 16px, they grow on); "empty" is a note. The bars are the
+ * drawing: the event list under them reads a step quieter.
+ */
+const CHIP_BASE = 12;
+const SVG_LABEL = vizFont(CHIP_BASE);
+const COUNTER_BASE = CHIP_BASE;
+const COUNTER_FONT = vizFont(COUNTER_BASE);
+const CHIP_FONT = vizFont(CHIP_BASE);
+
+/** Size at box scale `f`, text scale `t` (CSS px) of what is under the svg: counters, sets, and the wrapping event chips (line height 1.3, set in the CSS). */
+const LINE = 1.3;
 const PAD_Y_PX = 24;
 const PAD_X_PX = 16;
-const EVENT_CHAR_PX = 8;
-const EVENT_PAD_PX = 18;
+const EVENT_CHAR_EM = 0.6;
 
-/** The drawing's height at `fit` in a canvas `width` wide; Infinity when the svg alone is wider than the canvas. */
-export function sweepHeightAt(svgH: number, eventChars: number[], sets: number, fit: number, width: number): number {
+/** The drawing's height at box scale `fit` (text scale `t`) in a canvas `width` wide; Infinity when the svg alone is wider than the canvas. */
+export function sweepHeightAt(svgH: number, eventChars: number[], sets: number, fit: number, width: number, t: number = fit): number {
   if ((W + PAD_X_PX) * fit > width) return Infinity;
+  const chip = roleSize.value(CHIP_BASE, t);
   // The chips wrap within the svg's width (see .events).
   const inner = W * fit;
   let rows = eventChars.length > 0 ? 1 : 0;
   let used = 0;
   for (const chars of eventChars) {
-    const w = (chars * EVENT_CHAR_PX + EVENT_PAD_PX + 4) * fit;
+    const w = chars * chip * EVENT_CHAR_EM + 12 * fit + 4 + 4 * fit;
     if (used > 0 && used + w > inner) {
       rows += 1;
       used = 0;
     }
     used += w;
   }
-  return (PAD_Y_PX + svgH + COUNTERS_PX + sets * SET_PX + (rows > 0 ? EVENTS_MARGIN_PX + rows * EVENT_ROW_PX : 0)) * fit;
+  const counters = 8 * fit + roleSize.label(COUNTER_BASE, t) * LINE;
+  // A set is as tall with its chips as with its "empty" note (see .set).
+  const set = 8 * fit + Math.max(chip, roleSize.note()) * LINE + 4;
+  const eventRow = chip * LINE + 2 * fit + 4 + 4 * fit;
+  return (PAD_Y_PX + svgH) * fit + counters + sets * set + (rows > 0 ? 8 * fit + rows * eventRow : 0);
 }
+
+/** The text scale at box scale `f`, as useWrapFill clamps it for the chips' base. */
+const textAt = (f: number) => Math.min(26 / CHIP_BASE, Math.max(11 / CHIP_BASE, f));
 
 /** Intervals as bars on a number line, event ticks on the axis, and the sweep line. */
 export default function SweepRenderer({ view }: { view: SweepView }) {
@@ -136,9 +152,9 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
     ? view.eventChars
     : Array.from({ length: eventCount }, (_, i) => (events[i] ? eventText(events[i]).length : 7));
   const setSlots = Math.max(view.setSlots ?? 0, (sets ?? []).length);
-  const scales = useWrapFill((fit, width) => sweepHeightAt(H, eventChars, setSlots, fit, width), {
-    smallestPx: 13,
-    largestPx: 15,
+  const scales = useWrapFill((fit, width) => sweepHeightAt(H, eventChars, setSlots, fit, width, textAt(fit)), {
+    smallestPx: CHIP_BASE,
+    largestPx: CHIP_BASE,
     // The svg's width binds too, on phones as well: it shrinks (to the 11px floor) before the canvas scrolls.
     widthAt: (fit) => (W + PAD_X_PX) * fit,
   });
@@ -168,7 +184,7 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
           <g key={x}>
             <line x1={sx(x)} x2={sx(x)} y1={axisY} y2={axisY + 4} className={styles.tick} />
             {x % labelEvery === 0 && (
-              <text x={sx(x)} y={axisY + 18} textAnchor="middle" className={styles.label}>{x}</text>
+              <text x={sx(x)} y={axisY + 18} textAnchor="middle" className={styles.label} data-viz-text="label" style={SVG_LABEL}>{x}</text>
             )}
           </g>
         ))}
@@ -181,9 +197,9 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
               <line x1={sx(p.l)} x2={sx(p.r)} y1={y} y2={y} className={styles.bar} data-x2={sx(p.r)} data-y2={y} data-motion-key={`bar-${idx}`} data-motion-value={state} />
               <circle cx={sx(p.l)} cy={y} r={4} className={styles.end} />
               <circle cx={sx(p.r)} cy={y} r={4} className={styles.end} />
-              <text x={sx(p.l) - 8} y={y + 4} textAnchor="end" className={styles.label}>{idx + 1}</text>
+              <text x={sx(p.l) - 8} y={y + 4} textAnchor="end" className={styles.label} data-viz-text="label" style={SVG_LABEL}>{idx + 1}</text>
               {labels && labels[idx] !== null && labels[idx] !== undefined && idx < shown && (
-                <text x={sx(p.r) + 8} y={y + 4} className={styles.roomLabel} data-testid="sweep-label" data-motion-key={`room-${idx}`} data-motion-value={String(labels[idx])}>{labels[idx]}</text>
+                <text x={sx(p.r) + 8} y={y + 4} className={styles.roomLabel} data-viz-text="label" style={SVG_LABEL} data-testid="sweep-label" data-motion-key={`room-${idx}`} data-motion-value={String(labels[idx])}>{labels[idx]}</text>
               )}
             </g>
           );
@@ -199,6 +215,8 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
               y={axisY - 11 - 16 * qRows[qi]}
               textAnchor="middle"
               className={styles.queryLabel}
+              data-viz-text="label"
+              style={SVG_LABEL}
               data-testid="sweep-query-label"
               data-row={qRows[qi]}
               data-motion-key={`query-label-${qr.id}`}
@@ -212,26 +230,26 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
         {sweepX !== null && (
           <g data-testid="sweep-position" data-x={sweepX}>
             <line x1={sx(sweepX)} x2={sx(sweepX)} y1={TOP - 14} y2={axisY} className={styles.sweep} data-x2={sx(sweepX)} data-y2={axisY} data-motion-key="sweep-line" />
-            <text x={clampX(sx(sweepX), 26)} y={TOP - 18} textAnchor="middle" className={styles.sweepLabel} data-motion-key="sweep-label">x = {sweepX}</text>
+            <text x={clampX(sx(sweepX), 26)} y={TOP - 18} textAnchor="middle" className={styles.sweepLabel} data-viz-text="label" style={SVG_LABEL} data-motion-key="sweep-label">x = {sweepX}</text>
           </g>
         )}
       </FitSvg>
-      <div className={styles.counters} data-testid="sweep-counters">
+      <div className={styles.counters} data-testid="sweep-counters" data-viz-text="label" style={COUNTER_FONT}>
         {(counters ?? [{ label: 'cur', value: cur }, { label: 'best', value: best }]).map((c) => (
           <span key={c.label}>{c.label} = {c.value}</span>
         ))}
       </div>
       {(sets ?? []).map((st) => (
         <div key={st.name} className={styles.set} data-testid="sweep-set">
-          <span>{st.name}</span>
-          {st.items.length === 0 && <i>empty</i>}
-          {st.items.map((it) => <b key={it} data-motion-key={`${st.name}-${it}`}>{it}</b>)}
+          <span data-viz-text="label" style={CHIP_FONT}>{st.name}</span>
+          {st.items.length === 0 && <i data-viz-text="note">empty</i>}
+          {st.items.map((it) => <b key={it} data-motion-key={`${st.name}-${it}`} data-viz-text="value" style={CHIP_FONT}>{it}</b>)}
         </div>
       ))}
       {Array.from({ length: spareSets }, (_, i) => (
         <div key={`spare-${i}`} className={styles.set} aria-hidden="true" style={hidden}>
-          <span>set</span>
-          <b>0</b>
+          <span data-viz-text="label" style={CHIP_FONT}>set</span>
+          <b data-viz-text="value" style={CHIP_FONT}>0</b>
         </div>
       ))}
       <ul className={styles.events} aria-label="Events (position, type)" style={{ width: Math.round(W * scales.fit) }}>
@@ -247,13 +265,15 @@ export default function SweepRenderer({ view }: { view: SweepView }) {
               data-type={e.type}
               data-motion-key={`event-${key}`}
               data-motion-value={state}
+              data-viz-text="value"
+              style={CHIP_FONT}
             >
               {eventText(e)}
             </li>
           );
         })}
         {spareChips.map((chars, i) => (
-          <li key={`spare-${i}`} className={styles.event} aria-hidden="true" style={hidden}>
+          <li key={`spare-${i}`} className={styles.event} aria-hidden="true" data-viz-text="value" style={{ ...CHIP_FONT, ...hidden }}>
             {'0'.repeat(chars)}
           </li>
         ))}

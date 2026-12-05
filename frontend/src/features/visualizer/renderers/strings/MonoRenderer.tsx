@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
-import { fillVars, useWrapFill } from '../dp-search/fill';
+import { vizFont } from '../../motion';
+import { fillVars, roleSize, useWrapFill } from '../dp-search/fill';
 import styles from './MonoRenderer.module.css';
 
 /** One step of a monotonic stack or deque: the array, the structure of indices, and what just left it. */
@@ -51,6 +52,22 @@ const hidden = { visibility: 'hidden' } as const;
 const LINE = 1.2;
 const CHAR = 0.6;
 
+/**
+ * Text roles (motion/text.ts): an array value is a 16px value (40% of its 2.5rem cell), the answers, the chips' values
+ * and the outputs 14px values; the pointer, the indices, the pop tags, the row names and the structure's ends are 12px
+ * labels (the structure's name 13px); "empty" and "none yet" are notes (13px at every size).
+ */
+const CELL_BASE = 16;
+const VALUE_BASE = 14;
+const LABEL_BASE = 12;
+const NAME_BASE = 13;
+const CELL_FONT = vizFont(CELL_BASE);
+const VALUE_FONT = vizFont(VALUE_BASE);
+const LABEL_FONT = vizFont(LABEL_BASE);
+const NAME_FONT = vizFont(NAME_BASE);
+/** The text scale at box scale `f`, as useWrapFill clamps it for these bases. */
+const textAt = (f: number) => Math.min(26 / CELL_BASE, Math.max(11 / LABEL_BASE, f));
+
 export interface MonoDims {
   n: number;
   answers: number;
@@ -78,20 +95,22 @@ export const monoWidthAt = (n: number, f: number): number => (n * 44 - 4 + 16) *
 
 /** The drawing's height at box scale `f`, text scale `t`, in a canvas `width` wide. */
 export function monoHeightAt(d: MonoDims, f: number, t: number, width: number): number {
-  const text = (px: number) => px * t * LINE;
-  const tag = Math.max(16 * f, text(12));
+  const label = roleSize.label(LABEL_BASE, t);
+  const name = roleSize.label(NAME_BASE, t);
+  const value = roleSize.value(VALUE_BASE, t);
+  const tag = Math.max(16 * f, label * LINE);
   const inner = width - 16 * f;
-  let h = 32 * f + tag + 40 * f + 2 * f + text(12) + tag;
-  h += d.answers * (4 * f + Math.max(24 * f, text(13)) + 2 + 4 * f + text(12));
-  const chipW = Math.max(32 * f, 3 * 14 * t * CHAR) + 12 * f + 4;
-  const chipH = 4 * f + 4 + text(14) + text(12);
-  const structLines = lines(text(13) * 2 + 6 * f + 6 * 12 * t * CHAR + 6 * f, Math.max(1, d.chips) + 1, chipW, 6 * f, inner);
+  let h = 32 * f + tag + 40 * f + 2 * f + label * LINE + tag;
+  h += d.answers * (4 * f + Math.max(24 * f, value * LINE) + 2 + 4 * f + label * LINE);
+  const chipW = Math.max(32 * f, 3 * value * CHAR) + 12 * f + 4;
+  const chipH = 4 * f + 4 + (value + label) * LINE;
+  const structLines = lines(3 * name * CHAR + 6 * f + 6 * label * CHAR + 6 * f, Math.max(1, d.chips) + 1, chipW, 6 * f, inner);
   h += 12 * f + structLines * chipH + (structLines - 1) * 6 * f;
   if (d.queue) {
-    h += 10 * f + 4 * f + text(12);
-    const outW = 28 * f + 12 * f + 4;
-    const outH = 4 * f + 4 + 16 * LINE;
-    const outLines = lines(3 * 13 * t * CHAR + 6 * f, Math.max(1, d.outputs), outW, 6 * f, inner);
+    h += 10 * f + 4 * f + label * LINE;
+    const outW = Math.max(28 * f, 3 * value * CHAR) + 12 * f + 4;
+    const outH = 4 * f + 4 + value * LINE;
+    const outLines = lines(3 * name * CHAR + 6 * f, Math.max(1, d.outputs), outW, 6 * f, inner);
     h += 12 * f + outLines * outH + (outLines - 1) * 6 * f;
   }
   return h;
@@ -108,10 +127,9 @@ export default function MonoRenderer({ view }: { view: MonoView }) {
     chips: Math.max(struct.length, reserve?.struct ?? 0),
     outputs: Math.max(outputs?.length ?? 0, reserve?.outputs ?? 0),
   };
-  const textAt = (f: number) => Math.min(28 / 16, Math.max(11 / 12, f));
   const scales = useWrapFill((f, width) => monoHeightAt(dims, f, textAt(f), width), {
-    smallestPx: 12,
-    largestPx: 16,
+    smallestPx: LABEL_BASE,
+    largestPx: CELL_BASE,
     minFit: 0.7,
     widthAt: (f) => monoWidthAt(n, f),
   });
@@ -136,12 +154,12 @@ export default function MonoRenderer({ view }: { view: MonoView }) {
           const outWindow = window !== null && !inWindow;
           return (
             <div key={i} className={styles.slot} data-index={i} data-window={inWindow ? 'in' : outWindow ? 'out' : undefined}>
-              <div className={styles.tag}>
+              <div className={styles.tag} data-viz-text="label" style={LABEL_FONT}>
                 {i === current && <span className={styles.pointer} data-motion-key="ptr-i">i</span>}
               </div>
-              <div className={styles.cell} data-testid="mono-cell" data-state={stateOf(i)} data-motion-key={`cell-${i}`} data-motion-value={stateOf(i)}>{v}</div>
-              <div className={styles.index}>{i}</div>
-              <div className={styles.tag} data-testid="mono-pop">{popped.includes(i) ? poppedLabel : ''}</div>
+              <div className={styles.cell} data-testid="mono-cell" data-state={stateOf(i)} data-motion-key={`cell-${i}`} data-motion-value={stateOf(i)} data-viz-text="value" style={CELL_FONT}>{v}</div>
+              <div className={styles.index} data-viz-text="label" style={LABEL_FONT}>{i}</div>
+              <div className={styles.tag} data-testid="mono-pop" data-viz-text="label" style={LABEL_FONT}>{popped.includes(i) ? poppedLabel : ''}</div>
               {rowsOfAnswers.map((row) => (
                 <div
                   key={row.label}
@@ -150,6 +168,8 @@ export default function MonoRenderer({ view }: { view: MonoView }) {
                   data-set={row.values[i] !== null ? 'yes' : 'no'}
                   data-motion-key={`answer-${row.label}-${i}`}
                   data-motion-value={String(row.values[i] ?? '')}
+                  data-viz-text="value"
+                  style={VALUE_FONT}
                 >
                   {row.values[i] === null ? '' : row.values[i]}
                 </div>
@@ -159,7 +179,7 @@ export default function MonoRenderer({ view }: { view: MonoView }) {
         })}
       </div>
       {rowsOfAnswers.map((row) => (
-        <div key={row.label} className={styles.rowLabel}>{row.label}</div>
+        <div key={row.label} className={styles.rowLabel} data-viz-text="label" style={LABEL_FONT}>{row.label}</div>
       ))}
       {outputs && (
         <div className={styles.windowLane}>
@@ -173,44 +193,44 @@ export default function MonoRenderer({ view }: { view: MonoView }) {
         </div>
       )}
       {window ? (
-        <div className={styles.rowLabel} data-testid="mono-window">
+        <div className={styles.rowLabel} data-testid="mono-window" data-viz-text="label" style={LABEL_FONT}>
           window [{window[0]}, {window[1]}]
         </div>
       ) : (
         reserve?.window && (
-          <div className={styles.rowLabel} aria-hidden="true" style={hidden}>
+          <div className={styles.rowLabel} aria-hidden="true" data-viz-text="label" style={{ ...LABEL_FONT, ...hidden }}>
             window [0, 0]
           </div>
         )
       )}
       <div className={styles.struct} data-testid="mono-struct" data-kind={structKind}>
-        <span className={styles.structName}>{structName}</span>
-        <span className={styles.end}>{structKind === 'stack' ? 'bottom' : 'front'}</span>
-        {struct.length === 0 && <span className={styles.empty}>empty</span>}
+        <span className={styles.structName} data-viz-text="label" style={NAME_FONT}>{structName}</span>
+        <span className={styles.end} data-viz-text="label" style={LABEL_FONT}>{structKind === 'stack' ? 'bottom' : 'front'}</span>
+        {struct.length === 0 && <span className={styles.empty} data-viz-text="note">empty</span>}
         {struct.map((idx, p) => (
           <span key={`${idx}`} className={styles.chip} data-testid="mono-chip" data-top={p === struct.length - 1 ? 'yes' : 'no'} data-motion-key={`chip-${idx}`}>
-            <b>{a[idx]}</b>
-            <i>{idx}</i>
+            <b data-viz-text="value" style={VALUE_FONT}>{a[idx]}</b>
+            <i data-viz-text="label" style={LABEL_FONT}>{idx}</i>
           </span>
         ))}
-        <span className={styles.end}>{structKind === 'stack' ? 'top' : 'back'}</span>
+        <span className={styles.end} data-viz-text="label" style={LABEL_FONT}>{structKind === 'stack' ? 'top' : 'back'}</span>
         {/* The room of the fullest structure of the trace, after its end label: the row wraps the same on every step. */}
         {Array.from({ length: spareChips }, (_, i) => (
           <span key={`spare-${i}`} className={styles.chip} aria-hidden="true" style={hidden}>
-            <b>0</b>
-            <i>0</i>
+            <b data-viz-text="value" style={VALUE_FONT}>0</b>
+            <i data-viz-text="label" style={LABEL_FONT}>0</i>
           </span>
         ))}
       </div>
       {outputs && (
         <div className={styles.outputs} data-testid="mono-outputs">
-          <span className={styles.structName}>max</span>
-          {outputs.length === 0 && <span className={styles.empty}>none yet</span>}
+          <span className={styles.structName} data-viz-text="label" style={NAME_FONT}>max</span>
+          {outputs.length === 0 && <span className={styles.empty} data-viz-text="note">none yet</span>}
           {outputs.map((o, p) => (
-            <span key={p} className={styles.out} data-motion-key={`out-${p}`}>{o}</span>
+            <span key={p} className={styles.out} data-motion-key={`out-${p}`} data-viz-text="value" style={VALUE_FONT}>{o}</span>
           ))}
           {Array.from({ length: spareOutputs }, (_, i) => (
-            <span key={`spare-${i}`} className={styles.out} aria-hidden="true" style={hidden}>0</span>
+            <span key={`spare-${i}`} className={styles.out} aria-hidden="true" data-viz-text="value" style={{ ...VALUE_FONT, ...hidden }}>0</span>
           ))}
         </div>
       )}
