@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type FocusEvent } from 'react';
+import { useLayoutEffect, useRef, type FocusEvent, type ReactNode } from 'react';
 import { Pause, Play, SkipBack, SkipForward, CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { VISUALIZER } from '../../../config/constants';
 import { SegmentedControl } from '../../../components/ui/SegmentedControl';
@@ -7,7 +7,12 @@ import styles from './Panels.module.css';
 
 const SPEED_OPTIONS = VISUALIZER.SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }));
 
-export function PlayerBar({ player, total }: { player: Player; total: number }) {
+/**
+ * Transport and scrubber on one row; speed and `children` (the viewer's input buttons) after them. The bar lays itself
+ * out by its own width: on a narrow stage the settings take a second row (speed left, the rest right, wrapping on a
+ * phone), on a wide one everything is a single row.
+ */
+export function PlayerBar({ player, total, children }: { player: Player; total: number; children?: ReactNode }) {
   const lastIndex = Math.max(total - 1, 0);
   const index = Math.min(player.index, lastIndex);
   const atStart = index === 0;
@@ -32,39 +37,44 @@ export function PlayerBar({ player, total }: { player: Player; total: number }) 
 
   return (
     <div className={styles.player}>
-      {/* data-viz-transport: Space on these controls toggles play (Viewer's shortcut handler). */}
-      <div className={styles.transport} data-viz-transport="">
-        <button ref={firstRef} type="button" className={styles.iconBtn} aria-label="First" disabled={atStart} onClick={player.first} onBlur={onTransportBlur}><SkipBack aria-hidden="true" /></button>
-        <button ref={prevRef} type="button" className={styles.iconBtn} aria-label="Previous" disabled={atStart} onClick={player.prev} onBlur={onTransportBlur}><CaretLeft aria-hidden="true" /></button>
-        <button
-          ref={playRef}
-          type="button"
-          className={`${styles.iconBtn} ${styles.playBtn}`}
-          aria-label={player.playing ? 'Pause' : 'Play'}
-          onClick={player.toggle}
-        >
-          {player.playing ? <Pause weight="fill" aria-hidden="true" /> : <Play weight="fill" aria-hidden="true" />}
-        </button>
-        <button ref={nextRef} type="button" className={styles.iconBtn} aria-label="Next" disabled={atEnd} onClick={player.next} onBlur={onTransportBlur}><CaretRight aria-hidden="true" /></button>
-        <button ref={lastRef} type="button" className={styles.iconBtn} aria-label="Last" disabled={atEnd} onClick={player.last} onBlur={onTransportBlur}><SkipForward aria-hidden="true" /></button>
+      <div className={styles.playerGrid}>
+        {/* data-viz-transport: Space on these controls toggles play (Viewer's shortcut handler). */}
+        <div className={styles.transport} data-viz-transport="">
+          <button ref={firstRef} type="button" className={styles.iconBtn} aria-label="First" disabled={atStart} onClick={player.first} onBlur={onTransportBlur}><SkipBack aria-hidden="true" /></button>
+          <button ref={prevRef} type="button" className={styles.iconBtn} aria-label="Previous" disabled={atStart} onClick={player.prev} onBlur={onTransportBlur}><CaretLeft aria-hidden="true" /></button>
+          <button
+            ref={playRef}
+            type="button"
+            className={`${styles.iconBtn} ${styles.playBtn}`}
+            aria-label={player.playing ? 'Pause' : 'Play'}
+            onClick={player.toggle}
+          >
+            {player.playing ? <Pause weight="fill" aria-hidden="true" /> : <Play weight="fill" aria-hidden="true" />}
+          </button>
+          <button ref={nextRef} type="button" className={styles.iconBtn} aria-label="Next" disabled={atEnd} onClick={player.next} onBlur={onTransportBlur}><CaretRight aria-hidden="true" /></button>
+          <button ref={lastRef} type="button" className={styles.iconBtn} aria-label="Last" disabled={atEnd} onClick={player.last} onBlur={onTransportBlur}><SkipForward aria-hidden="true" /></button>
+        </div>
+        <input
+          type="range"
+          className={styles.scrubber}
+          data-viz-transport=""
+          aria-label="Step"
+          min={0}
+          max={lastIndex}
+          value={index}
+          aria-valuetext={`Step ${index + 1} of ${Math.max(total, 1)}`}
+          onChange={(e) => player.setIndex(Number(e.target.value))}
+        />
+        <div className={styles.settings}>
+          <SegmentedControl
+            aria-label="Speed"
+            options={SPEED_OPTIONS}
+            value={String(player.speed)}
+            onChange={(v) => player.setSpeed(Number(v))}
+          />
+          {children && <div className={styles.extra}>{children}</div>}
+        </div>
       </div>
-      <input
-        type="range"
-        className={styles.scrubber}
-        data-viz-transport=""
-        aria-label="Step"
-        min={0}
-        max={lastIndex}
-        value={index}
-        aria-valuetext={`Step ${index + 1} of ${Math.max(total, 1)}`}
-        onChange={(e) => player.setIndex(Number(e.target.value))}
-      />
-      <SegmentedControl
-        aria-label="Speed"
-        options={SPEED_OPTIONS}
-        value={String(player.speed)}
-        onChange={(v) => player.setSpeed(Number(v))}
-      />
     </div>
   );
 }

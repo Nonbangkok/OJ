@@ -184,9 +184,9 @@ function Graphic({ shape, prev }: { shape: Shape; prev?: Shape }): ReactNode {
 }
 
 /**
- * Variables as graphics: scalars are name/value chips, arrays and containers are rows of cells and a
+ * Variables as graphics: scalars are name-over-value readouts, arrays and containers are rows of cells and a
  * matrix is a small grid. Whatever differs from the previous step is marked by shape as well as
- * colour (a thicker outline, a bar under the cell, a dot by the name) and says "changed" to screen
+ * colour (a thicker outline, a bar under the value, a dot by the name) and says "changed" to screen
  * readers, which read each drawing as text while its cells stay hidden from them.
  */
 export function VariablesPanel({ vars, prev, labelledBy }: VariablesPanelProps) {
@@ -201,7 +201,10 @@ export function VariablesPanel({ vars, prev, labelledBy }: VariablesPanelProps) 
         if (shape.kind === 'scalar') {
           return (
             <div key={name} className={styles.chip} data-var={name} data-changed={on(changed)} data-motion-key={`chip:${name}`} data-motion-value={formatScalar(shape.value)}>
-              <dt className={styles.varName}>{name}</dt>
+              <dt className={styles.varName}>
+                {changed && <span className={styles.changeDot} aria-hidden="true" />}
+                {name}
+              </dt>
               <dd className={styles.chipValue}>
                 {formatScalar(shape.value)}
                 {changed && <span className={styles.srOnly}> (changed)</span>}

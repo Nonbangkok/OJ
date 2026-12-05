@@ -129,8 +129,7 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
           <div className={styles.narration}>
             <Narration index={player.index} total={steps.length} text={step?.narration ?? ''} playing={player.playing} sizers={narrationSizers} />
           </div>
-          <div className={styles.controls}>
-            <PlayerBar player={player} total={steps.length} />
+          <PlayerBar player={player} total={steps.length}>
             <div className={styles.inputActions}>
               <ActionMenu
                 label="Examples"
@@ -153,7 +152,7 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
                 Edit input
               </Button>
             </div>
-          </div>
+          </PlayerBar>
         </div>
         <div className={styles.side}>
           <details className={`${styles.panel} ${styles.code}`} open={panelsOpen}>

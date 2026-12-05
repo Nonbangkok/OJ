@@ -51,13 +51,13 @@
   padding: 0;
 }
 
-/* Variables: chips for scalars, rows of cells for arrays and containers, a grid for a matrix. */
+/* Variables: readouts for scalars, rows of cells for arrays and containers, a grid for a matrix. */
 .vars {
   margin: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px 24px;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
   font-size: 0.8125rem;
@@ -70,33 +70,37 @@
   color: var(--text-muted);
 }
 
-/* Name and value sit on the chip's vertical centre, in the changed state too (its thicker border takes the padding's place). */
+/* A scalar is a readout, not a control: its name as a small label over its value, with no box around it, so it
+   never reads as a button. The same name-over-value order as the drawings below it. */
 .chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 1.9rem;
-  line-height: 1.4;
-  padding: 3px 10px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  background: var(--background-primary);
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 2.5rem;
+}
+
+.chip .varName {
+  font-size: 0.6875rem;
+  line-height: 1.2;
 }
 
 .chipValue {
   margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 
-/* Changed since the previous step: a thicker accent outline and a bold value, not colour alone. */
-.chip[data-changed] {
-  border: 2px solid var(--viz-changed);
-  padding: 2px 9px;
+/* Changed since the previous step: a dot by the name, a bold value and a bar under it, as on a changed cell; not colour alone. */
+.chip[data-changed] .varName {
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 .chip[data-changed] .chipValue {
   font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--viz-changed);
 }
 
 .varBlock {
@@ -260,11 +264,58 @@
   content: attr(data-text);
 }
 
+/* The bar is a size container so it can lay itself out by the width it gets (see PlayerBar). */
 .player {
+  container: viz-player / inline-size;
+}
+
+.playerGrid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'transport scrubber'
+    'settings settings';
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.playerGrid > .transport {
+  grid-area: transport;
+}
+
+.playerGrid > .scrubber {
+  grid-area: scrubber;
+  width: 100%;
+  min-width: 0;
+}
+
+.settings {
+  grid-area: settings;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 10px 12px;
+}
+
+/* Pushed to the right of the speed control; on a phone it wraps under it, still on the right. */
+.extra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@container viz-player (min-width: 50rem) {
+  .playerGrid {
+    grid-template-columns: auto minmax(8rem, 1fr) auto;
+    grid-template-areas: 'transport scrubber settings';
+  }
+
+  /* A divider between playback and the input buttons. */
+  .extra {
+    padding-left: 12px;
+    border-left: 1px solid var(--border-color);
+  }
 }
 
 .transport {
@@ -312,8 +363,6 @@
 }
 
 .scrubber {
-  flex: 1 1 160px;
-  min-width: 120px;
   accent-color: var(--accent-primary);
 }
 

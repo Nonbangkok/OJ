@@ -115,8 +115,13 @@
   max-height: clamp(16rem, 60dvh, 36rem);
 }
 
+/* Variables sit in a box of their own, like the code: a read-only readout, set apart from the player's buttons. */
 .varsBody {
   min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-secondary);
 }
 
 .panelTitle {
@@ -129,18 +134,15 @@
   cursor: pointer;
 }
 
-.controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+/* Examples and Edit input, inside the player bar's settings: one height and one text size, on one line. */
+.inputActions {
+  display: contents;
 }
 
-.inputActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.inputActions > button {
+  min-height: 2.1rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
 }
 
 /* Medium: a canvas of fixed height (a size container, so graph, tree and grid drawings fit it), so

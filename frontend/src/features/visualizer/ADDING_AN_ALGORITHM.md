@@ -54,7 +54,7 @@ each step (`[...row]`): steps are never mutated after they are pushed.
 ```ts
 type Scalar = string | number | boolean | null;
 type VarValue =
-  | Scalar                                            // a chip; null shows "-", Infinity shows "∞"
+  | Scalar                                            // a readout (name over value); null shows "-", Infinity shows "∞"
   | ReadonlyArray<Scalar>                             // indexed cells
   | { kind: 'array'; items; highlight?; marks? }      // arrayVar(items, { highlight: [i], marks: { lo, hi } })
   | { kind: 'queue' | 'stack' | 'deque'; items }      // queueVar / stackVar (bottom first) / dequeVar

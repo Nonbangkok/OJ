@@ -67,8 +67,9 @@ type VarValue =
 
 The panel draws each shape as follows:
 
-- **Scalars** are name/value chips. A value that changed since the previous
-  step is visibly marked.
+- **Scalars** are readouts: the name as a small label over the value, with
+  no box (an outlined chip read as a button next to the player's controls).
+  A value that changed since the previous step is visibly marked.
 - **Arrays** are a row of cells with small index labels. Highlighted cells
   are tinted, and marks become pointer labels above the cells.
 - **Queue, stack and deque** are cells with a "front" or "top" label.
@@ -192,3 +193,8 @@ Owner, after viewing the branch: the drawing is small next to its canvas box (tw
 
 ### Adoption waves (after the engine, in parallel, one per group of renderer folders)
 Each wave owns its renderer folders. For every renderer it uses `--viz-scale` / `FitSvg` so the default example fills the canvas per the goal above, and adds `data-motion-key` / `data-motion-value` to what moves or changes. Each wave adds a Playwright check of its entries at 1440×900 and 1280×800: the drawing fills the canvas, text is at least 11px, and there is no page side scroll. It also checks that motion runs on Next and not on Last. The trace, steps and shown code are untouched (the anti-goal still binds).
+
+### Owner round 3 (2026-12-05): variables next to the input buttons
+Owner, with a screenshot of the wide layout: the variable chips sat level with Examples and Edit input and looked like more buttons to press; lay it out so it reads well and is easy to use.
+- **Variables** sit in a box of their own (as the code does), and scalars are name-over-value readouts with no outline. A changed value gets a dot by its name, a bold value and a bar under it, as a changed cell does.
+- **Player controls** lay out by the bar's own width instead of wrapping wherever there was room: transport and scrubber on the first row, then speed on the left and Examples / Edit input on the right; one row (with a divider before the input buttons) when the bar is at least 50rem wide. Edit input matches the Examples trigger in height and text size and never wraps.
