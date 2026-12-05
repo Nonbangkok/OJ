@@ -6,7 +6,8 @@
  *                             full width; Code (full width, so long lines rarely scroll) above Variables;
  *   wide (>= 68rem)           the stage (canvas, narration, player) left, Code over Variables right,
  *                             filling the viewport height that is left; the code column is as wide
- *                             as the code, up to 48rem (about 80 columns of 14px code).
+ *                             as the code, up to 48rem (about 80 columns of 14px code), until the
+ *                             reader drags the splitter between them (CodeSplitter, --viz-code-col).
  */
 .page {
   container: viz-viewer / inline-size;
@@ -156,8 +157,11 @@
 
 @container viz-viewer (min-width: 68rem) {
   .layout {
-    /* The code column is as wide as the code (up to 48rem, about 80 columns); the stage takes the rest. */
-    grid-template-columns: minmax(26rem, 1fr) fit-content(48rem);
+    /* The code column is as wide as the code (up to 48rem, about 80 columns), or as wide as the reader dragged it
+       (--viz-code-col, set by CodeSplitter); the stage takes the rest, at least 26rem (VISUALIZER.STAGE_MIN_PX).
+       The middle column is the splitter (VISUALIZER.SPLITTER_PX), which is also the gap between them. */
+    grid-template-columns: minmax(26rem, 1fr) 16px var(--viz-code-col, fit-content(48rem));
+    column-gap: 0;
     /* The first screen holds the whole viewer: what is left under the header and the page padding. */
     height: max(32rem, calc(100dvh - 7rem));
   }

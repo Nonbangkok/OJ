@@ -1,8 +1,9 @@
-import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import { VISUALIZER } from '../../config/constants';
 import { ActionMenu, Button, InlineError } from '../../components/ui';
+import { CodeSplitter, codeColumnStyle, useCodeWidth } from './CodeSplitter';
 import { CanvasSizeContext, MotionLayer, motionDuration, useMeasureCanvas } from './motion';
 import { CodePanel } from './panels/CodePanel';
 import { InputDialog } from './panels/InputDialog';
@@ -83,6 +84,9 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
   const codeTitleId = useId();
   const varsTitleId = useId();
   const [panelsOpen] = useState(() => !startsFolded());
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const sideRef = useRef<HTMLDivElement>(null);
+  const [codeWidth, setCodeWidth] = useCodeWidth();
 
   const steps = useMemo(() => {
     const result = module.parse(input.text, input.options);
@@ -111,7 +115,7 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
 
   return (
     <>
-      <div className={styles.layout}>
+      <div ref={layoutRef} className={styles.layout} style={codeColumnStyle(codeWidth)}>
         <div className={styles.stage}>
           <div
             ref={canvasRef}
@@ -154,7 +158,8 @@ function LoadedViewer({ module }: { module: AnyAlgorithmModule }) {
             </div>
           </PlayerBar>
         </div>
-        <div className={styles.side}>
+        <CodeSplitter layoutRef={layoutRef} sideRef={sideRef} onChange={setCodeWidth} />
+        <div ref={sideRef} className={styles.side}>
           <details className={`${styles.panel} ${styles.code}`} open={panelsOpen}>
             <summary id={codeTitleId} className={styles.panelTitle}>Code</summary>
             <CodePanel code={code} lines={step?.line ?? []} labelledBy={codeTitleId} />

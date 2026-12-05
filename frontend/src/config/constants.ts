@@ -132,6 +132,16 @@ export const VISUALIZER = {
   MOTION_PULSE_SCALE: 1.15,
   /** The narration box is as tall as the longest of this many narrations of the trace (by length), on every step. */
   NARRATION_SIZERS: 4,
+  /**
+   * Wide layout splitter (CodeSplitter): the code column may be dragged between CODE_MIN_PX and what leaves the stage
+   * STAGE_MIN_PX (Viewer.module.css's minmax(26rem, 1fr)); arrows move it CODE_STEP_PX. The chosen width is kept in
+   * localStorage under CODE_WIDTH_KEY; double-click forgets it, and the column fits the code again.
+   */
+  CODE_MIN_PX: 288,
+  STAGE_MIN_PX: 416,
+  SPLITTER_PX: 16,
+  CODE_STEP_PX: 32,
+  CODE_WIDTH_KEY: 'oj.visualizer.codeWidth',
 } as const;
 
 /**

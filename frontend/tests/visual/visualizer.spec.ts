@@ -108,6 +108,49 @@ test.describe('algorithm visualizer', () => {
       ]) expect(Math.abs(a - b)).toBeLessThan(0.5);
       await shot(page, 'visualizer-bfs-wide-dark');
     });
+
+    test('the splitter resizes the code column, keeps it, and fits the code again', async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto('/visualizer/binary-exponentiation');
+      await expect(page.getByText(/^Step 1\//)).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const splitter = page.getByRole('separator', { name: 'Resize code panel' });
+      const canvas = page.getByRole('region', { name: 'Visualization' });
+      const code = page.locator('details', { has: page.getByText('Code', { exact: true }) });
+      const width = async (locator: typeof canvas) => (await locator.boundingBox())!.width;
+      const fitted = await width(code);
+
+      // Drag the handle 200px right: the code narrows by that much, the canvas widens by it.
+      const handle = (await splitter.boundingBox())!;
+      const canvasBefore = await width(canvas);
+      await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(handle.x + handle.width / 2 + 200, handle.y + handle.height / 2, { steps: 8 });
+      await page.mouse.up();
+      expect(Math.abs(await width(code) - (fitted - 200))).toBeLessThan(2);
+      expect(Math.abs(await width(canvas) - (canvasBefore + 200))).toBeLessThan(2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+      // Kept across a reload.
+      const dragged = await width(code);
+      await page.reload();
+      await expect(page.getByText(/^Step 1\//)).toBeVisible();
+      expect(Math.abs(await width(code) - dragged)).toBeLessThan(2);
+
+      // Keys: Left widens the code; the step shortcuts do not fire.
+      await splitter.focus();
+      await page.keyboard.press('ArrowLeft');
+      expect(Math.abs(await width(code) - (dragged + 32))).toBeLessThan(2);
+      await expect(page.getByText(/^Step 1\//)).toBeVisible();
+      // The stage keeps at least 26rem, however far the handle goes.
+      await page.keyboard.press('End');
+      expect(await width(canvas)).toBeGreaterThanOrEqual(416 - 1);
+
+      // Double-click: the column fits the code again, and nothing is kept.
+      await splitter.dblclick();
+      expect(Math.abs(await width(code) - fitted)).toBeLessThan(2);
+      expect(await page.evaluate(() => window.localStorage.getItem('oj.visualizer.codeWidth'))).toBeNull();
+    });
   });
 
   /**

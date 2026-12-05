@@ -205,3 +205,9 @@ Owner, with screenshots (state-space search, binary search on the answer, fracti
 - **Text roles** (`data-viz-text`, `motion/text.ts`, rules in `MotionLayer.module.css`): `value` (inside a shape) grows with the drawing to 26px; `label` (index, pointer, axis, weight, readout) grows to 16px and never past the values; `note` (caption, legend) is 13px at every size. The drawing's fit is bounded by its values only.
 - **Guard** (catalog spec): every canvas text has a role; each role stays in its band; on desktop the largest value is at least 14px unless listed with a reason.
 - Adopted by the shared renderers, then by four waves over the renderer folders.
+
+### Owner round 5 (2026-12-05): resizable code column
+Owner, with a screenshot (binary exponentiation, wide layout): let the reader change the widths of the visualization and the code; the code is a little too wide.
+- **Splitter** (`CodeSplitter.tsx`, wide layout only): a handle between the stage and the code column (the layout's middle column, 16px). Drag it, or focus it and use the arrows (Left widens the code, Right narrows it, 32px a press; Home and End go to the bounds). The code column stays between 288px and what leaves the stage 26rem; a CSS clamp keeps that bound when the viewer later gets narrower. Double-click or Enter makes the column fit the code again.
+- The chosen width is kept in `localStorage` (`oj.visualizer.codeWidth`) for every entry; until one is chosen the column fits the code as before (up to 48rem).
+- Playwright: `visualizer.spec.ts` drags it at 1440, checks the code and canvas widths, the reload, the keys, the stage bound and the reset.
