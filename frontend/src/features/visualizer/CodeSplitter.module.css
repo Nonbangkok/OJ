@@ -1,0 +1,59 @@
+/* The handle between the stage and the code column: only in the wide layout (Viewer.module.css), where it is the
+   layout's middle column (VISUALIZER.SPLITTER_PX wide). A short grip shows it is there; hover, focus and a drag
+   light the whole line. */
+.splitter {
+  display: none;
+}
+
+@container viz-viewer (min-width: 68rem) {
+  .splitter {
+    position: relative;
+    display: block;
+    min-height: 0;
+    cursor: col-resize;
+    touch-action: none;
+  }
+
+  .splitter::before,
+  .splitter::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    border-radius: 999px;
+    transform: translateX(-50%);
+    transition: background-color 0.12s ease;
+  }
+
+  /* The line, full height. */
+  .splitter::before {
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: transparent;
+  }
+
+  /* The grip, in the middle. */
+  .splitter::after {
+    top: 50%;
+    width: 4px;
+    height: 2.5rem;
+    margin-top: -1.25rem;
+    background: var(--border-color);
+  }
+
+  .splitter:hover::before,
+  .splitter:focus-visible::before,
+  .dragging::before {
+    background: var(--accent-primary);
+  }
+
+  .splitter:hover::after,
+  .splitter:focus-visible::after,
+  .dragging::after {
+    background: var(--accent-primary);
+  }
+
+  .splitter:focus-visible {
+    outline: none;
+  }
+}

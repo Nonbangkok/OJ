@@ -97,7 +97,61 @@ export const VISUALIZER = {
   MAX_STEPS: 5000,
   BASE_STEP_MS: 800,
   SPEEDS: [0.5, 1, 2, 4],
-  VAR_ARRAY_PREVIEW: 16,
+  /** Cells an array, queue, stack, deque or pairs variable draws before "+k more". */
+  VAR_ARRAY_PREVIEW: 24,
+  /** Rows and columns a matrix variable draws before "+k more". */
+  VAR_MATRIX_PREVIEW: 12,
+  /** Matches the viewer's phone layout (Viewer.module.css): the canvas height follows its content there. */
+  PHONE_QUERY: '(max-width: 767px)',
+  /**
+   * Canvas scale (`--viz-scale`, features/visualizer/motion): clamp(1, min(width / SCALE_BASE_WIDTH,
+   * height / SCALE_BASE_HEIGHT), SCALE_MAX) in the medium and wide layouts, clamp(1, width /
+   * PHONE_SCALE_BASE_WIDTH, PHONE_SCALE_MAX) on phones.
+   */
+  SCALE_BASE_WIDTH: 520,
+  SCALE_BASE_HEIGHT: 360,
+  SCALE_MAX: 2.25,
+  PHONE_SCALE_BASE_WIDTH: 360,
+  PHONE_SCALE_MAX: 1.25,
+  /**
+   * Canvas text roles (features/visualizer/motion, `data-viz-text`; the CSS in MotionLayer.module.css mirrors these):
+   * a value (text inside a shape) grows with its drawing up to TEXT_MAX_PX; a label (attached to the drawing: an index,
+   * a pointer, an axis, a readout) grows with it up to TEXT_LABEL_MAX_PX; a note (a caption or a legend) is always
+   * TEXT_NOTE_PX. A drawing shrinks no further than TEXT_MIN_PX for its smallest scaled text, then the canvas scrolls.
+   */
+  TEXT_MIN_PX: 11,
+  TEXT_MAX_PX: 26,
+  TEXT_LABEL_MAX_PX: 16,
+  TEXT_NOTE_PX: 13,
+  /** Step motion lasts min(MOTION_MAX_MS, MOTION_STEP_FRACTION x BASE_STEP_MS / speed). */
+  MOTION_MAX_MS: 320,
+  MOTION_STEP_FRACTION: 0.45,
+  MOTION_EASING: 'cubic-bezier(0.2, 0, 0, 1)',
+  /** Entering items fade and grow in from this scale; a changed value pulses once to MOTION_PULSE_SCALE. */
+  MOTION_ENTER_SCALE: 0.85,
+  MOTION_PULSE_SCALE: 1.15,
+  /** The narration box is as tall as the longest of this many narrations of the trace (by length), on every step. */
+  NARRATION_SIZERS: 4,
+  /**
+   * Wide layout splitter (CodeSplitter): the code column may be dragged between CODE_MIN_PX and what leaves the stage
+   * STAGE_MIN_PX (Viewer.module.css's minmax(26rem, 1fr)); arrows move it CODE_STEP_PX. The chosen width is kept in
+   * localStorage under CODE_WIDTH_KEY; double-click forgets it, and the column fits the code again.
+   */
+  CODE_MIN_PX: 288,
+  STAGE_MIN_PX: 416,
+  SPLITTER_PX: 16,
+  CODE_STEP_PX: 32,
+  CODE_WIDTH_KEY: 'oj.visualizer.codeWidth',
+  /**
+   * Step sound (stepSound.ts): every step change plays a synthesized tick of TICK_MS, TICK_HZ forward and TICK_BACK_HZ
+   * back, at TICK_GAIN; a slider drag ticks at most once every TICK_MIN_GAP_MS. Turning it off is kept under SOUND_KEY.
+   */
+  SOUND_KEY: 'oj.visualizer.sound',
+  TICK_HZ: 2000,
+  TICK_BACK_HZ: 1500,
+  TICK_GAIN: 0.12,
+  TICK_MS: 45,
+  TICK_MIN_GAP_MS: 40,
 } as const;
 
 /**

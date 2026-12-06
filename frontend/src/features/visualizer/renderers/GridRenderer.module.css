@@ -1,10 +1,12 @@
+/* Cell size follows --viz-fit (set by the component to fill the canvas), text --viz-fit-text (never below 1; the value role reads it). */
 .root {
   overflow: auto;
   padding: 1.25rem 0.5rem;
-  --viz-grid-cell: 2.25rem;
+  --viz-grid-cell: max(1.375rem, calc(2.25rem * var(--viz-fit, 1)));
 }
 
 .grid {
+  position: relative;
   display: grid;
   gap: 2px;
   width: max-content;
@@ -19,8 +21,7 @@
   justify-content: center;
   box-sizing: border-box;
   border: 2px solid var(--viz-muted);
-  border-radius: 4px;
-  font-size: 0.8125rem;
+  border-radius: calc(4px * var(--viz-fit-text, 1));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
@@ -52,9 +53,13 @@
   border-width: 3px;
 }
 
+/* The neighbour being examined: an outline over its cell, placed by grid row and column. */
 .probe {
-  outline: 2px solid var(--viz-read);
-  outline-offset: 1px;
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--viz-read);
+  border-radius: calc(6px * var(--viz-fit-text, 1));
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {

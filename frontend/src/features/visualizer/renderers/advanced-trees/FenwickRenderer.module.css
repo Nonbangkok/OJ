@@ -1,0 +1,126 @@
+.root {
+  padding: 0.75rem 0.5rem;
+}
+
+/* The info text stays put; only the drawing scrolls sideways. */
+.info {
+  margin: 0 auto 0.25rem;
+  max-width: 100%;
+  width: max-content;
+  min-width: 14rem;
+  /* Font sizes come from the text roles (data-viz-text, motion/text.ts): the lines are labels, the caption a note.
+     Its min-height (set inline) is the room of three lines and the caption, so the block and the fit stay put. */
+  line-height: 1.45;
+}
+
+.scroller {
+  overflow-x: auto;
+}
+
+/* FitSvg sizes the drawing to the canvas (FenwickRenderer's FIT bounds); a longer array scrolls in .scroller. */
+.svg {
+  font-variant-numeric: tabular-nums;
+}
+
+.infoHead,
+.infoLine,
+.caption {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  color: var(--text-primary);
+}
+
+.infoHead {
+  font-weight: 600;
+}
+
+.caption {
+  color: var(--text-muted);
+}
+
+/* Bars: thick = the cell the loop is on, solid = already passed, dashed = subtracted by rangeSum. */
+.bar rect {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.barLabel {
+  fill: var(--text-muted);
+}
+
+.barValue {
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.bar_visited rect {
+  fill: var(--viz-highlight-bg);
+  stroke: var(--viz-visited);
+  stroke-width: 2.5;
+}
+
+.bar_current rect {
+  fill: var(--viz-highlight-bg);
+  stroke: var(--viz-current);
+  stroke-width: 4;
+}
+
+.bar_current .barLabel,
+.bar_current .barValue {
+  fill: var(--viz-current);
+}
+
+.bar_minus rect {
+  stroke: var(--viz-result);
+  stroke-dasharray: 5 3;
+}
+
+.cell rect {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.cellValue {
+  font-weight: 600;
+  fill: var(--text-primary);
+}
+
+.cellIndex {
+  fill: var(--text-muted);
+}
+
+.cellValueText {
+  font-weight: 600;
+  fill: var(--viz-read);
+}
+
+.cell_cover rect {
+  fill: var(--viz-highlight-bg);
+  stroke: var(--viz-current);
+  stroke-width: 3;
+}
+
+.cell_plus rect {
+  stroke: var(--viz-visited);
+  stroke-width: 2.5;
+}
+
+.cell_minus rect {
+  stroke: var(--viz-result);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+}
+
+.cell_target rect {
+  stroke: var(--viz-frontier);
+  stroke-width: 4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar rect,
+  .cell rect {
+    transition: stroke 0.2s ease, stroke-width 0.2s ease, fill 0.2s ease;
+  }
+}

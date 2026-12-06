@@ -1,34 +1,48 @@
 .code {
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
-  font-size: 0.8125rem;
-  line-height: 1.55;
+  font-size: 0.875rem;
+  line-height: 1.6;
   background: var(--background-secondary);
   border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 8px 0;
   overflow: auto;
   max-height: 100%;
+  /* One column as wide as the longest line (or the box): every line, lit or not, spans it when scrolled. */
+  display: grid;
+  align-content: start;
 }
 
 .codeLine {
+  box-sizing: border-box;
   display: flex;
   gap: 12px;
-  padding: 0 12px 0 0;
-  border-left: 3px solid transparent;
+  padding: 0 8px 0 0;
+  border-left: 4px solid transparent;
 }
 
 .codeLineActive {
-  background: var(--tint-neutral-bg);
+  background: var(--viz-code-lit-bg);
   border-left-color: var(--viz-current);
+}
+
+/* Comments keep ≥ 4.5:1 on the tint (--code-comment alone drops under it in the light theme). */
+.codeLineActive :global(.hljs-comment) {
+  color: var(--code-meta);
 }
 
 .codeNo {
   flex: none;
-  width: 2.5em;
+  width: 2em;
   text-align: right;
   color: var(--text-faint);
   user-select: none;
+}
+
+.codeLineActive .codeNo {
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 .codeText {
@@ -37,30 +51,181 @@
   padding: 0;
 }
 
+/* Variables: readouts for scalars, rows of cells for arrays and containers, a grid for a matrix. */
 .vars {
   margin: 0;
-  display: grid;
-  gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 24px;
   font-family: var(--font-family-mono);
   font-variant-ligatures: none;
   font-size: 0.8125rem;
 }
 
-.varRow {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-}
-
 .varName {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--text-muted);
-  min-width: 5em;
 }
 
-.varValue {
+/* A scalar is a readout, not a control: its name as a small label over its value, with no box around it, so it
+   never reads as a button. The same name-over-value order as the drawings below it. */
+.chip {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 2.5rem;
+}
+
+.chip .varName {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+}
+
+.chipValue {
   margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
   color: var(--text-primary);
   overflow-wrap: anywhere;
+}
+
+/* Changed since the previous step: a dot by the name, a bold value and a bar under it, as on a changed cell; not colour alone. */
+.chip[data-changed] .varName {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.chip[data-changed] .chipValue {
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--viz-changed);
+}
+
+.varBlock {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.blockValue {
+  margin: 0;
+  min-width: 0;
+}
+
+.changeDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--viz-changed);
+}
+
+.varBlock[data-changed] > .varName {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 3px;
+}
+
+.slot {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.slotMark,
+.slotIndex {
+  min-height: 1em;
+  font-size: 0.6875rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.slotMark {
+  color: var(--viz-current);
+  font-weight: 600;
+}
+
+.slotIndex {
+  color: var(--text-faint);
+}
+
+.cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25em;
+  height: 1.9rem;
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--background-primary);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.cell[data-highlight] {
+  border: 2px solid var(--viz-current);
+  background: var(--viz-highlight-bg);
+  padding: 0 5px;
+}
+
+/* A bar under the value marks a cell that changed; it shows on highlighted cells too. */
+.cell[data-changed] {
+  box-shadow: inset 0 -3px 0 var(--viz-changed);
+  font-weight: 600;
+}
+
+.cell[data-variant='ghost'] {
+  border-style: dashed;
+  border-color: var(--viz-muted);
+  background: transparent;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  height: 1.9rem;
+  padding: 0 4px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.empty {
+  color: var(--text-muted);
+}
+
+.matrixWrap {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.matrix {
+  display: grid;
+  gap: 3px;
+  align-items: center;
+  justify-items: center;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .narration {
@@ -82,11 +247,75 @@
   line-height: 1.5;
 }
 
+/* The shown text and the sizers share one grid cell: the cell is as tall as the tallest. */
+.narrationBody {
+  display: grid;
+}
+
+.narrationBody > * {
+  grid-area: 1 / 1;
+}
+
+.narrationSizer {
+  visibility: hidden;
+}
+
+.narrationSizer::before {
+  content: attr(data-text);
+}
+
+/* The bar is a size container so it can lay itself out by the width it gets (see PlayerBar). */
 .player {
+  container: viz-player / inline-size;
+}
+
+.playerGrid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'transport scrubber'
+    'settings settings';
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.playerGrid > .transport {
+  grid-area: transport;
+}
+
+.playerGrid > .scrubber {
+  grid-area: scrubber;
+  width: 100%;
+  min-width: 0;
+}
+
+.settings {
+  grid-area: settings;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 10px 12px;
+}
+
+/* Pushed to the right of the speed control; on a phone it wraps under it, still on the right. */
+.extra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@container viz-player (min-width: 50rem) {
+  .playerGrid {
+    grid-template-columns: auto minmax(8rem, 1fr) auto;
+    grid-template-areas: 'transport scrubber settings';
+  }
+
+  /* A divider between playback and the input buttons. */
+  .extra {
+    padding-left: 12px;
+    border-left: 1px solid var(--border-color);
+  }
 }
 
 .transport {
@@ -134,8 +363,6 @@
 }
 
 .scrubber {
-  flex: 1 1 160px;
-  min-width: 120px;
   accent-color: var(--accent-primary);
 }
 

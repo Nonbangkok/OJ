@@ -2,12 +2,8 @@
   padding: 0.75rem 0.5rem;
 }
 
-/* Fills the canvas cell; only a very tall window is capped, so the drawing never dwarfs the page. */
+/* FitSvg sizes the drawing to the canvas (GraphRenderer's FIT bounds). */
 .svg {
-  display: block;
-  width: 100%;
-  max-height: 80vh;
-  margin: 0 auto;
   font-variant-numeric: tabular-nums;
 }
 

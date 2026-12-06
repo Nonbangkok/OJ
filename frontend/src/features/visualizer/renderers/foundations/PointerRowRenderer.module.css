@@ -1,0 +1,183 @@
+/*
+ * Sized by two factors the component sets: --viz-fit (slot width, below 1 on a narrow canvas, down to a
+ * 1.6rem slot) and --viz-fit-text (text and heights: never below 1). POINTER_ROW in the component holds
+ * the scale-1 size these rules give; keep them in step. Font sizes come from the text roles (data-viz-text,
+ * motion/text.ts), not from here.
+ *
+ * --pr-label is the rendered size of a 13px label (it stops at 16px, motion/text.ts): the badge, pointer and
+ * readout lanes are sized from it, so they stay as tall as their text when the cells grow further.
+ */
+.root {
+  --viz-slot: max(1.6rem, calc(2.75rem * var(--viz-fit, 1)));
+  --viz-gap: calc(0.25rem * var(--viz-fit, 1));
+  --pr-label: min(calc(13px * var(--viz-fit-text, 1)), 16px);
+  padding: calc(1rem * var(--viz-fit-text, 1)) 0.5rem;
+}
+
+.row {
+  display: flex;
+  gap: var(--viz-gap);
+  /* safe: a row wider than the canvas starts at its left edge and the canvas scrolls (center for engines without safe). */
+  justify-content: center;
+  justify-content: safe center;
+  width: 100%;
+}
+
+.slot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: var(--viz-slot);
+  min-width: 1.6rem;
+}
+
+.badge {
+  min-height: calc(var(--pr-label) * 20 / 13);
+  line-height: calc(var(--pr-label) * 20 / 13);
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-weight: 700;
+  color: var(--viz-current);
+}
+
+/* Keyed for motion: an inline box would ignore the transform, so the badge would only fade. */
+.badgeText {
+  display: inline-block;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: calc(2.5rem * var(--viz-fit-text, 1));
+  border: 2px solid var(--viz-muted);
+  border-radius: calc(6px * var(--viz-fit-text, 1));
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--background-primary);
+}
+
+/* State is carried by border weight and dash style as well as colour. */
+.cell[data-state='window'] {
+  border-color: var(--viz-current);
+  background: var(--viz-highlight-bg);
+}
+
+.cell[data-state='current'] {
+  border-color: var(--viz-current);
+  border-width: 4px;
+  background: var(--viz-highlight-bg);
+}
+
+.cell[data-state='result'] {
+  border-color: var(--viz-result);
+  border-width: 4px;
+  color: var(--viz-result);
+}
+
+.cell[data-state='out'] {
+  border-style: dashed;
+  opacity: 0.45;
+}
+
+.ghost {
+  border-style: dashed;
+  background: transparent;
+}
+
+.index {
+  margin-top: calc(0.25rem * var(--viz-fit-text, 1));
+  line-height: 1.25;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* One bar spans the window, from the first slot's lane across --viz-span slots, so it moves and stretches as one piece. */
+.windowLane {
+  position: relative;
+  align-self: stretch;
+  height: calc(0.375rem * var(--viz-fit-text, 1));
+  margin-top: calc(0.125rem * var(--viz-fit-text, 1));
+}
+
+.windowBar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--viz-span, 1) * var(--viz-slot) + (var(--viz-span, 1) - 1) * var(--viz-gap));
+  border-radius: 3px;
+  background: var(--viz-current);
+}
+
+.pointers {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.125rem * var(--viz-fit-text, 1));
+  min-height: calc(var(--pr-label) * 44 / 13);
+  margin-top: calc(0.125rem * var(--viz-fit-text, 1));
+}
+
+.pointer {
+  line-height: 1.2;
+  font-weight: 700;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  color: var(--viz-read);
+}
+
+.p_l,
+.p_i {
+  color: var(--viz-visited);
+}
+
+.p_r,
+.p_j {
+  color: var(--viz-frontier);
+}
+
+.readout {
+  margin-top: calc(0.75rem * var(--viz-fit-text, 1));
+  min-height: calc(var(--pr-label) * 24 / 13);
+  line-height: 1.5;
+  text-align: center;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  color: var(--text-primary);
+}
+
+/* Several rows share one canvas (merge): no readout, no window bar, pointer labels only when a pointer is there. */
+.compact {
+  padding: 0.25rem 0;
+}
+
+.compact .badge,
+.compact .windowLane {
+  display: none;
+}
+
+/* Compact rows sit in a column of their parent's, narrower than the canvas: their slots share that width. */
+.compact .slot {
+  flex: 1 1 0;
+  width: auto;
+  max-width: calc(2.75rem * var(--viz-fit, 1));
+}
+
+.compact .pointers {
+  min-height: calc(var(--pr-label) * 24 / 13);
+}
+
+.noPointers .pointers {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell {
+    transition: border-color 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
+  }
+}

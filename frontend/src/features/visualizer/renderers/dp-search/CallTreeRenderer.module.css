@@ -1,0 +1,157 @@
+.root {
+  padding: 0.75rem 0.5rem;
+  overflow-x: auto;
+}
+
+.note {
+  margin: 0 0 0.5rem;
+  text-align: center;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* Sized by FitSvg (inline style) to the largest box the canvas holds. */
+.svg {
+  font-variant-numeric: tabular-nums;
+}
+
+.edge {
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.edgeHit {
+  stroke-dasharray: 4 3;
+}
+
+/* Nodes: dashed = a memo hit (cut off, no children), thin = finished, amber = waiting for children, thick blue = running. */
+.node rect {
+  fill: var(--background-primary);
+  stroke: var(--viz-visited);
+  stroke-width: 2;
+}
+
+.label {
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.value {
+  font-weight: 600;
+  fill: var(--text-muted);
+}
+
+.node_open rect {
+  stroke: var(--viz-frontier);
+  stroke-width: 2.5;
+}
+
+.node_current rect {
+  stroke: var(--viz-current);
+  stroke-width: 4;
+}
+
+.node_current .value {
+  fill: var(--viz-current);
+}
+
+.node_done .value {
+  fill: var(--viz-visited);
+}
+
+.node_hit rect {
+  stroke: var(--viz-read);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+}
+
+.node_hit .value {
+  fill: var(--viz-read);
+}
+
+.stripLabel {
+  font-weight: 600;
+  fill: var(--text-muted);
+}
+
+.cell rect {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.cellText {
+  font-weight: 600;
+  fill: var(--text-primary);
+}
+
+.cellIndex {
+  fill: var(--text-muted);
+}
+
+.cell_empty rect {
+  stroke-dasharray: 2 3;
+  stroke-width: 1;
+}
+
+.cell_filled rect {
+  stroke: var(--viz-visited);
+  stroke-width: 2;
+}
+
+.cell_current rect {
+  stroke: var(--viz-current);
+  stroke-width: 4;
+}
+
+.cell_current .cellText {
+  fill: var(--viz-current);
+}
+
+.cell_range rect {
+  stroke: var(--text-primary);
+  stroke-width: 2;
+}
+
+.cell_left rect {
+  stroke: var(--viz-read);
+  stroke-width: 3.5;
+}
+
+.cell_left .cellText {
+  fill: var(--viz-read);
+}
+
+.cell_right rect {
+  stroke: var(--viz-frontier);
+  stroke-width: 3.5;
+  stroke-dasharray: 5 3;
+}
+
+/* L / R under a scanned cell: the side is readable without colour. */
+.cellSide {
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.cell_right .cellText {
+  fill: var(--viz-frontier);
+}
+
+.cell_out {
+  opacity: 0.45;
+}
+
+.divider {
+  stroke: var(--viz-current);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .node rect,
+  .cell rect {
+    transition: stroke 0.2s ease, stroke-width 0.2s ease;
+  }
+}

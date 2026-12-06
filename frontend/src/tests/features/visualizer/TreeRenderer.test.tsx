@@ -1,4 +1,7 @@
 import { render, screen } from '@testing-library/react';
+import { VISUALIZER } from '../../../config/constants';
+import { baseFont } from './textBase';
+import { CanvasSizeContext, type CanvasSize } from '../../../features/visualizer/motion';
 import TreeRenderer from '../../../features/visualizer/renderers/TreeRenderer';
 import type { HeapView } from '../../../features/visualizer/algorithms/binaryHeap';
 
@@ -79,7 +82,7 @@ describe('TreeRenderer', () => {
       expect(n(t, 'x')).toBeLessThan(W);
       expect(n(t, 'y')).toBeGreaterThan(0);
       expect(n(t, 'y')).toBeLessThan(H);
-      expect(n(t, 'font-size')).toBeGreaterThanOrEqual(10);
+      expect(baseFont(t)).toBeGreaterThanOrEqual(10);
     }
     // 31 slots must not overlap horizontally in the array row
     const cells = screen.getAllByTestId('heap-cell').map((el) => el.querySelector('rect') as Element);
@@ -92,27 +95,52 @@ describe('TreeRenderer', () => {
     expect(n(tmp, 'x') + n(tmp, 'width')).toBeLessThan(n(root, 'cx') - n(root, 'r'));
   });
 
-  it('sizes the drawing to the heap so its text stays readable on a desktop and a phone canvas', () => {
-    // Desktop canvas ~556px wide, phone ~320px; below the phone width the drawing scrolls instead of shrinking.
-    for (const canvas of [556, 320]) {
+  it('sizes the drawing to the canvas so its text stays between 11px and 28px, on a desktop and a phone canvas', () => {
+    // Desktop canvas ~556 x 500, phone ~320 wide; below the readable minimum the drawing scrolls instead of shrinking.
+    const canvases: CanvasSize[] = [
+      { width: 556, height: 500, phone: false, scale: 1.07 },
+      { width: 1004, height: 400, phone: false, scale: 1.1 },
+      { width: 320, height: 0, phone: true, scale: 1 },
+    ];
+    for (const canvas of canvases) {
       for (let n = 1; n <= 31; n++) {
         const slots = Array.from({ length: n }, (_, i) => 10 + i);
-        const { container, unmount } = render(<TreeRenderer view={view({ slots, size: n, gap: null, tmp: null, compare: null })} />);
+        const { container, unmount } = render(
+          <CanvasSizeContext value={canvas}>
+            <TreeRenderer view={view({ slots, size: n, gap: null, tmp: 7, compare: null })} />
+          </CanvasSizeContext>,
+        );
         const svg = container.querySelector('svg') as SVGSVGElement;
-        const [, , W] = (svg.getAttribute('viewBox') as string).split(' ').map(Number);
-        const width = Number(svg.getAttribute('width'));
-        const floor = parseFloat(svg.style.minWidth);
-        expect(width).toBeGreaterThan(0);
-        const shown = Math.max(floor, Math.min(width, canvas));
-        const scale = shown / W;
+        const [, , W, H] = (svg.getAttribute('viewBox') as string).split(' ').map(Number);
+        const scale = Number(svg.getAttribute('data-fit-scale'));
+        expect(Number(svg.getAttribute('width'))).toBe(Math.round(W * scale));
+        expect(Number(svg.getAttribute('height'))).toBe(Math.round(H * scale));
         for (const t of Array.from(svg.querySelectorAll('text'))) {
-          expect(Number(t.getAttribute('font-size')) * scale).toBeGreaterThanOrEqual(11);
+          const px = baseFont(t) * scale;
+          expect(px).toBeGreaterThanOrEqual(11);
+          expect(px).toBeLessThanOrEqual(VISUALIZER.TEXT_MAX_PX);
         }
-        // The floor only scrolls when it has to: up to 7 nodes fit a phone without scrolling.
-        if (n <= 7) expect(floor).toBeLessThanOrEqual(320);
+        // It scrolls only when it has to: up to 7 nodes fit a phone; on a desktop canvas it fits unless
+        // it is already at its readable minimum (13px text at 11px).
+        if (canvas.phone && n <= 7) expect(W * scale).toBeLessThanOrEqual(canvas.width - 16);
+        if (!canvas.phone && scale > 11 / 13 + 0.01) {
+          expect(W * scale).toBeLessThanOrEqual(canvas.width - 16);
+          expect(H * scale).toBeLessThanOrEqual(canvas.height - 24);
+        }
         unmount();
       }
     }
+  });
+
+  it('keys values so a sift shows them travelling, and tmp shares the node namespace', () => {
+    render(<TreeRenderer view={view()} />);
+    const nodes = screen.getAllByTestId('heap-node');
+    // slots [9, null(gap), 8, 3, 4, 1]: the gap's node has no value key; tmp (7) is keyed like a node value.
+    expect(nodes[0].querySelector('text')?.getAttribute('data-motion-key')).toBe('v-9#0');
+    expect(nodes[1].querySelector('text')?.getAttribute('data-motion-key')).toBeNull();
+    expect(nodes[1].querySelector('circle')?.getAttribute('data-motion-key')).toBe('slot-1');
+    expect(screen.getByTestId('heap-tmp-value').getAttribute('data-motion-key')).toBe('v-7#0');
+    expect(screen.getAllByTestId('heap-cell')[2].querySelector('text')?.getAttribute('data-motion-key')).toBe('cv-8#0');
   });
 
   it('fits 31 values of -999 inside their array cells and tree nodes', () => {

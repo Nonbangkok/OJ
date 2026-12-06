@@ -1,0 +1,115 @@
+.root {
+  position: relative;
+  overflow: auto;
+  padding: 1rem 0;
+}
+
+.note {
+  position: sticky;
+  left: 0;
+  padding: 0 0.5rem;
+  margin: 0 0 0.75rem;
+  text-align: center;
+  /* A note (13px at every scale); its line height is set because dpTableHeightAt counts it. */
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.table {
+  border-collapse: separate;
+  border-spacing: 2px;
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.corner {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--background-primary);
+}
+
+.colLabel,
+.corner {
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+  padding: calc(0.125rem * var(--viz-fit, 1)) calc(0.25rem * var(--viz-fit, 1));
+  white-space: nowrap;
+}
+
+.rowLabel {
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+  white-space: nowrap;
+  padding: 0 calc(0.5rem * var(--viz-fit, 1));
+  /* Stays put while a wide table scrolls under it. */
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--background-primary);
+}
+
+/* 2rem, or wider (--dp-col, set by the component) where the canvas has room the table's height cannot use. */
+.cell {
+  min-width: var(--dp-col, calc(2rem * var(--viz-fit, 1)));
+  height: calc(2rem * var(--viz-fit, 1));
+  box-sizing: border-box;
+  text-align: center;
+  font-weight: 600;
+  color: var(--text-primary);
+  border: 2px solid var(--viz-muted);
+  border-radius: 4px;
+  background: var(--background-primary);
+}
+
+/* Text sizes come from the text roles (data-viz-text, motion/text.ts): values in the cells, labels in the headers. */
+
+/* Input rows: the numbers the dp reads, quieter than the dp rows. */
+.input {
+  font-weight: 500;
+  color: var(--text-muted);
+  border-style: solid;
+  border-width: 1px;
+  padding: 1px;
+}
+
+/* Not filled yet: a dotted outline. */
+.state_empty {
+  border-style: dotted;
+  border-width: 1px;
+  padding: 1px;
+}
+
+.state_read {
+  border-color: var(--viz-read);
+  border-style: dashed;
+  border-width: 3px;
+  padding: 0;
+  color: var(--viz-read);
+}
+
+.state_current {
+  border-color: var(--viz-current);
+  color: var(--viz-current);
+  border-width: 3px;
+  padding: 0;
+}
+
+/* The result: the cell the answer sits in. */
+.state_best {
+  border-color: var(--viz-result);
+  color: var(--viz-result);
+  border-width: 3px;
+  padding: 0;
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell {
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+}

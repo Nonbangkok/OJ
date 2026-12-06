@@ -1,0 +1,54 @@
+.root {
+  padding: 0 0.5rem;
+}
+
+/* FitSvg sizes the drawing to its box (DsuForest's FIT bounds). */
+.svg {
+  font-variant-numeric: tabular-nums;
+}
+
+.link {
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+/* A rewritten pointer is thick, not just coloured. */
+.link_changed {
+  stroke: var(--viz-frontier);
+  stroke-width: 3.5;
+}
+
+.node circle {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.node text {
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+/* A root has a double rim (see the extra outline), a path node a thick one. */
+.node[data-top='true'] circle {
+  stroke: var(--text-muted);
+  stroke-width: 2.5;
+}
+
+.node_path circle {
+  stroke: var(--viz-current);
+  stroke-width: 4;
+}
+
+.node_root circle {
+  stroke: var(--viz-visited);
+  stroke-width: 4;
+  stroke-dasharray: 5 3;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .link,
+  .node circle {
+    transition: stroke 0.2s ease, stroke-width 0.2s ease;
+  }
+}

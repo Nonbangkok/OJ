@@ -119,14 +119,16 @@ describe('VisualizerHome', () => {
     expect(screen.getByRole('heading', { name: 'Visualizer', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Watch algorithms run step by step.')).toBeInTheDocument();
     const section = screen.getByRole('region', { name: 'Foundations' });
-    expect(within(section).getByRole('link', { name: /Binary search/ })).toHaveAttribute('href', '/visualizer/binary-search');
+    // Other entries may also mention binary search (e.g. binary search on the answer); pick the MVP card by its link.
+    const hrefs = within(section).getAllByRole('link', { name: /Binary search/ }).map((l) => l.getAttribute('href'));
+    expect(hrefs).toContain('/visualizer/binary-search');
   });
 
   it('filters by Thai name or tag and keeps the query in the URL', () => {
     renderAt('/visualizer');
     const search = screen.getByRole('searchbox', { name: 'Search visualizations' });
     fireEvent.change(search, { target: { value: 'ไบนารี' } });
-    expect(screen.getByRole('link', { name: /Binary search/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Binary search/ }).map((l) => l.getAttribute('href'))).toContain('/visualizer/binary-search');
     expect(screen.getByTestId('where')).toHaveTextContent('?q=');
     fireEvent.change(search, { target: { value: 'zzz' } });
     expect(screen.getByText('No visualizations match')).toBeInTheDocument();
@@ -386,14 +388,13 @@ describe('VisualizerPage', () => {
     expect(await screen.findByRole('textbox', { name: 'Input' })).toHaveValue('1 2\n2');
   });
 
-  it('shows the 8-direction arrays in the code panel after applying neighbours = 8', async () => {
-    await openViewer('/visualizer/bfs-grid');
-    expect(document.body.textContent).toContain('dr[4] = {-1, 1, 0, 0}');
+  it('shows the min-heap comparator in the code panel after applying order = min', async () => {
+    await openViewer('/visualizer/binary-heap');
+    expect(document.body.textContent).toContain('CP::priority_queue<int, std::less<int>> pq;');
     fireEvent.click(screen.getByRole('button', { name: 'Edit input' }));
-    fireEvent.change(await screen.findByRole('combobox', { name: 'Neighbours' }), { target: { value: '8' } });
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Order' }), { target: { value: 'min' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
-    await waitFor(() => expect(document.body.textContent).toContain('dr[8] = {-1, -1, -1, 0, 0, 1, 1, 1}'));
-    expect(document.body.textContent).toContain('dc[8] = {-1, 0, 1, -1, 1, -1, 0, 1}');
-    expect(document.body.textContent).not.toContain('dr[4]');
+    await waitFor(() => expect(document.body.textContent).toContain('CP::priority_queue<int, std::greater<int>> pq;'));
+    expect(document.body.textContent).not.toContain('std::less<int>> pq;');
   });
 });

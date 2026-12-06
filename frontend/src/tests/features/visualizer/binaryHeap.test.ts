@@ -1,8 +1,11 @@
+import fs from 'fs';
+import path from 'path';
 import binaryHeap from '../../../features/visualizer/algorithms/binaryHeap';
 import type { HeapInput, HeapView } from '../../../features/visualizer/algorithms/binaryHeap';
 import type { Step } from '../../../features/visualizer/types';
 import { mulberry32 } from '../../../features/visualizer/rng';
 import { VISUALIZER } from '../../../config/constants';
+import { CP_AUTHOR_HEADER_PROBLEMS, describeWithCpAuthor } from './cpAuthorPath';
 
 const maxO: Record<string, string> = { order: 'max' };
 const minO: Record<string, string> = { order: 'min' };
@@ -309,6 +312,22 @@ describe('binary heap module', () => {
     expect(text).not.toMatch(/โหนด|สลับ/);
   });
 
+  it('shows mData as cells with the gap as a dash and idx / p / c pointing at their slots', () => {
+    const steps = binaryHeap.trace(valueOf('push 3\npush 5\npush 9\npush 4\npop\npop'));
+    type Data = { kind: 'array'; items: (number | null)[]; marks?: Record<string, number> };
+    for (const s of steps) {
+      const data = s.vars.mData as unknown as Data;
+      expect(data.kind).toBe('array');
+      expect(data.items).toEqual(s.view.slots.slice(0, s.view.size));
+      if (s.view.gap !== null) expect(data.items[s.view.gap]).toBeNull();
+      for (const k of ['idx', 'p', 'c']) {
+        expect(data.marks?.[k]).toBe(typeof s.vars[k] === 'number' ? s.vars[k] : undefined);
+      }
+    }
+    expect(steps.some((s) => (s.vars.mData as unknown as Data).marks?.p !== undefined)).toBe(true);
+    expect(steps.some((s) => (s.vars.mData as unknown as Data).marks?.c !== undefined)).toBe(true);
+  });
+
   it('keeps the slots array at the peak heap size so the layout stays put', () => {
     const steps = binaryHeap.trace(valueOf('push 1\npush 2\npush 3\npop\npop'));
     for (const s of steps) expect(s.view.slots).toHaveLength(3);
@@ -319,5 +338,51 @@ describe('binary heap module', () => {
     const ops = [...Array.from({ length: 31 }, (_, i) => `push ${i}`), ...Array.from({ length: 9 }, () => 'pop')].join('\n');
     expect(binaryHeap.trace(valueOf(ops)).length).toBeLessThan(VISUALIZER.MAX_STEPS);
     expect(binaryHeap.trace(valueOf(ops, minO)).length).toBeLessThan(VISUALIZER.MAX_STEPS);
+  });
+});
+
+// The shown methods are copies of CP-Author header-problems/lib/priority_queue.h, shifted one indent level as a whole.
+const LIB_FILE = path.join(CP_AUTHOR_HEADER_PROBLEMS, 'lib', 'priority_queue.h');
+describeWithCpAuthor(fs.existsSync(LIB_FILE), 'header-problems/lib/priority_queue.h')('binary heap shows lib/priority_queue.h verbatim', () => {
+  const rstrip = (l: string) => l.replace(/\s+$/, '');
+  const indentOf = (l: string) => l.length - l.trimStart().length;
+  const lib = fs.readFileSync(LIB_FILE, 'utf8').split('\n');
+  const block = (start: string, count?: number): string[] => {
+    const from = lib.findIndex((l) => l.trimStart().startsWith(start));
+    if (from < 0) throw new Error(`no ${start}`);
+    if (count) return lib.slice(from, from + count);
+    const close = ' '.repeat(indentOf(lib[from])) + '}';
+    return lib.slice(from, lib.findIndex((l, k) => k > from && rstrip(l) === close) + 1);
+  };
+  const contains = (code: string, want: string[]) => {
+    const have = code.split('\n').map(rstrip);
+    const cut = want.map(rstrip);
+    const min = Math.min(...cut.filter((l) => l !== '').map(indentOf));
+    return have.some((_, start) => {
+      const shift = indentOf(have[start]);
+      return cut.every((w, k) => have[start + k] === (w === '' ? '' : ' '.repeat(shift) + w.slice(min)));
+    });
+  };
+
+  it.each(['void expand', 'void ensureCapacity', 'void fixUp', 'void fixDown', 'void push', 'void pop'])('%s', (name) => {
+    for (const order of ['max', 'min']) {
+      const code = binaryHeap.codeFor?.({ order }) ?? binaryHeap.code;
+      expect(contains(code, block(name))).toBe(true);
+    }
+  });
+
+  it('the default constructor and the member fields', () => {
+    expect(contains(binaryHeap.code, block('priority_queue(const Comp &c', 2))).toBe(true);
+    expect(contains(binaryHeap.code, block('T *mData;', 4))).toBe(true);
+  });
+
+  it('ensureCapacity is lit on push and the guard on pop, and mCap grows like the code', () => {
+    const lines = binaryHeap.code.split('\n');
+    const steps = binaryHeap.trace({ ops: [{ kind: 'push', x: 1 }, { kind: 'push', x: 2 }, { kind: 'push', x: 3 }, { kind: 'push', x: 4 }, { kind: 'push', x: 5 }, { kind: 'pop' }], max: true });
+    const pushSteps = steps.filter((st) => st.narration.startsWith('push'));
+    expect(pushSteps.every((st) => st.line.some((l) => lines[l - 1].includes('ensureCapacity(mSize + 1);')))).toBe(true);
+    expect(pushSteps.map((st) => st.vars.mCap)).toEqual([1, 2, 4, 4, 8]);
+    const pop = steps.find((st) => st.narration.startsWith('pop'));
+    expect(pop?.line.some((l) => lines[l - 1].includes('if (mSize == 0)'))).toBe(true);
   });
 });

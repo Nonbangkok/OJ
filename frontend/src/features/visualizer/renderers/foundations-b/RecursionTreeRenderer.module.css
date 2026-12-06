@@ -1,0 +1,66 @@
+.root {
+  padding: 0.75rem 0.5rem;
+  overflow-x: auto;
+}
+
+/* FitSvg sizes it (inline) to the largest box that fits, never below the 11px text floor; the root scrolls instead.
+   Font sizes come from the text roles (data-viz-text, motion/text.ts). */
+.svg {
+  font-variant-numeric: tabular-nums;
+}
+
+.edge {
+  stroke: var(--viz-muted);
+  stroke-width: 1.5;
+}
+
+.edgeLabel {
+  fill: var(--text-muted);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--background-primary);
+  stroke-width: 4px;
+}
+
+/* Box outline is the state cue: thick solid = running now, dashed = waiting on the stack, thin solid = returned. */
+.node rect {
+  fill: var(--background-primary);
+  stroke: var(--viz-muted);
+  stroke-width: 2;
+}
+
+.label {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.value {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-weight: 600;
+  fill: var(--viz-visited);
+}
+
+.node_active rect {
+  stroke: var(--viz-current);
+  stroke-width: 4;
+}
+
+.node_waiting rect {
+  stroke: var(--viz-frontier);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+}
+
+.node_returned rect {
+  stroke: var(--viz-visited);
+  stroke-width: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .node rect {
+    transition: stroke 0.2s ease, stroke-width 0.2s ease;
+  }
+}

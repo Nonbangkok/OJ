@@ -101,4 +101,27 @@ describe('usePlayer', () => {
     rerender({ n: 2 });
     expect(result.current.index).toBe(1);
   });
+  it('records how the step was reached: Next, Prev and Play step; the slider, First, Last and a new trace jump', () => {
+    const { result, rerender } = renderHook(({ key }) => usePlayer(5, key), { initialProps: { key: 'a' } });
+    expect(result.current.navigation).toBe('jump');
+    act(() => result.current.next());
+    expect(result.current.navigation).toBe('step');
+    act(() => result.current.setIndex(3));
+    expect(result.current.navigation).toBe('jump');
+    act(() => result.current.prev());
+    expect([result.current.index, result.current.navigation]).toEqual([2, 'step']);
+    act(() => result.current.last());
+    expect(result.current.navigation).toBe('jump');
+    act(() => result.current.first());
+    expect(result.current.navigation).toBe('jump');
+    act(() => result.current.toggle());
+    act(() => jest.advanceTimersByTime(BASE));
+    expect([result.current.index, result.current.navigation]).toEqual([1, 'step']);
+    rerender({ key: 'b' });
+    expect([result.current.index, result.current.navigation]).toEqual([0, 'jump']);
+    act(() => result.current.last());
+    act(() => result.current.toggle());
+    // Play from the end restarts at step 1: a jump.
+    expect([result.current.index, result.current.navigation]).toEqual([0, 'jump']);
+  });
 });

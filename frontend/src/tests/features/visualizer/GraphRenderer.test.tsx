@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { baseFont } from './textBase';
 import GraphRenderer, { type GraphView } from '../../../features/visualizer/renderers/GraphRenderer';
 
 const view = (directed: boolean): GraphView => ({
@@ -181,7 +182,7 @@ describe('GraphRenderer bounds', () => {
     const [, , W] = (svg.getAttribute('viewBox') as string).split(' ').map(Number);
     const texts = Array.from(svg.querySelectorAll('text'));
     expect(texts.length).toBeGreaterThan(0);
-    for (const t of texts) expect(Number(t.getAttribute('font-size')) * (320 / W)).toBeGreaterThanOrEqual(11);
+    for (const t of texts) expect(baseFont(t) * (320 / W)).toBeGreaterThanOrEqual(11);
   });
 
   it('keeps 30 parallel edges (either direction) and their weights on the canvas, even along a border', () => {

@@ -1,0 +1,183 @@
+/*
+ * Font sizes come from the text roles (data-viz-text, motion/text.ts), not from here. --ct-label is the rendered
+ * size of a 13px label (it stops at 16px): the label lanes are as tall as their text, so they stop growing with it.
+ * Line heights are set, so CONTAINER_LAYOUT holds.
+ */
+.root {
+  --ct-label: min(calc(13px * var(--viz-fit, 1)), 16px);
+  padding: 1rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.875rem * var(--viz-fit, 1));
+  overflow-x: auto;
+}
+
+.title {
+  line-height: 20px;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.caveat {
+  margin-top: calc(-0.5rem * var(--viz-fit, 1));
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.rowLabel {
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-right: calc(0.25rem * var(--viz-fit, 1));
+}
+
+.streamRow,
+.outputRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(0.375rem * var(--viz-fit, 1));
+}
+
+.streamItem {
+  min-width: calc(1.75rem * var(--viz-fit, 1));
+  padding: calc(0.125rem * var(--viz-fit, 1)) calc(0.375rem * var(--viz-fit, 1));
+  text-align: center;
+  border: 1.5px solid var(--viz-muted);
+  border-radius: 6px;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Read already = faded and dashed, being read = thick blue, not yet read = plain. */
+.stream_done {
+  opacity: 0.5;
+  border-style: dashed;
+}
+
+.stream_current {
+  border-color: var(--viz-current);
+  border-width: 3px;
+  color: var(--viz-current);
+}
+
+.cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.375rem * var(--viz-fit, 1));
+  min-height: calc(3.125rem * var(--viz-fit, 1) + var(--ct-label) * 2.75);
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: calc(3.25rem * var(--viz-fit, 1));
+}
+
+.tag {
+  min-height: calc(var(--ct-label) * 1.375);
+  line-height: 1.375;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-weight: 700;
+  color: var(--viz-frontier);
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: calc(3.25rem * var(--viz-fit, 1));
+  min-height: calc(3rem * var(--viz-fit, 1));
+  border: 2px solid var(--viz-visited);
+  border-radius: 6px;
+  background: var(--background-primary);
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.cellLabel {
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cellSub {
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--viz-visited);
+}
+
+/* new = thick blue, changed = thick orange, removed = dashed and struck through, end() = dashed ghost. */
+.cell_new {
+  border-color: var(--viz-current);
+  border-width: 4px;
+}
+
+.cell_changed {
+  border-color: var(--viz-changed);
+  border-width: 4px;
+}
+
+.cell_removed {
+  border-color: var(--viz-result);
+  border-style: dashed;
+  opacity: 0.75;
+}
+
+.cell_removed .cellLabel {
+  text-decoration: line-through;
+}
+
+.cell_end {
+  border-color: var(--viz-muted);
+  border-style: dashed;
+  background: transparent;
+}
+
+.cell_end .cellLabel {
+  color: var(--text-muted);
+}
+
+.empty {
+  align-self: center;
+  color: var(--text-muted);
+}
+
+.pointers {
+  min-height: calc(var(--ct-label) * 1.375);
+  margin-top: calc(0.125rem * var(--viz-fit, 1));
+}
+
+.pointer {
+  display: inline-block; /* keyed for motion: an inline box ignores the transform */
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  line-height: 1.375;
+  font-weight: 700;
+  color: var(--viz-read);
+}
+
+.output {
+  line-height: 1.375;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell,
+  .streamItem {
+    transition: border-color 0.2s ease, opacity 0.2s ease;
+  }
+}
