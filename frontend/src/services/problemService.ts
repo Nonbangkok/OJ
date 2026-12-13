@@ -1,4 +1,5 @@
 import api from './api';
+import { shareInFlight } from './sharedRequest';
 
 import type {
   ContestProblemDetailResponse,
@@ -80,12 +81,13 @@ const problemService = {
   },
 
   /** Per-status counts for the segmented control, following the list filters. */
-  getStatusCounts: async (
+  // With no filter set, the page's header total and its segment counts are the same request.
+  getStatusCounts: shareInFlight(async (
     query: Omit<ProblemListQuery, 'limit' | 'cursor' | 'sort' | 'order' | 'status'> = {},
   ): Promise<ProblemStatusCounts> => {
     const response = await api.get<ProblemStatusCounts>('/problem-status-counts', { params: query });
     return response.data;
-  },
+  }, (query = {}) => JSON.stringify(query)),
 
   /** Global category tab counts (visible standalone problems only). */
   getCategoryCounts: async (): Promise<ProblemCategoryCountsResponse> => {
