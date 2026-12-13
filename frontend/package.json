@@ -60,7 +60,7 @@
   },
   "scripts": {
     "start": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/check-no-inline-scripts.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/check-no-inline-scripts.mjs && node scripts/precompress.mjs",
     "test": "jest --watch",
     "test:ci": "jest --ci --coverage",
     "test:visual": "playwright test",
