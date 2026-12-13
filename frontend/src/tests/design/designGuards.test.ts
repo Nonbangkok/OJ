@@ -66,12 +66,15 @@ describe('fonts', () => {
   const css = readSource('index.css');
   const tokens = parseTokenBlock(css, ':root');
 
-  it('imports IBM Plex Sans Thai 400/500/600 and JetBrains Mono 400/500 in one Google Fonts URL', () => {
-    const imports = css.match(/@import url\('https:\/\/fonts\.googleapis\.com[^']+'\)/g) ?? [];
-    expect(imports).toHaveLength(1);
-    expect(imports[0]).toContain('family=IBM+Plex+Sans+Thai:wght@400;500;600');
-    expect(imports[0]).toContain('family=JetBrains+Mono:wght@400;500');
-    expect(css).not.toMatch(/Inter|Inconsolata/);
+  // index.html links the stylesheet (beside the app CSS, not chained behind an @import in it).
+  it('loads IBM Plex Sans Thai 400/500/600 and JetBrains Mono 400/500 from one Google Fonts URL', () => {
+    const html = readSource('../index.html');
+    const links = html.match(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^"]+"/g) ?? [];
+    expect(links).toHaveLength(1);
+    expect(links[0]).toContain('family=IBM+Plex+Sans+Thai:wght@400;500;600');
+    expect(links[0]).toContain('family=JetBrains+Mono:wght@400;500');
+    expect(css).not.toMatch(/fonts\.googleapis\.com/);
+    expect(`${css}${html}`).not.toMatch(/Inter|Inconsolata/);
   });
 
   it('sans stack falls back to Thai-capable system fonts', () => {

@@ -42,7 +42,7 @@ Vite + Jest. `npm test` runs in **watch mode** — use `npm run test:ci` for a o
 
 ```bash
 npm start                                  # Vite dev server on :3000, proxies /api to :8080 (reports no lint or type errors; run `npm run lint:check` / `type-check` or `validate` -- CI enforces it)
-npm run build                              # tsc --noEmit + vite build + fails if build/index.html has an inline script (CSP)
+npm run build                              # tsc --noEmit + vite build + fails if build/index.html has an inline script (CSP) + writes .gz copies (served by gzip_static)
 npm run test:ci                            # run once (jest --ci --coverage)
 npx jest src/tests/foo.test.tsx          # one file, run once, no coverage gate
 npx jest -t "name"                         # a single test by name
@@ -77,7 +77,7 @@ Backend suites that use the content (`tests/integration/headerProblemsImport.tes
 
 ### Request routing
 
-Nginx (`nginx-proxy/*.conf`) serves the frontend at `/` and proxies `/api/*` to the backend, **stripping the `/api` prefix** (`rewrite ^/api/(.*)$ /$1`). Both configs overwrite `X-Real-IP`/`X-Forwarded-For` with `$remote_addr`, so the backend's rate limiters can trust the proxy-vouched client IP. So a frontend call to `/api/submit` hits the backend route `/submit`. All backend routers are mounted at `/` in `app.ts`. The frontend's axios base URL comes from `REACT_APP_API_URL` (= `/api`), baked in at build time.
+Nginx (`nginx-proxy/*.conf`) serves the frontend at `/` and proxies `/api/*` to the backend, **stripping the `/api` prefix** (`rewrite ^/api/(.*)$ /$1`). The proxy gzips JSON/text responses (never `text/event-stream`, so SSE stays unbuffered); the frontend container serves the build's precompressed `.gz` files. Both configs overwrite `X-Real-IP`/`X-Forwarded-For` with `$remote_addr`, so the backend's rate limiters can trust the proxy-vouched client IP. So a frontend call to `/api/submit` hits the backend route `/submit`. All backend routers are mounted at `/` in `app.ts`. The frontend's axios base URL comes from `REACT_APP_API_URL` (= `/api`), baked in at build time.
 
 ### Backend layering
 
@@ -140,7 +140,7 @@ Schema changes go through versioned, non-destructive migrations in `backend/migr
 
 ### Frontend structure (`frontend/src/`)
 
-- **`pages/`** — route-level screens, grouped by domain (`problem`, `contest`, `admin`, `auth`, …), mapped to routes in `App.tsx`.
+- **`pages/`** — route-level screens, grouped by domain (`problem`, `contest`, `admin`, `auth`, …), mapped to routes in `App.tsx`. Every page is code-split through `routing/lazyPages.ts` (rendered via `components/shared/RouteOutlet`); add new pages there, not as static imports in `App.tsx`, or they land in the entry bundle. Signed-in sessions prefetch the common pages' chunks when idle.
 - **`features/`** — larger composed feature modules, primarily the admin panels (`admin/users`, `admin/problems`, `admin/contests`, `admin/settings`, `admin/authoring`) plus `submission`, `scoreboard`, `user`.
 - **`features/spotlight/`** — the ⌘K palette's search index store, fuzzy scorer and recents, behind `GET /search/index`.
 - **`services/`** — typed axios API clients (one per domain; admin clients split under `services/admin/`) over the shared instance in `services/api.ts`.

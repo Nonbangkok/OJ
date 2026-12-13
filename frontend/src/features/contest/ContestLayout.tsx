@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Outlet, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import AppShell from '../../components/shell/AppShell';
 import ContestShell from '../../components/shell/ContestShell';
 import { InlineError } from '../../components/ui';
 import LoadingPage from '../../components/shared/LoadingPage';
+import RouteOutlet from '../../components/shared/RouteOutlet';
 import { useRecordRecent } from '../spotlight/useRecordRecent';
 import contestService from '../../services/contestService';
 import type { Contest } from '../../types';
@@ -89,7 +90,7 @@ export default function ContestLayout() {
     content = (
       <AppShell>
         <div className="container">
-          {error ? <InlineError message={error} /> : contest ? <Outlet /> : <LoadingPage />}
+          {error ? <InlineError message={error} /> : contest ? <RouteOutlet /> : <LoadingPage />}
         </div>
       </AppShell>
     );

@@ -1,5 +1,4 @@
-/* Import Google Font */
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+/* The web fonts' stylesheet is linked from index.html, so it loads beside this file instead of after it. */
 
 /*
  * Responsive breakpoint scale (max-width queries):
