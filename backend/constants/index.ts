@@ -97,6 +97,8 @@ export function difficultyBand(difficulty: number | null): number | null {
 export const SECURITY_CONFIG = {
     SALT_ROUNDS: 10,
     SESSION_MAX_AGE_MS: 24 * 60 * 60 * 1000, // 24 hours
+    // A session's stored expiry is refreshed at most this often (utils/sessionTouchThrottle).
+    SESSION_TOUCH_INTERVAL_MS: 5 * 60 * 1000,
 } as const;
 
 export const SUBMISSION_QUERY_CONFIG = {
