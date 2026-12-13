@@ -5,6 +5,7 @@ import pgSession from 'connect-pg-simple';
 import { pool } from './db';
 import { env, parseRuntimeEnv } from './config/env';
 import { SECURITY_CONFIG } from './constants';
+import { throttleSessionTouch } from './utils/sessionTouchThrottle';
 import { attachRequestUser, revalidateSessionUser } from './middleware/requestContext';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { generalApiLimiter } from './middleware/rateLimit';
@@ -66,10 +67,10 @@ export const createApp = (options: CreateAppOptions = {}): Express => {
   // and the token-authenticated import-progress endpoint stay reachable.
   app.use(maintenanceGate);
 
-  const sessionStore = options.sessionStore ?? new PgStore({
+  const sessionStore = throttleSessionTouch(options.sessionStore ?? new PgStore({
     pool,
     tableName: 'user_sessions',
-  });
+  }), SECURITY_CONFIG.SESSION_TOUCH_INTERVAL_MS);
   const sessionMiddleware = session({
     store: sessionStore,
     secret: runtimeEnv.SECRET_KEY,

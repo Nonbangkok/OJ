@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useParams } from 'react-router-dom';
+import { Link, NavLink, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Circle, ListChecks, PaperPlaneTilt, Ranking, Timer, X } from '@phosphor-icons/react';
 import contestService from '../../services/contestService';
 import { subscribeSubmissions } from '../../services/realtimeService';
@@ -10,6 +10,7 @@ import { problemLetter } from '../../features/contest/letters';
 import { HeaderProblemBadge } from '../../features/contest/HeaderProblemBadge';
 import { useCountdown } from './useCountdown';
 import AccountMenu from './AccountMenu';
+import RouteOutlet from '../shared/RouteOutlet';
 import styles from './ContestShell.module.css';
 
 const POLL_MS = 30_000;
@@ -94,7 +95,7 @@ export default function ContestShell() {
           <span className={styles.topTitle}>{contest?.title}</span>
           {contest && <ContestClock contest={contest} compact />}
         </header>
-        <main className={styles.main}><div className="container"><Outlet /></div></main>
+        <main className={styles.main}><div className="container"><RouteOutlet /></div></main>
         <nav aria-label="Contest" className={styles.tabbar}>
           <NavLink to={`/contests/${contestId}/problems`} className={styles.tab}><ListChecks size={20} aria-hidden="true" />Problems</NavLink>
           <NavLink to={`/contests/${contestId}/submissions`} className={styles.tab}><PaperPlaneTilt size={20} aria-hidden="true" />Mine</NavLink>
@@ -135,7 +136,7 @@ export default function ContestShell() {
         <div className={styles.total}><span>Your points</span><b>{points}</b></div>
         <div className={styles.footer}><AccountMenu /></div>
       </aside>
-      <main className={styles.main}><div className="container"><Outlet /></div></main>
+      <main className={styles.main}><div className="container"><RouteOutlet /></div></main>
     </div>
   );
 }

@@ -1,13 +1,13 @@
-import { lazy, Suspense } from 'react';
+import { useEffect } from 'react';
 import {
   createBrowserRouter,
   createRoutesFromElements,
-  Outlet,
   Route,
   RouterProvider,
   ScrollRestoration,
   useLoaderData,
   useLocation,
+  type LoaderFunctionArgs,
 } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -20,30 +20,22 @@ import AuthShell from './components/shell/AuthShell';
 import { CommandPaletteProvider } from './components/shell/CommandPaletteContext';
 import ContestLayout from './features/contest/ContestLayout';
 import AdminLayout from './layouts/admin/AdminLayout';
+import RouteOutlet from './components/shared/RouteOutlet';
 
-// Pages
-import Home from './pages/home/Home';
-import Problems from './pages/problem/Problems';
-import ProblemDetail from './pages/problem/ProblemDetail';
-import Scoreboard from './pages/scoreboard/Scoreboard';
-import Submissions from './pages/submission/Submissions';
-import SubmissionDetailPage from './pages/submission/SubmissionDetailPage';
-import UserProfile from './pages/user/UserProfile';
+// Pages: each loads on demand (routing/lazyPages); NotFound is tiny and stays in the entry.
 import NotFound from './pages/notfound/NotFound';
-import LearnHome from './pages/learn/LearnHome';
-import TrackPage from './pages/learn/TrackPage';
-import LessonPage from './pages/learn/LessonPage';
-import LoadingPage from './components/shared/LoadingPage';
-import Login from './pages/auth/Login';
-import Register from './pages/auth/Register';
-import Admin from './pages/admin/Admin';
-import Contests from './pages/contest/Contests';
-import ContestDetail from './pages/contest/ContestDetail';
-import ContestProblems from './pages/contest/ContestProblems';
-import ContestSubmissions from './pages/contest/ContestSubmissions';
-import ContestScoreboard from './pages/contest/ContestScoreboard';
+import {
+  Home, Problems, ProblemDetail, Scoreboard, Submissions, SubmissionDetailPage, UserProfile, Login, Register,
+  LearnHome, TrackPage, LessonPage, VisualizerHome, VisualizerPage,
+  Contests, ContestDetail, ContestProblems, ContestSubmissions, ContestScoreboard,
+  Admin, UserManagement, ProblemManagement, ContestManagement, Settings, AnalysisPage, ProblemEditPage,
+  ContestEditPage, ProblemAuthoring, LessonsAdminPage,
+  DraftMetadata, DraftStatement, DraftSolution, DraftTestcases, DraftGenerator, DraftVerify, DraftJobs, DraftAiDocs,
+  prefetchPages,
+} from './routing/lazyPages';
 import { SettingsProvider, useSettings } from './context/SettingsContext';
 import PrivateRoute from './components/shared/PrivateRoute';
+import { USER_ROLES } from './utils/constants';
 import {
   adminProblemsLoader,
   publicProblemsLoader,
@@ -52,26 +44,15 @@ import {
   type PublicProblemListLoaderData,
 } from './routing/problemListLoaders';
 
-// Admin Pages
-import UserManagement from './features/admin/users/UserManagement';
-import ProblemManagement from './features/admin/problems/ProblemManagement';
-import ContestManagement from './features/admin/contests/ContestManagement';
-import Settings from './features/admin/settings/Settings';
-import AnalysisPage from './features/admin/analysis/AnalysisPage';
-import ProblemEditPage from './features/admin/problems/ProblemEditPage';
-import ContestEditPage from './features/admin/contests/ContestEditPage';
-import ProblemAuthoring from './features/admin/authoring/ProblemAuthoring';
-import LessonsAdminPage from './features/admin/lessons/LessonsAdminPage';
-import {
-  DraftMetadata,
-  DraftStatement,
-  DraftSolution,
-  DraftTestcases,
-  DraftGenerator,
-  DraftVerify,
-  DraftJobs,
-  DraftAiDocs,
-} from './features/admin/authoring/DraftWorkspace';
+// The list loaders also start their page's chunk, so data and code arrive together.
+const loadPublicProblems = (args: LoaderFunctionArgs) => {
+  void Problems.preload();
+  return publicProblemsLoader(args);
+};
+const loadAdminProblems = (args: LoaderFunctionArgs) => {
+  void ProblemManagement.preload();
+  return adminProblemsLoader(args);
+};
 
 const PublicProblemsRoute = () => {
   const initialPageSpan = useLoaderData() as PublicProblemListLoaderData;
@@ -102,11 +83,16 @@ const RootLayout = () => {
   const { isPrivateMode, isLoading: settingsLoading } = useSettings();
   const privateGuest = !authLoading && !settingsLoading && !user && isPrivateMode;
 
-  let content = <Outlet />;
+  // Once signed in, warm the common pages' code while the browser is idle.
+  const staff = user?.role === USER_ROLES.ADMIN || user?.role === USER_ROLES.STAFF;
+  const signedIn = Boolean(user);
+  useEffect(() => (signedIn ? prefetchPages({ staff }) : undefined), [signedIn, staff]);
+
+  let content = <RouteOutlet />;
   if (isAuthPage || (privateGuest && !isContestPage && !isEditor)) {
-    content = <AuthShell><Outlet /></AuthShell>;
+    content = <AuthShell><RouteOutlet /></AuthShell>;
   } else if (!isContestPage && !isEditor) {
-    content = <AppShell><div className="container"><Outlet /></div></AppShell>;
+    content = <AppShell><div className="container"><RouteOutlet /></div></AppShell>;
   }
 
   return (
@@ -119,16 +105,12 @@ const RootLayout = () => {
   );
 };
 
-// The visualizer catalog (illustrations, Thai copy) is large and only these two routes use it, so it loads on demand.
-const VisualizerHome = lazy(() => import('./pages/visualizer/VisualizerHome'));
-const VisualizerPage = lazy(() => import('./pages/visualizer/VisualizerPage'));
-
 // Exported so routing can be tested with a memory router.
 export const appRoutes = createRoutesFromElements(
   <Route element={<RootLayout />} hydrateFallbackElement={<main className="container">Loading…</main>}>
     <Route>
       <Route path="/" element={<Home />} />
-      <Route path="/problems" loader={publicProblemsLoader} shouldRevalidate={revalidateProblemListOnPathChange} element={<PublicProblemsRoute />} />
+      <Route path="/problems" loader={loadPublicProblems} shouldRevalidate={revalidateProblemListOnPathChange} element={<PublicProblemsRoute />} />
       <Route path="/problems/:problemId" element={<PrivateRoute><ProblemDetail /></PrivateRoute>} />
       <Route path="/scoreboard" element={<PrivateRoute><Scoreboard /></PrivateRoute>} />
       <Route path="/submissions" element={<PrivateRoute><Submissions /></PrivateRoute>} />
@@ -140,8 +122,8 @@ export const appRoutes = createRoutesFromElements(
       <Route path="/learn" element={<PrivateRoute><LearnHome /></PrivateRoute>} />
       <Route path="/learn/:trackSlug" element={<PrivateRoute><TrackPage /></PrivateRoute>} />
       <Route path="/learn/:trackSlug/:lessonSlug" element={<PrivateRoute><LessonPage /></PrivateRoute>} />
-      <Route path="/visualizer" element={<PrivateRoute><Suspense fallback={<LoadingPage />}><VisualizerHome /></Suspense></PrivateRoute>} />
-      <Route path="/visualizer/:algoSlug" element={<PrivateRoute><Suspense fallback={<LoadingPage />}><VisualizerPage /></Suspense></PrivateRoute>} />
+      <Route path="/visualizer" element={<PrivateRoute><VisualizerHome /></PrivateRoute>} />
+      <Route path="/visualizer/:algoSlug" element={<PrivateRoute><VisualizerPage /></PrivateRoute>} />
       {/* Anything no other route matches (including unknown /admin and
           /contests/:id sub-paths) gets a real 404 page, not the router's
           developer error screen. */}
@@ -151,7 +133,7 @@ export const appRoutes = createRoutesFromElements(
     <Route path="/admin" element={<AdminLayout />}>
       <Route index element={<Admin />} />
       <Route path="users" element={<UserManagement />} />
-      <Route path="problems" loader={adminProblemsLoader} shouldRevalidate={revalidateProblemListOnPathChange} element={<AdminProblemsRoute />} />
+      <Route path="problems" loader={loadAdminProblems} shouldRevalidate={revalidateProblemListOnPathChange} element={<AdminProblemsRoute />} />
       <Route path="problems/:problemId/:tab?" element={<ProblemEditPage />} />
       <Route path="authoring" element={<ProblemAuthoring />} />
       <Route path="authoring/profiles" element={<ProblemAuthoring />} />

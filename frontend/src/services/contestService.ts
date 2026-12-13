@@ -1,4 +1,5 @@
 import api from './api';
+import { shareInFlight } from './sharedRequest';
 
 import type {
   ApiMessageResponse,
@@ -9,10 +10,11 @@ import type {
 } from '../types';
 
 const contestService = {
-  getAll: async (): Promise<ContestListResponse> => {
+  // The sidebar's live-contest pin and the page both read the list on load: one request serves both.
+  getAll: shareInFlight(async (): Promise<ContestListResponse> => {
     const response = await api.get<ContestListResponse>('/contests');
     return response.data;
-  },
+  }),
 
   getById: async (contestId: string | number): Promise<ContestDetailResponse> => {
     const response = await api.get<ContestDetailResponse>(`/contests/${contestId}`);
