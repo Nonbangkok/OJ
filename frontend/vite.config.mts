@@ -18,13 +18,55 @@ const bootPreloads = (apiUrl: string): Plugin => ({
   })),
 });
 
+/**
+ * Icon weights the app renders (the default `regular`, plus `bold` and `fill`).
+ * Kept in step with src by tests/design/iconWeights.test.ts.
+ */
+export const PHOSPHOR_WEIGHTS = ['regular', 'bold', 'fill'];
+
+/**
+ * Each Phosphor icon module defines all six weights; the app renders three.
+ * Drop the others from every icon file at build time (about half of the icon
+ * bytes, ~60 KB of the entry chunk). A file that does not have the exact
+ * expected layout is left whole, so a Phosphor update can only lose the saving.
+ */
+const phosphorWeights = (keep: readonly string[]): Plugin => ({
+  name: 'oj-phosphor-weights',
+  apply: 'build',
+  transform(code, id) {
+    if (!/@phosphor-icons\/react\/dist\/defs\/[^/]+\.es\.js$/.test(id)) return null;
+    const lines = code.split('\n');
+    const open = lines.findIndex((line) => /^const [\w$]+ = \/\* @__PURE__ \*\/ new Map\(\[$/.test(line));
+    const close = lines.indexOf(']);', open);
+    if (open < 0 || close < 0) return null;
+    const entries: string[][] = [];
+    for (let i = open + 1; i < close; i += 1) {
+      if (lines[i] === '  [') entries.push([]);
+      if (entries.length === 0) return null;
+      entries[entries.length - 1].push(lines[i]);
+    }
+    const weightOf = (entry: string[]) => /^ {4}"([a-z]+)",$/.exec(entry[1] ?? '')?.[1];
+    const names = entries.map(weightOf);
+    if (entries.length !== 6 || !keep.every((weight) => names.includes(weight))) return null;
+    const kept = entries
+      .filter((entry) => keep.includes(weightOf(entry) ?? ''))
+      .map((entry, index, all) => {
+        const body = entry.slice(0, -1);
+        const end = entry[entry.length - 1].replace(/,$/, '');
+        if (end !== '  ]') throw new Error(`Unexpected Phosphor icon layout in ${id}`);
+        return [...body, index < all.length - 1 ? '  ],' : '  ]'];
+      });
+    return { code: [...lines.slice(0, open + 1), ...kept.flat(), ...lines.slice(close)].join('\n'), map: null };
+  },
+});
+
 export default defineConfig(({ mode }) => {
   // Only the REACT_APP_* variables are read from the environment / .env files.
   const env = loadEnv(mode, process.cwd(), 'REACT_APP_');
   const apiUrl = env.REACT_APP_API_URL ?? '/api';
 
   return {
-    plugins: [react(), bootPreloads(apiUrl)],
+    plugins: [react(), bootPreloads(apiUrl), phosphorWeights(PHOSPHOR_WEIGHTS)],
     // `define` (instead of `import.meta.env`) keeps the app source and Jest reading
     // `process.env.REACT_APP_*`, and keeps the compose/CI build-arg names unchanged.
     // API URL: set (even to "") is used as is; fully unset falls back to '/api'.
