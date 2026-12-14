@@ -104,8 +104,16 @@ const workspaceDraft = {
   generatorCpp: '#include <bits/stdc++.h>\nint main(int argc, char** argv) {\n  std::mt19937 rng(std::stoi(argv[1]));\n  std::cout << 5 << " " << 4 << "\\n";\n}',
   templateVersion: 'red-gate-v1', revision: 14, verifiedRevision: 12, hasLatestPdf: true, latestPdfRevision: 12,
   status: 'generated', publishedAt: null, hasAuthorProfileImage: false, updatedAt: '2026-09-16T01:40:00.000Z',
-  testcaseStats: { total: 24, withOutput: 24 },
+  testcaseStats: { total: 24, withOutput: 24 }, problemType: 'standard', submissionFilename: null as string | null,
 };
+// The same draft as a header problem (#55): a grader with main() and a secret helper, a starter template.
+const headerFile = (role: 'grader' | 'starter', filename: string, sizeBytes: number, studentIncludable = false) => ({
+  role, filename, sizeBytes, sha256: '0'.repeat(64), updatedAt: '2026-09-16T01:40:00.000Z', studentIncludable,
+});
+const headerFiles = [
+  headerFile('grader', 'checker_util.h', 1_840), headerFile('grader', 'main.cpp', 2_310),
+  headerFile('starter', 'graph.h', 640, true), headerFile('starter', 'student.h', 410),
+];
 const workspaceJob = (over: Record<string, unknown>) => ({
   draftId: 'd-bfs', errorCode: null, errorMessage: null, resultSummary: null, ...over,
 });
@@ -168,15 +176,19 @@ export async function mockAdminApi(page: Page): Promise<void> {
 }
 
 /** mockAdminApi plus a full draft workspace for `d-bfs` (§7.9 visual baselines). */
-export async function mockAuthoringApi(page: Page, options: { jobs?: unknown[] } = {}): Promise<void> {
+export async function mockAuthoringApi(page: Page, options: { jobs?: unknown[]; header?: boolean } = {}): Promise<void> {
   await mockAdminApi(page);
   const jobs = options.jobs ?? workspaceJobs;
+  const draft = options.header ? { ...workspaceDraft, problemType: 'header', submissionFilename: 'student.h' } : workspaceDraft;
+  await page.route('**/api/admin/authoring/drafts/d-bfs/files', (route) => route.fulfill(json({
+    problemType: draft.problemType, submissionFilename: draft.submissionFilename, revision: 14, files: options.header ? headerFiles : [],
+  })));
   await page.route('**/api/admin/authoring/profile-syncs', (route) => route.fulfill(json([])));
   await page.route(/\/api\/admin\/author-profiles\/user-candidates/, (route) => route.fulfill(json([
     { id: 12, username: 'ada.l', role: 'staff', linkedProfile: { id: 'profile-ada', akaName: 'Ada' } },
     { id: 31, username: 'adam.k', role: 'user', linkedProfile: null },
   ])));
-  await page.route(/\/api\/admin\/authoring\/drafts\/d-bfs(\?|$)/, (route) => route.fulfill(json(workspaceDraft)));
+  await page.route(/\/api\/admin\/authoring\/drafts\/d-bfs(\?|$)/, (route) => route.fulfill(json(draft)));
   await page.route('**/api/admin/authoring/drafts/d-bfs/jobs', (route) => route.fulfill(json(jobs)));
   await page.route(/\/api\/admin\/authoring\/jobs\/[^/]+$/, (route) => {
     const id = route.request().url().split('/').pop();

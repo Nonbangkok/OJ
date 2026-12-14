@@ -80,6 +80,7 @@ const loadDraftWorkspace = () => import('../features/admin/authoring/DraftWorksp
 export const DraftMetadata = lazyPage(() => loadDraftWorkspace().then((m) => ({ default: m.DraftMetadata })));
 export const DraftStatement = lazyPage(() => loadDraftWorkspace().then((m) => ({ default: m.DraftStatement })));
 export const DraftSolution = lazyPage(() => loadDraftWorkspace().then((m) => ({ default: m.DraftSolution })));
+export const DraftHeaderFiles = lazyPage(() => loadDraftWorkspace().then((m) => ({ default: m.DraftHeaderFiles })));
 export const DraftTestcases = lazyPage(() => loadDraftWorkspace().then((m) => ({ default: m.DraftTestcases })));
 export const DraftGenerator = lazyPage(() => loadDraftWorkspace().then((m) => ({ default: m.DraftGenerator })));
 export const DraftVerify = lazyPage(() => loadDraftWorkspace().then((m) => ({ default: m.DraftVerify })));

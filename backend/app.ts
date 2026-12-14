@@ -29,6 +29,7 @@ import analyticsRoutes from './controllers/analyticsController';
 import { createAuthoringJobRouter } from './controllers/authoringJobController';
 import authoringTestcaseRoutes from './controllers/authoringTestcaseController';
 import authoringWorkspaceRoutes from './controllers/authoringWorkspaceController';
+import authoringDraftFileRoutes from './controllers/authoringDraftFileController';
 import lessonRoutes from './controllers/lessonController';
 import adminLessonRoutes from './controllers/adminLessonController';
 
@@ -118,6 +119,7 @@ export const createApp = (options: CreateAppOptions = {}): Express => {
   app.use('/', createAuthoringJobRouter(Boolean(runtimeEnv.AUTHORING_JOBS_DIR)));
   app.use('/', authoringTestcaseRoutes);
   app.use('/', authoringWorkspaceRoutes);
+  app.use('/', authoringDraftFileRoutes);
   app.use('/', adminRoutes);
   app.use('/', problemRoutes);
   app.use('/', submissionRoutes);

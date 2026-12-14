@@ -277,6 +277,9 @@ export interface CreateProblemDraftRequestBody {
     solutionCpp: string;
     generatorCpp: string | null;
     templateVersion: string;
+    /** 'header': students submit `submissionFilename`, compiled with the draft's grader files. */
+    problemType: ProblemType;
+    submissionFilename?: string;
 }
 
 export type UpdateProblemDraftRequestBody = {

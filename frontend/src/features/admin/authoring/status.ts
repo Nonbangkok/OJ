@@ -62,6 +62,14 @@ export const verifyFailureExplanation = (job: Job): { title: string; detail: str
       title: 'Compilation timed out',
       detail: 'Compiling the solution took too long (possible compile bomb / heavy template use). Simplify the code.',
     },
+    header_source_rejected: {
+      title: 'A header breaks the submission rules',
+      detail: 'The judge would reject this header before compiling it, so students could not submit it either. The History log names the file ([reference …] or [starter …]) and the rule: includes may name only standard headers and starter headers, and no macros over keywords or grader names, asm or section attributes are allowed.',
+    },
+    invalid_job_inputs: {
+      title: 'The job inputs changed or are incomplete',
+      detail: 'A captured testcase or header file could not be read back intact. Run the job again; if it keeps failing, re-upload the grader and starter files.',
+    },
     forbidden_include: {
       title: 'Solution uses a forbidden #include',
       detail: 'The solution includes a file outside the permitted headers. Use standard library headers only.',

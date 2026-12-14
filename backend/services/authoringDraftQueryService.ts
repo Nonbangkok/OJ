@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import type { Pool, QueryResultRow } from 'pg';
 import * as db from '../db';
+import { DEFAULT_SUBMISSION_FILENAME } from '../constants';
 import { ProblemDraftRow } from '../types/authoring';
 
 export type AuthoringDraftDatabase = {
@@ -32,6 +33,8 @@ export type CreateProblemDraftInput = Pick<
   | 'solution_cpp'
   | 'generator_cpp'
   | 'template_version'
+  | 'problem_type'
+  | 'submission_filename'
 >>;
 
 /** B7: what the draft list needs to show readiness without loading each draft. */
@@ -45,6 +48,9 @@ export interface ProblemDraftReadiness {
   /** Newest job per job_type, any revision. */
   latest_jobs: Record<string, { status: string; revision: number }>;
   active_job: boolean;
+  /** Header drafts: how many grader / starter files are stored. */
+  grader_files: number;
+  starter_files: number;
 }
 
 export type ProblemDraftListRow = Pick<
@@ -61,6 +67,7 @@ export type ProblemDraftListRow = Pick<
   | 'created_at'
   | 'updated_at'
   | 'published_at'
+  | 'problem_type'
 > & { readiness: ProblemDraftReadiness };
 
 type EditableProblemDraftFields = Pick<
@@ -83,13 +90,18 @@ type EditableProblemDraftFields = Pick<
   | 'template_version'
 >;
 
-export type ProblemDraftUpdates = Partial<EditableProblemDraftFields>;
+export type ProblemDraftUpdates = Partial<EditableProblemDraftFields>
+  & Partial<Pick<ProblemDraftRow, 'problem_type' | 'submission_filename'>>;
 
 export type UpdateProblemDraftResult =
   | { kind: 'updated'; draft: ProblemDraftRow }
   | { kind: 'revision_conflict'; draft: ProblemDraftRow }
   | { kind: 'published'; draft: ProblemDraftRow }
   | { kind: 'published_problem_id_locked'; draft: ProblemDraftRow }
+  | { kind: 'problem_type_locked'; draft: ProblemDraftRow }
+  | { kind: 'header_files_present'; draft: ProblemDraftRow }
+  | { kind: 'not_header'; draft: ProblemDraftRow }
+  | { kind: 'submission_filename_conflict'; draft: ProblemDraftRow }
   | { kind: 'not_found' };
 
 export type StartProblemDraftRevisionResult =
@@ -130,13 +142,13 @@ export const createProblemDraft = async (
       id, problem_id, title, author_profile_id, author_aka_name,
       author_real_name, language, country_code, author_profile_image_png,
       categories, difficulty, time_limit_ms, memory_limit_mb, statement_html, solution_cpp,
-      generator_cpp, template_version, created_by
+      generator_cpp, template_version, created_by, problem_type, submission_filename
     )
     VALUES (
       $1, $2, $3, $4, $5,
       $6, $7, $8, $9,
       $10, $11, $12, $13, $14, $15,
-      $16, $17, $18
+      $16, $17, $18, $19, $20
     )
     RETURNING *
   `, [
@@ -158,6 +170,8 @@ export const createProblemDraft = async (
     input.generator_cpp ?? null,
     input.template_version ?? 'red-gate-v1',
     input.created_by,
+    input.problem_type ?? 'standard',
+    input.problem_type === 'header' ? (input.submission_filename ?? DEFAULT_SUBMISSION_FILENAME) : null,
   ]);
 
   return result.rows[0];
@@ -215,7 +229,7 @@ export const listProblemDrafts = async (
       problem_drafts.id, problem_drafts.problem_id, problem_drafts.title, problem_drafts.author_profile_id,
       problem_drafts.author_aka_name, problem_drafts.status, problem_drafts.revision,
       problem_drafts.verified_revision, problem_drafts.created_by, problem_drafts.created_at,
-      problem_drafts.updated_at, problem_drafts.published_at,
+      problem_drafts.updated_at, problem_drafts.published_at, problem_drafts.problem_type,
       jsonb_build_object(
         'has_statement', octet_length(problem_drafts.statement_html) > 0,
         'has_solution', octet_length(problem_drafts.solution_cpp) > 0,
@@ -224,7 +238,9 @@ export const listProblemDrafts = async (
         'testcase_with_output', COALESCE(tc.with_output, 0),
         'latest_pdf_revision', problem_drafts.latest_pdf_revision,
         'latest_jobs', COALESCE(lj.jobs, '{}'::jsonb),
-        'active_job', COALESCE(aj.active, false)
+        'active_job', COALESCE(aj.active, false),
+        'grader_files', COALESCE(df.grader, 0),
+        'starter_files', COALESCE(df.starter, 0)
       ) AS readiness
     FROM problem_drafts
     LEFT JOIN (
@@ -244,6 +260,11 @@ export const listProblemDrafts = async (
       SELECT draft_id, true AS active FROM authoring_jobs
       WHERE status IN ('queued', 'compiling', 'running') GROUP BY draft_id
     ) aj ON aj.draft_id = problem_drafts.id
+    LEFT JOIN (
+      SELECT draft_id, COUNT(*) FILTER (WHERE role = 'grader')::int AS grader,
+        COUNT(*) FILTER (WHERE role = 'starter')::int AS starter
+      FROM problem_draft_files GROUP BY draft_id
+    ) df ON df.draft_id = problem_drafts.id
     ${mineFilter}
     ORDER BY problem_drafts.updated_at DESC, problem_drafts.id ASC
   `, params);
@@ -285,6 +306,35 @@ export const updateProblemDraft = async (
     assignments.push(`${field} = $${values.length}`);
   }
 
+  // Problem type and submission file name (header drafts). The type is locked
+  // once the draft has published (a republish updates that same problem); a
+  // header draft goes back to standard only once its grader/starter files are
+  // gone; the file name may never collide with a grader file (the judge writes
+  // the submission last and would silently overwrite it).
+  const headerGuards: string[] = [];
+  const typeChange = updates.problem_type;
+  const filenameChange = updates.submission_filename ?? undefined;
+  if (typeChange !== undefined) {
+    values.push(typeChange);
+    const typeParam = `$${values.length}`;
+    values.push(filenameChange ?? null);
+    const filenameParam = `$${values.length}`;
+    values.push(DEFAULT_SUBMISSION_FILENAME);
+    assignments.push(`problem_type = ${typeParam}`);
+    assignments.push(`submission_filename = CASE WHEN ${typeParam} = 'header'
+      THEN COALESCE(${filenameParam}::text, submission_filename, $${values.length}) ELSE NULL END`);
+    headerGuards.push(`(published_at IS NULL OR problem_type = ${typeParam})`);
+    headerGuards.push(`(${typeParam} = 'header' OR NOT EXISTS (SELECT 1 FROM problem_draft_files WHERE draft_id = $1))`);
+    if (filenameChange !== undefined) {
+      headerGuards.push(`NOT EXISTS (SELECT 1 FROM problem_draft_files WHERE draft_id = $1 AND role = 'grader' AND filename = ${filenameParam})`);
+    }
+  } else if (filenameChange !== undefined) {
+    values.push(filenameChange);
+    assignments.push(`submission_filename = $${values.length}`);
+    headerGuards.push("problem_type = 'header'");
+    headerGuards.push(`NOT EXISTS (SELECT 1 FROM problem_draft_files WHERE draft_id = $1 AND role = 'grader' AND filename = $${values.length})`);
+  }
+
   if (assignments.length === 0) {
     throw new Error('At least one editable draft field is required');
   }
@@ -308,6 +358,7 @@ export const updateProblemDraft = async (
         updated_at = NOW()
     WHERE id = $1 AND revision = $2 AND ${publishedGuard}
       ${changesPublishedProblemId ? 'AND published_at IS NULL' : ''}
+      ${headerGuards.map(guard => `AND ${guard}`).join(' ')}
     RETURNING *
   `, values);
 
@@ -330,6 +381,20 @@ export const updateProblemDraft = async (
   }
   if (changesPublishedProblemId && currentDraft.published_at !== null) {
     return { kind: 'published_problem_id_locked', draft: currentDraft };
+  }
+  if (currentDraft.revision === expectedRevision) {
+    if (typeChange !== undefined && currentDraft.published_at !== null && currentDraft.problem_type !== typeChange) {
+      return { kind: 'problem_type_locked', draft: currentDraft };
+    }
+    if (typeChange === 'standard' && currentDraft.problem_type === 'header') {
+      return { kind: 'header_files_present', draft: currentDraft };
+    }
+    if (typeChange === undefined && filenameChange !== undefined && currentDraft.problem_type !== 'header') {
+      return { kind: 'not_header', draft: currentDraft };
+    }
+    if (filenameChange !== undefined) {
+      return { kind: 'submission_filename_conflict', draft: currentDraft };
+    }
   }
   return { kind: 'revision_conflict', draft: currentDraft };
 };
@@ -395,8 +460,9 @@ const DRAFT_OWNED_DELETE_STATEMENTS: readonly string[] = [
   'DELETE FROM authoring_job_files WHERE job_id IN (SELECT id FROM authoring_jobs WHERE draft_id = $1)',
   'DELETE FROM authoring_job_inputs WHERE job_id IN (SELECT id FROM authoring_jobs WHERE draft_id = $1)',
   'DELETE FROM authoring_jobs WHERE draft_id = $1',
-  // Draft statement assets and testcases
+  // Draft statement assets, header grader/starter files and testcases
   'DELETE FROM problem_draft_assets WHERE draft_id = $1',
+  'DELETE FROM problem_draft_files WHERE draft_id = $1',
   'DELETE FROM problem_draft_testcases WHERE draft_id = $1',
   // Finally the draft row itself
   'DELETE FROM problem_drafts WHERE id = $1',

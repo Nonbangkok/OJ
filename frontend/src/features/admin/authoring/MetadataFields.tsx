@@ -1,11 +1,18 @@
 import { useState } from 'react';
 import { Field } from '../../../components/ui';
-import { DraftFields, Profile } from './types';
+import { DEFAULT_SUBMISSION_FILENAME, DraftFields, Profile } from './types';
 import { PROBLEM_CATEGORIES, PROBLEM_DIFFICULTY_OPTIONS } from '../../../utils/constants';
 import { solveXp } from '../../../config/progression';
 import styles from './Metadata.module.css';
 
 type Key = keyof DraftFields;
+
+const SUBMISSION_FILENAME_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,99}$/;
+/** The server's submission file rule: a plain file name ending in .h or .hpp. */
+export const submissionFilenameError = (name: string): string | undefined => {
+  if (!SUBMISSION_FILENAME_PATTERN.test(name)) return 'Letters, digits, _ - + . only; no folders or leading dot.';
+  return /\.(h|hpp)$/i.test(name) ? undefined : 'Must end in .h or .hpp.';
+};
 
 /** Inline checks shown under a field once it has been edited (the server still validates). */
 const fieldError = (key: Key, value: DraftFields): string | undefined => {
@@ -26,8 +33,10 @@ const fieldError = (key: Key, value: DraftFields): string | undefined => {
 };
 
 /** Problem metadata (§7.9): two columns, units on the limits, inline errors, categories as toggle chips. */
-export default function MetadataFields({ value, profiles, onEdit, disabled = false, problemIdLocked = false }: {
+export default function MetadataFields({ value, profiles, onEdit, disabled = false, problemIdLocked = false, problemTypeLocked = false }: {
   value: DraftFields; profiles: Profile[]; disabled?: boolean; problemIdLocked?: boolean;
+  /** The problem type cannot change once the draft has published a problem. */
+  problemTypeLocked?: boolean;
   onEdit: <K extends keyof DraftFields>(key: K, value: DraftFields[K]) => void;
 }) {
   const [touched, setTouched] = useState<Set<Key>>(() => new Set());
@@ -36,6 +45,16 @@ export default function MetadataFields({ value, profiles, onEdit, disabled = fal
     onEdit(key, next);
   };
   const error = (key: Key) => (touched.has(key) ? fieldError(key, value) : undefined);
+  // The file name is typed here but only an acceptable name reaches the draft,
+  // so autosave never sends "stud" while the author is still typing.
+  const [filenameText, setFilenameText] = useState<string | null>(null);
+  const filenameShown = filenameText ?? value.submissionFilename ?? DEFAULT_SUBMISSION_FILENAME;
+  const filenameProblem = filenameText === null ? undefined : submissionFilenameError(filenameText);
+  const setType = (next: DraftFields['problemType']) => {
+    edit('problemType', next);
+    onEdit('submissionFilename', next === 'header' ? (value.submissionFilename ?? DEFAULT_SUBMISSION_FILENAME) : null);
+    setFilenameText(null);
+  };
   const text = (key: 'problemId' | 'title' | 'authorAkaName' | 'authorRealName' | 'language', label: string, max: number, extra: { hint?: string; locked?: boolean } = {}) => (
     <Field label={label} hint={extra.hint} error={error(key)}>
       {(props) => (
@@ -98,6 +117,31 @@ export default function MetadataFields({ value, profiles, onEdit, disabled = fal
         </Field>
         {limit('timeLimitMs', 'Time limit', 'ms', 900000)}
         {limit('memoryLimitMb', 'Memory limit', 'MB', 736)}
+        <Field label="Problem type" hint={problemTypeLocked ? 'Locked after the first publish.'
+          : value.problemType === 'header' ? 'Students submit one C++ header; your grader files supply main().' : 'Students submit a whole program (stdin → stdout).'}>
+          {(props) => (
+            <select {...props} className={styles.input} value={value.problemType} disabled={disabled || problemTypeLocked}
+              onChange={(e) => setType(e.target.value === 'header' ? 'header' : 'standard')}>
+              <option value="standard">Standard program</option>
+              <option value="header">Header (grader + student header, C++ only)</option>
+            </select>
+          )}
+        </Field>
+        {value.problemType === 'header' && (
+          <Field label="Submission file" error={filenameProblem}
+            hint="The header students submit and the grader includes, e.g. student.h.">
+            {(props) => (
+              <input {...props} className={`${styles.input} ${styles.mono}`} maxLength={100} disabled={disabled}
+                value={filenameShown}
+                onChange={(e) => {
+                  const next = e.target.value.trim();
+                  setFilenameText(next);
+                  if (!submissionFilenameError(next)) edit('submissionFilename', next);
+                }}
+                onBlur={() => { if (!filenameProblem) setFilenameText(null); }} />
+            )}
+          </Field>
+        )}
       </div>
       <div className={styles.chipsField}>
         <span className={styles.groupLabel} id="draft-categories-label">Categories</span>

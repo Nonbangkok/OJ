@@ -19,7 +19,7 @@ import {
   SubmissionLanguage,
 } from '../constants';
 import { findHeaderSourceRejection, findIncludeRejection } from '../utils/compileGuard';
-import { isGraderSourceFilename } from '../utils/problemFilename';
+import { headerPrepareSteps } from '../utils/headerPreparePlan';
 import { logger } from '../utils/logger';
 import { publishRealtime } from './realtimeHub';
 import { awardSolveReward } from './progressionService';
@@ -271,20 +271,10 @@ function standardPreparePlan(language: SubmissionLanguage, code: string): Prepar
  */
 function headerPreparePlan(code: string, spec: HeaderJudgeSpec): PreparePlan {
   const sourceName = spec.submissionFilename ?? DEFAULT_SUBMISSION_FILENAME;
-  const graderNames = spec.graderFiles.map((file) => file.filename);
-  const cppSources = graderNames.filter(isGraderSourceFilename).sort();
-  if (cppSources.length === 0) {
-    // Authoring validation guarantees at least one grader source; a problem
-    // that lost its grader files must fail loudly (System Error), never judge
-    // as if the submission were at fault.
-    throw new Error('header problem has no grader source to compile');
-  }
-  const assemblies = cppSources.map(HEADER_CPP_PREPARE.assemblyName);
-  if (new Set(assemblies).size !== assemblies.length) {
-    // Upload validation rejects two sources with one stem (`a.cpp` + `a.cc`);
-    // g++ would write both to `a.s`.
-    throw new Error('header problem grader sources share an assembly file name');
-  }
+  // The step list (and its "no grader source" / "two sources share a .s"
+  // System Errors) is shared with the authoring runner, so an authored
+  // header problem is verified by exactly this build.
+  const steps = headerPrepareSteps(spec.graderFiles.map((file) => file.filename), sourceName, BINARY_NAME);
   return {
     files: [
       // Buffers, not strings: byte-exact so a grader in a non-UTF-8 encoding
@@ -294,12 +284,7 @@ function headerPreparePlan(code: string, spec: HeaderJudgeSpec): PreparePlan {
     ],
     sourceName,
     artifactName: BINARY_NAME,
-    steps: [
-      { kind: 'compile', command: HEADER_CPP_PREPARE.compileCommand(cppSources) },
-      { kind: 'remove', files: [...graderNames, sourceName] },
-      { kind: 'compile', command: HEADER_CPP_PREPARE.linkCommand(assemblies, BINARY_NAME) },
-      { kind: 'remove', files: assemblies },
-    ],
+    steps,
     keepSourceName: true,
     runCommand: HEADER_CPP_PREPARE.runCommand,
   };

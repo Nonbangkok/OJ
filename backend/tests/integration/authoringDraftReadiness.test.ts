@@ -68,6 +68,7 @@ const databaseUrl = process.env.INTEGRATION_DATABASE_URL;
     expect(rows[A].readiness).toEqual({
       has_statement: false, has_solution: false, has_generator: false,
       testcase_total: 0, testcase_with_output: 0, latest_pdf_revision: null, latest_jobs: {}, active_job: false,
+      grader_files: 0, starter_files: 0,
     });
   });
 

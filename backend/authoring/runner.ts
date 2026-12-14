@@ -31,7 +31,7 @@ async function main(): Promise<void> {
       ? await generateOutputs(job, '/work', spool, { signal: abort.signal })
       : job.kind === 'verify_all' ? await verifyAll(job, '/work', spool, { signal: abort.signal })
       : job.kind === 'build_pdf' || job.kind === 'sync_pdf' ? await buildPdf(job, '/work', spool, { signal: abort.signal })
-      : await compileJob(job, '/work', { signal: abort.signal }); }
+      : await compileJob(job, '/work', { signal: abort.signal, spool }); }
     catch { result = failedResult(job, 'runner_error'); }
     await spool.complete(job.jobId, result);
   }

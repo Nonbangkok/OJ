@@ -1,0 +1,85 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  color: var(--text-primary);
+}
+.root h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.explain,
+.hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.role {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color);
+}
+.tableWrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.root table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.root th,
+.root td {
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--border-color);
+  overflow-wrap: anywhere;
+}
+.root table thead th {
+  background: var(--background-tertiary);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+.root table tbody th[scope='row'] {
+  font-weight: 500;
+}
+.mono {
+  font-family: var(--font-family-mono);
+}
+.num {
+  text-align: right !important;
+  white-space: nowrap;
+}
+.muted {
+  color: var(--text-muted);
+}
+.actionCell {
+  width: 1%;
+  text-align: right;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.preview {
+  max-height: 28rem;
+  margin: 0;
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  background: var(--background-primary);
+  font-family: var(--font-family-mono);
+  font-size: 0.85rem;
+  white-space: pre;
+}

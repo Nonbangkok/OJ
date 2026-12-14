@@ -31,6 +31,8 @@ COPY --from=build /build/backend/authoring/templates/red-gate-v1/fonts /usr/shar
 RUN chmod -R a+rX /runner/authoring/templates /usr/share/fonts/truetype/authoring && fc-cache -f
 COPY --from=build /build/backend/dist/utils/compileGuard.js ./utils/compileGuard.js
 COPY --from=build /build/backend/dist/utils/outputComparison.js ./utils/outputComparison.js
+COPY --from=build /build/backend/dist/utils/problemFilename.js ./utils/problemFilename.js
+COPY --from=build /build/backend/dist/utils/headerPreparePlan.js ./utils/headerPreparePlan.js
 COPY --from=build /build/backend/authoring/sandbox.c ./sandbox.c
 RUN gcc -Wall -Wextra -Werror sandbox.c -o /usr/local/bin/oj-authoring-sandbox && rm sandbox.c
 # The supervisor owns the spool; only the compiler drops to uid/gid 65534.

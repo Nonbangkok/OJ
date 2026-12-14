@@ -25,6 +25,12 @@ describe('verifyFailureExplanation', () => {
     expect(detail).toMatch(/different output than the stored expected output/i);
   });
 
+  it('explains a header that breaks the submission rules (header drafts)', () => {
+    const { title, detail } = verifyFailureExplanation(failedJob({ errorCode: 'header_source_rejected' }));
+    expect(title).toBe('A header breaks the submission rules');
+    expect(detail).toMatch(/\[reference …\] or \[starter …\]/);
+  });
+
   it('explains a compile error without a case number', () => {
     const { title, detail } = verifyFailureExplanation(failedJob({ errorCode: 'compile_error' }));
     expect(title).toBe('Solution failed to compile');

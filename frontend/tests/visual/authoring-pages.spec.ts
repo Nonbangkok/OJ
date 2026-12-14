@@ -69,6 +69,15 @@ test.describe('Draft workspace (§7.9)', () => {
     await shot(page, 'draft-statement');
   });
 
+  test('header files: grader and starter sets with the starter preview', async ({ page }) => {
+    await mockAuthoringApi(page, { header: true });
+    await page.goto('/admin/authoring/d-bfs/files');
+    await expect(page.getByRole('link', { name: 'Header files, done' })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Grader files' })).toBeVisible();
+    await expect(page.getByText('Student-includable header')).toBeVisible();
+    await shot(page, 'draft-header-files', true);
+  });
+
   test('solution while a compile runs', async ({ page }) => {
     const running = { ...workspaceJobs[0], id: 'j-running', status: 'running', createdAt: '2026-09-16T01:59:00.000Z', resultSummary: null };
     await mockAuthoringApi(page, { jobs: [running, ...workspaceJobs] });

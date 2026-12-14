@@ -22,9 +22,10 @@ export async function generateOutputs(jobInput: JobSnapshot, workRoot: string, s
   // The compiler receives its existing static solution shape; private expected files stay in the spool.
   const compileInput: JobSnapshot = { version: job.version, jobId: job.jobId, draftId: job.draftId,
     revision: job.revision, kind: 'generate_outputs', source: job.source, cases: job.cases, limits,
-    deadline: new Date(deadline).toISOString() };
+    ...(job.header ? { header: job.header } : {}), deadline: new Date(deadline).toISOString() };
   const result = await compileJob(compileInput, workRoot, {
-    signal: options.signal, onCompiled: async cwd => {
+    // Verify All also holds the starter's copy of the submission file to the judge's rules.
+    signal: options.signal, spool, checkStarter: Boolean(options.verification), onCompiled: async cwd => {
       const priorFailure = await options.beforeExecution?.();
       if (priorFailure) return priorFailure;
       const jail = path.join(cwd, 'jail');

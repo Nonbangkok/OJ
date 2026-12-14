@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { HEADER_PROBLEM_LIMITS } from '../constants';
+import { validateProblemFilename, validateSubmissionFilename } from '../utils/problemFilename';
 import { TESTCASE_LIMITS, validateTestcaseFilename } from './testcases';
 
 export const AUTHORING_RUNNER = {
@@ -70,6 +72,27 @@ export const pdfSnapshotSchema = z.object({
     && files.reduce((sum, f) => sum + f.sizeBytes, 0) <= 100 * 1024 * 1024),
 }).strict();
 
+/** One grader/starter file of a header draft; the bytes travel beside the snapshot, never inside it. */
+export const headerFileSchema = z.object({
+  filename: z.string().refine(name => validateProblemFilename(name) === null),
+  sizeBytes: z.number().int().min(0).max(HEADER_PROBLEM_LIMITS.MAX_FILE_BYTES),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/),
+}).strict();
+export type HeaderFile = z.infer<typeof headerFileSchema>;
+const uniqueFiles = (files: HeaderFile[]) => new Set(files.map(f => f.filename)).size === files.length;
+/**
+ * A header draft's build inputs: the reference source is the submission file
+ * (`submissionFilename`), compiled with the grader set by the judge's prepare
+ * plan; starter names decide what the reference may `#include "..."`.
+ */
+export const headerSnapshotSchema = z.object({
+  submissionFilename: z.string().refine(name => validateSubmissionFilename(name) === null),
+  graderFiles: z.array(headerFileSchema).min(1).max(HEADER_PROBLEM_LIMITS.MAX_FILES_PER_ROLE).refine(uniqueFiles),
+  starterFiles: z.array(headerFileSchema).max(HEADER_PROBLEM_LIMITS.MAX_FILES_PER_ROLE).refine(uniqueFiles),
+}).strict().refine(value => !value.graderFiles.some(f => f.filename === value.submissionFilename));
+export type HeaderSnapshot = z.infer<typeof headerSnapshotSchema>;
+export const HEADER_JOB_KINDS = ['compile_solution', 'generate_outputs', 'verify_all'] as const;
+
 export const jobSnapshotSchema = z.object({
   version: z.literal(1), jobId: z.string().uuid(), draftId: z.string().uuid(),
   revision: z.number().int().positive(),
@@ -83,8 +106,10 @@ export const jobSnapshotSchema = z.object({
   limits: z.object({ timeLimitMs: z.number().int().positive().max(AUTHORING_RUNNER.JOB_TIMEOUT_MS),
     memoryLimitMb: z.number().int().positive().max(AUTHORING_RUNNER.MAX_SOLUTION_MEMORY_MB) }).strict().optional(),
   source: z.string().refine(value => Buffer.byteLength(value) <= AUTHORING_RUNNER.MAX_SOURCE_BYTES),
+  header: headerSnapshotSchema.optional(),
   deadline: z.string().datetime(),
 }).strict().refine(value => value.kind === 'run_generator' ? value.seed !== undefined : value.seed === undefined)
+  .refine(value => value.header === undefined || (HEADER_JOB_KINDS as readonly string[]).includes(value.kind))
   .refine(value => ['generate_outputs', 'verify_all'].includes(value.kind) ? value.cases !== undefined && value.limits !== undefined
     : value.cases === undefined && value.limits === undefined)
   .refine(value => ['build_pdf', 'sync_pdf'].includes(value.kind) ? value.pdf !== undefined && value.source === ''
@@ -122,7 +147,7 @@ export const jobResultSchema = z.object({
     'solution_timeout', 'solution_output_limit', 'invalid_generated_outputs', 'invalid_job_inputs',
     'unsupported_resource_limits', 'pdf_render_error', 'pdf_timeout', 'pdf_output_limit',
     'invalid_pdf', 'invalid_pdf_inputs', 'invalid_statement', 'wrong_answer', 'invalid_expected_outputs',
-    'invalid_verification_result']).nullable(),
+    'invalid_verification_result', 'header_source_rejected']).nullable(),
   log: z.string().refine(value => Buffer.byteLength(value) <= AUTHORING_RUNNER.MAX_LOG_BYTES),
   durationMs: z.number().int().min(0).max(AUTHORING_RUNNER.JOB_TIMEOUT_MS),
   exitCode: z.number().int().nullable(),

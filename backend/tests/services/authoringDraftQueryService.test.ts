@@ -31,6 +31,8 @@ const draftRow = (overrides: Partial<ProblemDraftRow> = {}): ProblemDraftRow => 
   difficulty: null,
   time_limit_ms: 1000,
   memory_limit_mb: 256,
+  problem_type: 'standard',
+  submission_filename: null,
   statement_html: '<p>Old statement</p>',
   solution_cpp: 'int main() {}',
   generator_cpp: null,
@@ -275,6 +277,8 @@ describe('problem draft reads and creation', () => {
         null,
         'red-gate-v1',
         7,
+        'standard',
+        null,
       ],
     );
   });

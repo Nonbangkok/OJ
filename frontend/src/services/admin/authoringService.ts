@@ -3,6 +3,8 @@ import type {
   Asset,
   Draft,
   DraftFields,
+  DraftHeaderFile,
+  DraftHeaderFileList,
   DraftSummary,
   Job,
   Profile,
@@ -16,6 +18,18 @@ const draftsBase = '/admin/authoring/drafts';
 const profilesBase = '/admin/author-profiles';
 const draftBase = (id: string) => `${draftsBase}/${encodeURIComponent(id)}`;
 const testcasesBase = (id: string) => `${draftBase(id)}/testcases`;
+const draftFilesBase = (id: string, role?: DraftHeaderFile['role']) =>
+  `${draftBase(id)}/files${role ? `/${role}` : ''}`;
+
+/**
+ * The server derives the submission file name of a header draft (student.h by
+ * default) and has none on a standard draft, so a null name is never sent.
+ */
+function withoutNullFilename<T extends { submissionFilename?: string | null }>(body: T): T {
+  if (body.submissionFilename !== null) return body;
+  const { submissionFilename: _omitted, ...rest } = body;
+  return rest as T;
+}
 
 export interface DraftSaveRequest {
   expectedRevision: number;
@@ -56,7 +70,7 @@ const authoringService = {
     return response.data;
   },
   createDraft: async (fields: DraftFields): Promise<Draft> => {
-    const response = await api.post<Draft>(draftsBase, fields);
+    const response = await api.post<Draft>(draftsBase, withoutNullFilename(fields));
     return response.data;
   },
   getDraft: async (id: string): Promise<Draft> => {
@@ -64,7 +78,7 @@ const authoringService = {
     return response.data;
   },
   saveDraft: async (id: string, body: DraftSaveRequest & Partial<DraftFields>): Promise<Draft> => {
-    const response = await api.patch<Draft>(draftBase(id), body);
+    const response = await api.patch<Draft>(draftBase(id), withoutNullFilename(body));
     return response.data;
   },
   startNewRevision: async (id: string): Promise<Draft> => {
@@ -184,6 +198,62 @@ const authoringService = {
     );
     return response.data;
   },
+
+  // Header problem files (grader + starter)
+  listDraftFiles: async (id: string): Promise<DraftHeaderFileList> => {
+    const response = await api.get<DraftHeaderFileList>(draftFilesBase(id));
+    return response.data;
+  },
+  /** Adds or overwrites loose files in one role. */
+  uploadDraftFiles: async (
+    id: string,
+    role: DraftHeaderFile['role'],
+    files: File[],
+    expectedRevision: number
+  ): Promise<{ draftRevision: number; files: DraftHeaderFile[] }> => {
+    const data = new FormData();
+    data.append('expectedRevision', String(expectedRevision));
+    for (const file of files) data.append('files', file, file.name);
+    const response = await api.post<{ draftRevision: number; files: DraftHeaderFile[] }>(draftFilesBase(id, role), data);
+    return response.data;
+  },
+  /** Replaces every file of one role with the entries of a flat ZIP. */
+  replaceDraftFilesZip: async (
+    id: string,
+    role: DraftHeaderFile['role'],
+    zip: File,
+    expectedRevision: number
+  ): Promise<{ draftRevision: number; files: DraftHeaderFile[] }> => {
+    const data = new FormData();
+    data.append('expectedRevision', String(expectedRevision));
+    data.append('filesZip', zip, zip.name);
+    const response = await api.put<{ draftRevision: number; files: DraftHeaderFile[] }>(draftFilesBase(id, role), data);
+    return response.data;
+  },
+  deleteDraftFile: async (
+    id: string,
+    role: DraftHeaderFile['role'],
+    filename: string,
+    expectedRevision: number
+  ): Promise<{ draftRevision: number; files: DraftHeaderFile[] }> => {
+    const response = await api.delete<{ draftRevision: number; files: DraftHeaderFile[] }>(
+      `${draftFilesBase(id, role)}/${encodeURIComponent(filename)}`,
+      { params: { expectedRevision } }
+    );
+    return response.data;
+  },
+  /** One stored file's bytes, decoded as UTF-8 text for the preview. */
+  getDraftFileText: async (id: string, role: DraftHeaderFile['role'], filename: string): Promise<string> => {
+    const response = await api.get<ArrayBuffer>(`${draftFilesBase(id, role)}/${encodeURIComponent(filename)}`, {
+      responseType: 'arraybuffer',
+    });
+    return new TextDecoder().decode(response.data);
+  },
+  draftFileUrl: (id: string, role: DraftHeaderFile['role'], filename: string): string =>
+    `${(api.defaults?.baseURL || '').replace(/\/$/, '')}${draftFilesBase(id, role)}/${encodeURIComponent(filename)}`,
+  /** The starter ZIP exactly as students will download it after publishing. */
+  draftStarterUrl: (id: string): string =>
+    `${(api.defaults?.baseURL || '').replace(/\/$/, '')}${draftBase(id)}/starter`,
 
   // Author profiles
   /** B8: accounts a profile can be linked to (staff), prefix matches first. */
