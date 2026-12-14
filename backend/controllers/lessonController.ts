@@ -14,6 +14,7 @@ import {
 import {
   findVisibleLessonId,
   getLearnLesson,
+  getLearnLessonLinks,
   getLearnTrack,
   getLearnTracks,
   getLessonAsset,
@@ -52,6 +53,15 @@ router.get('/learn/lessons/:lessonSlug', requirePublicAccess,
     const lesson = await getLearnLesson(String(req.params.lessonSlug), viewerOf(req));
     if (!lesson) throw new AppError('Lesson not found.', 404);
     res.json(lesson);
+  }));
+
+// The lesson without its body: the visualizer only needs the title, track and problems.
+router.get('/learn/lessons/:lessonSlug/links', requirePublicAccess,
+  validateRequest({ params: learnLessonParamsSchema }),
+  asyncHandler(async (req: Request, res: Response) => {
+    const links = await getLearnLessonLinks(String(req.params.lessonSlug), viewerOf(req));
+    if (!links) throw new AppError('Lesson not found.', 404);
+    res.json(links);
   }));
 
 router.get('/learn/lessons/:lessonSlug/assets/:name', requirePublicAccess,

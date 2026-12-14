@@ -1,7 +1,15 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import LessonContent from '../../../features/learn/LessonContent';
+import { prepareLessonHtml } from '../../../features/learn/lessonHtml';
 import type { LearnLessonProblem } from '../../../types';
+
+jest.mock('../../../features/learn/lessonHtml', () => {
+  const actual = jest.requireActual('../../../features/learn/lessonHtml');
+  return { ...actual, prepareLessonHtml: jest.fn() };
+});
+const { prepareLessonHtml: realPrepare } = jest.requireActual('../../../features/learn/lessonHtml');
+beforeEach(() => { jest.mocked(prepareLessonHtml).mockImplementation(realPrepare); });
 
 const problems: LearnLessonProblem[] = [{
   position: 1, role: 'practice', available: true, id: 'P0150', title: 'Subarray Sum K', difficulty: 1300,
@@ -29,6 +37,19 @@ describe('LessonContent', () => {
     renderContent();
     expect(screen.getByRole('heading', { name: 'ไอเดีย' })).toHaveAttribute('id', 'ไอเดีย');
     expect(screen.getByAltText('รูป').getAttribute('src')).toMatch(/\/learn\/lessons\/prefix-sums\/assets\/figure-1\.png$/);
+  });
+
+  it('reuses the prepared lesson when it is opened again unchanged, and redoes it when it changed', () => {
+    const prepare = jest.mocked(prepareLessonHtml);
+    const view = (slug: string, body: string, list: LearnLessonProblem[]) => render(
+      <MemoryRouter><LessonContent lessonSlug={slug} html={body} problems={list} /></MemoryRouter>,
+    );
+    view('reuse-check', html, problems).unmount();
+    view('reuse-check', html, problems.map((p) => ({ ...p }))).unmount();
+    expect(prepare).toHaveBeenCalledTimes(1);
+    view('reuse-check', html, [{ ...problems[0], status: 'solved' }]).unmount();
+    view('reuse-check', `${html}<p>new</p>`, problems).unmount();
+    expect(prepare).toHaveBeenCalledTimes(3);
   });
 
   it('switches code tabs by click and arrow keys', () => {

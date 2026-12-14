@@ -1,4 +1,4 @@
-/* The web fonts' stylesheet is linked from index.html, so it loads beside this file instead of after it. */
+/* Web fonts are self-hosted (@fontsource, imported in index.tsx). */
 
 /*
  * Responsive breakpoint scale (max-width queries):

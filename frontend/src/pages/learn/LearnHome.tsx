@@ -9,12 +9,13 @@ import type { LearnTracksResponse } from '../../types';
 import styles from '../../features/learn/Learn.module.css';
 
 const loadTracks = (): Promise<LearnTracksResponse> => learnService.getTracks();
+const peekTracks = (): LearnTracksResponse | undefined => learnService.getTracks.peek();
 
 /** /learn — every track in order, plus the next lesson to continue. */
 export default function LearnHome() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { data, loading, failed, reload } = useLearnData('tracks', loadTracks);
+  const { data, loading, failed, reload } = useLearnData('tracks', loadTracks, peekTracks);
   const isStaff = user?.role === 'admin' || user?.role === 'staff';
 
   const tracks = data?.tracks ?? [];

@@ -1,26 +1,41 @@
-import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+import { createElement, lazy, useState, type ComponentProps, type ComponentType } from 'react';
 
 /**
  * Route pages, each in its own chunk. The app shell and the router stay in the
  * entry bundle; a page's code (and libraries only it uses: recharts, the
  * statement editor, highlight.js, the visualizer catalog) loads when the page
  * is first needed. `preload()` starts that load early: the problem-list loader
- * calls it so its data and its code arrive together, and `prefetchPages`
- * warms the common pages once the browser is idle, so ordinary navigation
- * never waits for a chunk.
+ * calls it so its data and its code arrive together, `routing/warmRoutes`
+ * calls it at boot and on link hover, and `prefetchPages` warms the common
+ * pages once the browser is idle, so ordinary navigation never waits for a chunk.
+ *
+ * A page whose chunk has already loaded renders its component directly. Through
+ * `React.lazy` it would suspend once anyway (lazy must await the promise), and on
+ * a first load a shown Suspense fallback holds the page back for React's reveal
+ * throttle (~300 ms) even though nothing is left to load.
  */
 type AnyComponent = ComponentType<any>;
 type Loader<T extends AnyComponent> = () => Promise<{ default: T }>;
-export type LazyPage<T extends AnyComponent> = LazyExoticComponent<T> & { preload: () => Promise<unknown> };
+export type LazyPage<T extends AnyComponent> = ComponentType<ComponentProps<T>> & { preload: () => Promise<unknown> };
 
 function lazyPage<T extends AnyComponent>(load: Loader<T>): LazyPage<T> {
   let pending: Promise<{ default: T }> | null = null;
+  let loaded: T | null = null;
   const once = () => {
     // A failed load (network blip) may be retried by the next caller.
-    pending ??= load().catch((err: unknown) => { pending = null; throw err; });
+    pending ??= load().then(
+      (module) => { loaded = module.default; return module; },
+      (err: unknown) => { pending = null; throw err; },
+    );
     return pending;
   };
-  return Object.assign(lazy(once), { preload: once });
+  const Lazy = lazy(once);
+  function Page(props: ComponentProps<T>) {
+    // Chosen once per mounted page, so finishing the load never swaps (and remounts) it.
+    const [Ready] = useState<T | null>(() => loaded);
+    return createElement(Ready ?? Lazy, props);
+  }
+  return Object.assign(Page, { preload: once });
 }
 
 // Practice

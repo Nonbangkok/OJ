@@ -11,10 +11,11 @@ import type { LearnLessonResponse, LearnTrackResponse, LearnTracksResponse } fro
 
 jest.mock('../../services/learnService', () => {
   const actual = jest.requireActual('../../services/learnService');
+  const { mockWarmable } = jest.requireActual('../utils/mockWarmable');
   return {
     __esModule: true,
     ...actual,
-    default: { getTracks: jest.fn(), getTrack: jest.fn(), getLesson: jest.fn(), setCompleted: jest.fn() },
+    default: { getTracks: mockWarmable(), getTrack: mockWarmable(), getLesson: mockWarmable(), setCompleted: jest.fn() },
   };
 });
 

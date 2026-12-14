@@ -66,14 +66,16 @@ describe('fonts', () => {
   const css = readSource('index.css');
   const tokens = parseTokenBlock(css, ':root');
 
-  // index.html links the stylesheet (beside the app CSS, not chained behind an @import in it).
-  it('loads IBM Plex Sans Thai 400/500/600 and JetBrains Mono 400/500 from one Google Fonts URL', () => {
+  // Self-hosted through @fontsource (index.tsx): no third-party stylesheet on the critical path.
+  it('self-hosts IBM Plex Sans Thai 400/500/600 and JetBrains Mono 400/500, and loads no Google Fonts', () => {
+    const entry = readSource('index.tsx');
     const html = readSource('../index.html');
-    const links = html.match(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^"]+"/g) ?? [];
-    expect(links).toHaveLength(1);
-    expect(links[0]).toContain('family=IBM+Plex+Sans+Thai:wght@400;500;600');
-    expect(links[0]).toContain('family=JetBrains+Mono:wght@400;500');
-    expect(css).not.toMatch(/fonts\.googleapis\.com/);
+    const faces = [...entry.matchAll(/import '@fontsource\/([a-z-]+)\/(\d+)\.css';/g)].map((m) => `${m[1]}:${m[2]}`);
+    expect(faces).toEqual([
+      'ibm-plex-sans-thai:400', 'ibm-plex-sans-thai:500', 'ibm-plex-sans-thai:600',
+      'jetbrains-mono:400', 'jetbrains-mono:500',
+    ]);
+    expect(`${css}${html}`).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com/);
     expect(`${css}${html}`).not.toMatch(/Inter|Inconsolata/);
   });
 

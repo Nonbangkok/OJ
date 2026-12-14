@@ -8,6 +8,7 @@ import type { LearnLessonRow, LearnTrackResponse } from '../../types';
 import styles from '../../features/learn/Learn.module.css';
 
 const loadTrack = (slug: string): Promise<LearnTrackResponse> => learnService.getTrack(slug);
+const peekTrack = (slug: string): LearnTrackResponse | undefined => learnService.getTrack.peek(slug);
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -26,7 +27,7 @@ function ProblemFact({ lesson }: { lesson: LearnLessonRow }) {
 /** /learn/:trackSlug — the track's modules and lessons with progress. */
 export default function TrackPage() {
   const { trackSlug = '' } = useParams();
-  const { data, loading, notFound, failed, reload } = useLearnData(trackSlug, loadTrack);
+  const { data, loading, notFound, failed, reload } = useLearnData(trackSlug, loadTrack, peekTrack);
 
   if (notFound) {
     return (

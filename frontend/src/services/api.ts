@@ -3,6 +3,13 @@ import axios, { type AxiosError, type AxiosInstance } from 'axios';
 const API_URL = process.env.REACT_APP_API_URL;
 const LARGE_UPLOAD_API_URL = process.env.REACT_APP_LARGE_UPLOAD_API_URL || API_URL;
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** A warm-up read (services/readCache): its failure is for the page's own call to handle. */
+    ojWarm?: boolean;
+  }
+}
+
 /**
  * Pre-configured Axios instance for all API requests.
  * Automatically attaches session cookies.
@@ -52,7 +59,7 @@ export const installSessionExpiryInterceptor = (instance: AxiosInstance): void =
     const status = error.response?.status;
     const requestUrl = error.config?.url ?? '';
 
-    if (status !== 401 || requestUrl.includes('/login') || requestUrl.includes('/profile/password')) {
+    if (status !== 401 || error.config?.ojWarm || requestUrl.includes('/login') || requestUrl.includes('/profile/password')) {
       throw error;
     }
 

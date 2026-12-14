@@ -17,7 +17,7 @@ export function useLessonLinks(lessonSlug: string | null): LessonLinks {
   useEffect(() => {
     if (!lessonSlug) return undefined;
     let cancelled = false;
-    learnService.getLesson(lessonSlug).then(
+    learnService.getLessonLinks(lessonSlug).then(
       (data) => {
         if (cancelled) return;
         setLoaded({

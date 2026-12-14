@@ -1,5 +1,5 @@
 import api from './api';
-import { shareInFlight } from './sharedRequest';
+import { warmable, warmGet } from './readCache';
 
 import type {
   ContestProblemDetailResponse,
@@ -43,6 +43,9 @@ export interface ProblemListQuery extends ProblemListDifficultyQuery {
 /** Upper bound the backend accepts for one page (PROBLEM_LIST_CONFIG.MAX_LIMIT). */
 const MAX_PAGE_LIMIT = 100;
 
+/** How long a problem's last detail stays available for an instant re-open (it is always refreshed). */
+const KEEP_MS = 5 * 60_000;
+
 /** Safety valve so a server that never stops paging cannot loop forever. */
 const MAX_AUTO_PAGES = 100;
 
@@ -51,12 +54,11 @@ const problemService = {
    * One page of the problems list. All filters, sorting and pagination run
    * server-side; the returned cursor feeds the next call ("Show More").
    */
-  getProblemsPage: async (query: ProblemListQuery = {}): Promise<ProblemsWithStatsPageResponse> => {
-    const response = await api.get<ProblemsWithStatsPageResponse>('/problems-with-stats', {
-      params: query,
-    });
-    return response.data;
-  },
+  getProblemsPage: warmable(
+    ([query = {}]: [ProblemListQuery?], options): Promise<ProblemsWithStatsPageResponse> =>
+      warmGet<ProblemsWithStatsPageResponse>('/problems-with-stats', options, { params: query }),
+    (query = {}) => JSON.stringify(query),
+  ),
 
   /**
    * The full problems list, transparently stitched from server pages.
@@ -82,38 +84,35 @@ const problemService = {
 
   /** Per-status counts for the segmented control, following the list filters. */
   // With no filter set, the page's header total and its segment counts are the same request.
-  getStatusCounts: shareInFlight(async (
-    query: Omit<ProblemListQuery, 'limit' | 'cursor' | 'sort' | 'order' | 'status'> = {},
-  ): Promise<ProblemStatusCounts> => {
-    const response = await api.get<ProblemStatusCounts>('/problem-status-counts', { params: query });
-    return response.data;
-  }, (query = {}) => JSON.stringify(query)),
+  getStatusCounts: warmable(
+    ([query = {}]: [Omit<ProblemListQuery, 'limit' | 'cursor' | 'sort' | 'order' | 'status'>?], options): Promise<ProblemStatusCounts> =>
+      warmGet<ProblemStatusCounts>('/problem-status-counts', options, { params: query }),
+    (query = {}) => JSON.stringify(query),
+  ),
 
   /** Global category tab counts (visible standalone problems only). */
-  getCategoryCounts: async (): Promise<ProblemCategoryCountsResponse> => {
-    const response = await api.get<ProblemCategoryCountsResponse>('/problems/categories');
-    return response.data;
-  },
+  getCategoryCounts: warmable(
+    (_args: [], options): Promise<ProblemCategoryCountsResponse> => warmGet<ProblemCategoryCountsResponse>('/problems/categories', options),
+    () => '',
+  ),
 
-  getFilterOptions: async (): Promise<ProblemFilterOptionsResponse> => {
-    const response = await api.get<ProblemFilterOptionsResponse>('/problems/filter-options');
-    return response.data;
-  },
+  getFilterOptions: warmable(
+    (_args: [], options): Promise<ProblemFilterOptionsResponse> => warmGet<ProblemFilterOptionsResponse>('/problems/filter-options', options),
+    () => '',
+  ),
 
-  getDetails: async (problemId: string): Promise<ProblemDetailResponse> => {
-    const response = await api.get<ProblemDetailResponse>(`/problems/${problemId}`);
-    return response.data;
-  },
+  // Kept for stale-while-revalidate: reopening a problem shows it at once, then refreshes.
+  getDetails: warmable(
+    ([problemId]: [string], options): Promise<ProblemDetailResponse> => warmGet<ProblemDetailResponse>(`/problems/${problemId}`, options),
+    (problemId) => problemId,
+    { keepMs: KEEP_MS },
+  ),
 
-  getContestProblemDetails: async (
-    contestId: string | number,
-    problemId: string
-  ): Promise<ContestProblemDetailResponse> => {
-    const response = await api.get<ContestProblemDetailResponse>(
-      `/contests/${contestId}/problems/${problemId}`
-    );
-    return response.data;
-  },
+  getContestProblemDetails: warmable(
+    ([contestId, problemId]: [string | number, string], options): Promise<ContestProblemDetailResponse> =>
+      warmGet<ContestProblemDetailResponse>(`/contests/${contestId}/problems/${problemId}`, options),
+    (contestId, problemId) => `${contestId}/${problemId}`,
+  ),
 
   getPdfUrl: (problemId: string, contestId: string | number | null = null): string => {
     const baseUrl = api.defaults.baseURL ?? '';

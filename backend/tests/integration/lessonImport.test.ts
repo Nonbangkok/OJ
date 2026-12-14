@@ -6,6 +6,7 @@ import { getAdminLessonOverview, importLessonBundle, previewLessonImport, setLes
 import {
   findVisibleLessonId,
   getLearnLesson,
+  getLearnLessonLinks,
   getLearnTrack,
   getLearnTracks,
   getLessonAsset,
@@ -292,6 +293,14 @@ const databaseUrl = process.env.INTEGRATION_DATABASE_URL;
     const asGuest = (await getLearnLesson('prefix-sums', guest))!;
     expect(asGuest.problems[0]).toMatchObject({ id: 'P0002', status: null, bestScore: null, caseStatuses: null });
     expect(asGuest.lesson.completed).toBeNull();
+
+    // The visualizer's slim read carries the same problems and no body.
+    const links = (await getLearnLessonLinks('prefix-sums', learner))!;
+    expect(links).toEqual({
+      lesson: { slug: 'prefix-sums', title: lesson.lesson.title },
+      track: lesson.track,
+      problems: lesson.problems,
+    });
   });
 
   it('follows problem renames and drops deleted problems from lessons', async () => {
@@ -333,6 +342,8 @@ const databaseUrl = process.env.INTEGRATION_DATABASE_URL;
     expect((await getLearnTracks(learner)).tracks.map((t) => t.slug)).toEqual(['foundations']);
     expect(await getLearnTrack('graphs', learner)).toBeNull();
     expect(await getLearnLesson('bfs', learner)).toBeNull();
+    expect(await getLearnLessonLinks('bfs', learner)).toBeNull();
+    expect(await getLearnLessonLinks('bfs', staff)).not.toBeNull();
     expect(await findVisibleLessonId('bfs', learner)).toBeNull();
     expect((await getLearnTrack('graphs', staff))!.track.isVisible).toBe(false);
 

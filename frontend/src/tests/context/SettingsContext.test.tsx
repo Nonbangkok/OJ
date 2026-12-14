@@ -5,7 +5,7 @@ import { SettingsProvider, useSettings } from '../../context/SettingsContext';
 
 jest.mock('../../services/authService');
 
-const getSiteConfig = authService.getSiteConfig as jest.Mock;
+const getSiteConfig = authService.getSiteConfig as unknown as jest.Mock;
 
 // Probe component that records the exposed settings.
 const SettingsProbe = ({ onChange }: { onChange: (value: { registrationEnabled: boolean; passwordChangeEnabled: boolean }) => void }) => {

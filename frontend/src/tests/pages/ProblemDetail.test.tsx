@@ -12,7 +12,7 @@ jest.mock('../../services/submissionService');
 jest.mock('../../services/learnService', () => ({
     __esModule: true,
     ...jest.requireActual('../../services/learnService'),
-    default: { getProblemLessons: jest.fn() },
+    default: { getProblemLessons: jest.requireActual('../utils/mockWarmable').mockWarmable() },
 }));
 jest.mock('../../services/realtimeService', () => ({
     ...jest.requireActual('../../services/realtimeService'),

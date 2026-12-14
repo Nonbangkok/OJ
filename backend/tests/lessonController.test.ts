@@ -70,6 +70,17 @@ describe('Learn read routes', () => {
     expect((await request(buildApp('user')).get('/learn/lessons/prefix-sums')).status).toBe(404);
   });
 
+  it('serves a lesson\'s links without its body, and 404s what the viewer cannot see', async () => {
+    const links = { lesson: { slug: 'prefix-sums', title: 'Prefix Sums' }, track: { slug: 'foundations', title: 'Foundations' }, problems: [] };
+    (query.getLearnLessonLinks as jest.Mock).mockResolvedValueOnce(links).mockResolvedValueOnce(null);
+    const ok = await request(buildApp()).get('/learn/lessons/prefix-sums/links');
+    expect(ok.status).toBe(200);
+    expect(ok.body).toEqual(links);
+    expect(query.getLearnLessonLinks).toHaveBeenCalledWith('prefix-sums', { userId: null, isStaff: false });
+    expect((await request(buildApp('user')).get('/learn/lessons/bfs/links')).status).toBe(404);
+    expect((await request(buildApp('user')).get('/learn/lessons/Bad_Slug/links')).status).toBe(400);
+  });
+
   it('rejects malformed slugs before touching the database', async () => {
     const res = await request(buildApp('user')).get('/learn/lessons/Prefix_Sums');
     expect(res.status).toBe(400);

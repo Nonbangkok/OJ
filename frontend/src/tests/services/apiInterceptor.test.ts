@@ -32,6 +32,17 @@ describe('session expiry interceptor', () => {
     expect(replaceStateSpy).toHaveBeenCalledWith({}, '', '/login?expired=1&returnTo=%2F');
   });
 
+  it('leaves a warm-up read\'s 401 to the page\'s own request', () => {
+    window.sessionStorage.setItem('oj:had-session', '1');
+    const api = makeInstance();
+
+    reject(api, {
+      response: { status: 401 }, config: { url: '/problems/A', ojWarm: true },
+    });
+
+    expect(replaceStateSpy).not.toHaveBeenCalled();
+  });
+
   it('does NOT redirect a guest who never had a session', () => {
     // A first-visit guest hitting an auth-required endpoint is a normal
     // guest state, not a session expiry.

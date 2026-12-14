@@ -9,6 +9,7 @@ import {
 } from 'react';
 
 import authService from '../services/authService';
+import { clearWarmReads } from '../services/readCache';
 import { clearSessionExpiryRedirect } from '../services/api';
 import type { AuthUser } from '../types';
 import { bindSubmissionDraftsToUser, clearSubmissionDrafts } from '../utils/submissionDrafts';
@@ -101,6 +102,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     // (AUTH-008): without this the second expiry in the same tab would not
     // redirect because the one-shot loop-guard flag never reset.
     clearSessionExpiryRedirect();
+    // Reads warmed or kept for the guest (or a previous account) are not this user's.
+    clearWarmReads();
     window.sessionStorage.setItem('oj:had-session', '1');
     // Another account signing in on this browser never sees the previous one's drafts.
     bindSubmissionDraftsToUser(userData.id);
@@ -116,6 +119,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       // A guest's later 401s are normal, not a "session expired" redirect.
       window.sessionStorage.removeItem('oj:had-session');
       clearSubmissionDrafts();
+      clearWarmReads();
       setUser(null);
     }
   }, []);
