@@ -28,6 +28,7 @@ Schema status for this revision (migrations 0001–0029):
 - Migration `0020_contest_visibility` adds `contests.is_visible BOOLEAN NOT NULL DEFAULT TRUE`.
 - Migration `0024_header_problems` adds `problems.problem_type` / `problems.submission_filename` (guarded CHECKs) and the `problem_files` table.
 - Migration `0029_submissions_contest_id` adds nullable `submissions.contest_id` (FK → `contests(id)` ON DELETE SET NULL, added NOT VALID then validated) and the partial index `idx_submissions_contest_id` (built CONCURRENTLY). No backfill.
+- Migration `0031_authoring_header_drafts` adds `problem_drafts.problem_type` / `submission_filename` (header ⇔ file name CHECK), the `problem_draft_files` table, and `authoring_published_problems.problem_type` / `submission_filename` / `files_sha256` (header provenance CHECK).
 - `schema_migrations` serializes and records applied migrations.
 - Backend typing around the schema includes:
   - DB row interfaces remain in `backend/types/models.ts`.
@@ -435,12 +436,22 @@ Private authoring workspace state. Author display fields and image are snapshots
 | Author snapshot | nullable `author_profile_id`; AKA, real name, language, country and nullable PNG snapshot. Selecting/refreshing a profile copies its canonical image or a generated fallback PNG; manual authors receive a generated fallback at creation. |
 | Problem content | limits, task-pdf-writer Markdown/HTML/LaTeX source (historical `statement_html` name), private C++ solution, nullable private C++ generator |
 | Classification | `categories TEXT[]` (closed set, migration 0012), nullable `difficulty INT` (800–3500 step 100, migration 0013) — both carry end-to-end into the published problem and its provenance snapshot |
+| Problem type | `problem_type` (`standard`/`header`, default `standard`) and `submission_filename` (non-NULL exactly for header drafts, e.g. `student.h`), migration 0031. The type is locked once the draft has published; switching back to standard is refused while draft files exist, and the file name may not equal a grader file name. A header draft's `solution_cpp` holds the reference header. |
 | Generated state | nullable PDF and source revision, template version, revision and verified revision |
 | Lifecycle | `draft`, `generated`, `ready`, or `published`; creator and timestamps |
 
 ### `problem_draft_assets`
 
 Statement assets keyed by UUID, with a filename unique within each draft. Stores MIME type, normalized bytes, SHA-256 checksum, byte size, and timestamps. Deleting a draft cascades to its assets. Each asset is capped at 10 MiB after normalization and each draft at 100 MiB total; the total is checked while the draft row is locked by the same revision-advancing transaction.
+
+### `problem_draft_files`
+
+A header draft's grader and starter files (migration 0031), keyed by `(draft_id, role, filename)` with `role` in `grader`/`starter`
+and byte-exact `content BYTEA`. Deleting a draft cascades to them. Uploads follow the same rules as `problem_files`
+(`utils/headerProblemFiles.ts`: no grader named like the submission file, grader suffixes, miscased extensions refused, 1 MiB
+per file, 20 per role); a grader set may lack its C++ source while it is assembled, but every header job and publish requires
+the full rule set. Every change advances the draft revision. Header jobs capture the files into `authoring_job_files` as
+`grader:<name>` / `starter:<name>`.
 
 ### `problem_draft_testcases`
 
@@ -467,7 +478,7 @@ completed history retains only metadata/hashes, not this extra copy of input tex
 
 Durable PDF-job images and verification expected-output bytes keyed by `(job_id, name)`. Columns: `job_id` UUID
 (FK to `authoring_jobs`, cascade delete), `name` TEXT and `content` BYTEA NOT NULL.
-Internal names are `avatar`, `asset:filename`, or `output:<case UUID>`. No link to mutable draft assets/testcases;
+Internal names are `avatar`, `asset:filename`, `output:<case UUID>`, or `grader:<name>` / `starter:<name>` (header jobs). No link to mutable draft assets/testcases;
 queueing captures bytes while holding the draft lock. All terminal paths release
 these extra snapshots atomically with job completion. PDF bytes remain in
 `problem_drafts.latest_pdf`, with provenance in `latest_pdf_revision`.
@@ -480,6 +491,10 @@ publication. Revision publication requires the live legacy row to still match th
 snapshot before it updates PDF/testcases and refreshes the snapshot. This prevents accidental
 overwrite after a legacy Problem Management edit while allowing intended metadata
 changes made in a new authoring revision.
+Header publications (migration 0031) also record `problem_type`, `submission_filename` and `files_sha256`, a SHA-256 over
+the problem's `problem_files` (role, name and content digest of each, in order). A header republish updates the problem only
+while its type, file name and that digest still match, replaces `problem_files` from the draft, and refuses a file name change
+once the problem has submissions; a standard republish still matches only `problem_type = 'standard'`.
 A successful current, unexpired verification atomically installs PDF and sets
 `status='ready'` plus `verified_revision=revision`. An accepted re-verification
 clears old readiness.
