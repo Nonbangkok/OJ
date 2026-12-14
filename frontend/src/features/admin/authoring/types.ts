@@ -1,5 +1,9 @@
 import type { ProblemCategory } from '../../../utils/constants';
 
+/** Standard (stdin/stdout program) or header (a student header compiled with a secret grader). */
+export type DraftProblemType = 'standard' | 'header';
+export const DEFAULT_SUBMISSION_FILENAME = 'student.h';
+
 export interface DraftFields {
   problemId: string; title: string; authorProfileId: string | null;
   authorAkaName: string; authorRealName: string; language: string; countryCode: string;
@@ -8,6 +12,10 @@ export interface DraftFields {
   difficulty: number | null;
   timeLimitMs: number; memoryLimitMb: number; statementHtml: string;
   solutionCpp: string; generatorCpp: string | null; templateVersion: string;
+  /** Locked once the draft has published a problem. */
+  problemType: DraftProblemType;
+  /** The header students submit (header drafts only, e.g. student.h); null on a standard draft. */
+  submissionFilename: string | null;
 }
 /** Real testcase pairing facts from the DB (not the status lifecycle). */
 export interface DraftTestcaseStats {
@@ -27,13 +35,32 @@ export interface DraftSummary {
   id: string; problemId: string; title: string; authorProfileId: string | null; authorAkaName: string;
   status: Draft['status']; revision: number; verifiedRevision: number | null;
   createdBy: number | null; createdAt: string; updatedAt: string; publishedAt: string | null;
+  problemType?: DraftProblemType;
   readiness: {
     hasStatement: boolean; hasSolution: boolean; hasGenerator: boolean;
     testcases: DraftTestcaseStats;
     latestPdfRevision: number | null;
     latestJobs: Partial<Record<string, { status: string; revision: number }>>;
     activeJob: boolean;
+    /** Grader and starter file counts (zero on a standard draft). */
+    headerFiles?: { grader: number; starter: number };
   };
+}
+/** One grader or starter file of a header draft (GET /admin/authoring/drafts/:id/files). */
+export interface DraftHeaderFile {
+  role: 'grader' | 'starter';
+  filename: string;
+  sizeBytes: number;
+  sha256: string;
+  updatedAt: string;
+  /** A starter header other than the submission file: students may `#include "name"` it. */
+  studentIncludable: boolean;
+}
+export interface DraftHeaderFileList {
+  problemType: DraftProblemType;
+  submissionFilename: string | null;
+  revision: number;
+  files: DraftHeaderFile[];
 }
 export interface Profile {
   id: string;
@@ -105,4 +132,4 @@ export interface ProfileSyncRun {
 }
 export const editableFields: (keyof DraftFields)[] = ['problemId', 'title', 'authorProfileId', 'authorAkaName',
   'authorRealName', 'language', 'countryCode', 'categories', 'difficulty', 'timeLimitMs', 'memoryLimitMb', 'statementHtml',
-  'solutionCpp', 'generatorCpp', 'templateVersion'];
+  'solutionCpp', 'generatorCpp', 'templateVersion', 'problemType', 'submissionFilename'];

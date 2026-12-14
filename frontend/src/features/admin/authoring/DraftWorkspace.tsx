@@ -22,6 +22,7 @@ import StatementTab from './StatementTab';
 import TestcaseFiles from './TestcaseFiles';
 import CodeEditor from './CodeEditor';
 import AiDocs from './AiDocs';
+import HeaderFiles, { hasGraderSource, useDraftHeaderFiles } from './HeaderFiles';
 import { GENERATOR_TEMPLATE } from './generatorTemplate';
 import styles from './Authoring.module.css';
 
@@ -57,21 +58,24 @@ export default function DraftWorkspace({ id }: { id: string }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const isHeader = draft?.problemType === 'header';
+  const headerFiles = useDraftHeaderFiles(id, draft?.revision ?? 0, isHeader);
   const steps = useMemo(() => {
     if (!draft) return null;
     const r = readinessOf(readinessFromWorkspace(draft, model.jobs));
+    const files: ReadinessState = headerFiles.list && hasGraderSource(headerFiles.list.files) ? 'done' : 'todo';
     return {
-      metadata: 'done', statement: worse(r.statement, r.pdf), solution: r.solution, generator: r.generator,
+      metadata: 'done', statement: worse(r.statement, r.pdf), files, solution: r.solution, generator: r.generator,
       testcases: r.testcases, verify: r.verified,
     } as Record<StepPath, ReadinessState>;
-  }, [draft, model.jobs]);
+  }, [draft, model.jobs, headerFiles.list]);
 
   if (!draft || !form) return <section className={styles.authoring}><Link to="/admin/authoring">All drafts</Link>
     {model.error ? <p role="alert">{model.error}</p> : <p role="status">Loading draft…</p>}</section>;
   const editorDisabled = model.busy || !!model.activeJob || draft.status === 'published';
 
   // Context passed to each section route below.
-  const workspace = { model, draft, form, editorDisabled, setConfirm, navigate };
+  const workspace = { model, draft, form, editorDisabled, setConfirm, navigate, headerFiles };
   const base = `/admin/authoring/${encodeURIComponent(id)}`;
   const onVerifyTab = pathname.endsWith('/verify');
 
@@ -100,7 +104,7 @@ export default function DraftWorkspace({ id }: { id: string }) {
       onStartRevision={() => { void startRevision(); }}
       onDelete={() => setDeleting(true)}
     />
-    {steps && <StepTabs base={base} states={steps} />}
+    {steps && <StepTabs base={base} states={steps} header={isHeader} />}
     <div className={workspaceStyles.workspace}>
       {model.error && <p role="alert">{model.error}</p>}
       {model.recovered && <p role="status">Recovered unsaved edits from this browser tab.</p>}
@@ -160,11 +164,13 @@ export type WorkspaceContext = {
   editorDisabled: boolean;
   setConfirm: (confirm: WorkspaceConfirm | null) => void;
   navigate: ReturnType<typeof useNavigate>;
+  headerFiles: ReturnType<typeof useDraftHeaderFiles>;
 };
 
 export const DraftMetadata = MetadataSection;
 export const DraftStatement = StatementSection;
 export const DraftSolution = SolutionSection;
+export const DraftHeaderFiles = HeaderFilesSection;
 export const DraftTestcases = TestcasesSection;
 export const DraftGenerator = GeneratorSection;
 export const DraftVerify = VerifySection;
@@ -225,7 +231,7 @@ function MetadataSection() {
   return <section className={styles.authoring}>
     <h2>Metadata</h2>
     <MetadataFields value={form} profiles={profiles} disabled={editorDisabled}
-      problemIdLocked={draft.publishedAt !== null} onEdit={model.edit} />
+      problemIdLocked={draft.publishedAt !== null} problemTypeLocked={draft.publishedAt !== null} onEdit={model.edit} />
   </section>;
 }
 
@@ -240,12 +246,19 @@ function StatementSection() {
 function SolutionSection() {
   const { model, draft, form, editorDisabled } = useOutletContext<WorkspaceContext>();
   const small = useSmallScreen();
-  return <section className={styles.authoring} aria-label="Solution">
+  const header = draft.problemType === 'header';
+  const filename = draft.submissionFilename ?? 'student.h';
+  return <section className={styles.authoring} aria-label={header ? 'Reference header' : 'Solution'}>
     {small && <LargeScreenNotice detail="Read the code and its last compile here; edit and compile on a larger screen." />}
+    {header && <p className={codeStyles.note} style={{ marginTop: 0 }}>
+      The reference <code>{filename}</code>: Compile, Generate outputs and Verify build it with the grader files exactly
+      like the judge builds a submission, and it must pass the same source rules (includes only standard or starter
+      headers, no macros over grader names, no <code>asm</code>). It is never published.
+    </p>}
     <div className={codeStyles.layout}>
       <div>
         {model.activeJob && <div className={codeStyles.editorHead}><span>Read-only while the job runs</span></div>}
-        <CodeEditor label="solution.cpp" value={form.solutionCpp} disabled={editorDisabled || small}
+        <CodeEditor label={header ? filename : 'solution.cpp'} value={form.solutionCpp} disabled={editorDisabled || small}
           onChange={value => model.edit('solutionCpp', value)} />
         {!small && <div className={codeStyles.actions}>
           <Button variant="secondary" disabled={model.actionsDisabled || !form.solutionCpp.trim()} onClick={() => void model.runJob('compile', { target: 'solution' })}>Compile</Button>
@@ -256,6 +269,23 @@ function SolutionSection() {
   </section>;
 }
 
+
+function HeaderFilesSection() {
+  const { model, draft, headerFiles } = useOutletContext<WorkspaceContext>();
+  const small = useSmallScreen();
+  if (draft.problemType !== 'header') {
+    return <section className={styles.authoring} aria-label="Header files">
+      <p>This is a standard problem. Switch the problem type to Header on the Metadata step to add grader and starter files.</p>
+    </section>;
+  }
+  return <section className={styles.authoring} aria-label="Header files">
+    <h2>Header files</h2>
+    {small && <LargeScreenNotice detail="Read and preview the files here; upload or delete them on a larger screen." />}
+    <HeaderFiles readOnly={small} draftId={draft.id} problemId={draft.problemId} revision={draft.revision}
+      submissionFilename={draft.submissionFilename ?? 'student.h'} list={headerFiles.list} loadError={headerFiles.error}
+      disabled={model.actionsDisabled} mutate={model.mutate} onError={model.onError} />
+  </section>;
+}
 
 function TestcasesSection() {
   const { model, draft, form, setConfirm } = useOutletContext<WorkspaceContext>();

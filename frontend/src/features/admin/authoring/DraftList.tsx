@@ -19,7 +19,7 @@ import styles from './AuthoringHub.module.css';
 const initialFields: DraftFields = {
   problemId: '', title: '', authorProfileId: null, authorAkaName: '', authorRealName: '', language: 'Thai', countryCode: 'THA',
   categories: [], difficulty: null, timeLimitMs: 1000, memoryLimitMb: 256, statementHtml: '', solutionCpp: '', generatorCpp: null,
-  templateVersion: 'red-gate-v1',
+  templateVersion: 'red-gate-v1', problemType: 'standard', submissionFilename: null,
 };
 
 const FILTER_KEYS = ['q', 'scope', 'author', 'status', 'sort', 'dir'] as const;

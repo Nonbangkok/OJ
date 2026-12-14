@@ -30,7 +30,7 @@ import {
   Contests, ContestDetail, ContestProblems, ContestSubmissions, ContestScoreboard,
   Admin, UserManagement, ProblemManagement, ContestManagement, Settings, AnalysisPage, ProblemEditPage,
   ContestEditPage, ProblemAuthoring, LessonsAdminPage,
-  DraftMetadata, DraftStatement, DraftSolution, DraftTestcases, DraftGenerator, DraftVerify, DraftJobs, DraftAiDocs,
+  DraftMetadata, DraftStatement, DraftHeaderFiles, DraftSolution, DraftTestcases, DraftGenerator, DraftVerify, DraftJobs, DraftAiDocs,
   prefetchPages,
 } from './routing/lazyPages';
 import { SettingsProvider, useSettings } from './context/SettingsContext';
@@ -142,6 +142,7 @@ export const appRoutes = createRoutesFromElements(
         <Route index element={<DraftMetadata />} />
         <Route path="metadata" element={<DraftMetadata />} />
         <Route path="statement" element={<DraftStatement />} />
+        <Route path="files" element={<DraftHeaderFiles />} />
         <Route path="solution" element={<DraftSolution />} />
         <Route path="testcases" element={<DraftTestcases />} />
         <Route path="generator" element={<DraftGenerator />} />
