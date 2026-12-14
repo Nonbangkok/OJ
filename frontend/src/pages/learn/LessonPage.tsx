@@ -18,6 +18,7 @@ import type { LearnLessonProblem, LearnLessonResponse, LessonTocEntry } from '..
 import styles from '../../features/learn/Learn.module.css';
 
 const loadLesson = (slug: string): Promise<LearnLessonResponse> => learnService.getLesson(slug);
+const peekLesson = (slug: string): LearnLessonResponse | undefined => learnService.getLesson.peek(slug);
 
 const ROLE_LABELS: Record<LearnLessonProblem['role'], string> = { example: 'Example', practice: 'Practice', challenge: 'Challenge' };
 const STATUS_LABELS: Record<NonNullable<LearnLessonProblem['status']>, string> = { solved: 'Solved', attempted: 'Attempted', not_tried: 'Not tried' };
@@ -211,7 +212,7 @@ export default function LessonPage() {
   const { trackSlug = '', lessonSlug = '' } = useParams();
   const { user } = useAuth();
   const toast = useToast();
-  const { data, loading, notFound, failed, reload, update } = useLearnData(lessonSlug, loadLesson);
+  const { data, loading, notFound, failed, reload, update } = useLearnData(lessonSlug, loadLesson, peekLesson);
   const [saving, setSaving] = useState(false);
   const isStaff = user?.role === 'admin' || user?.role === 'staff';
   useRecordRecent(data ? { kind: 'lesson', id: data.lesson.slug, title: data.lesson.title } : null);

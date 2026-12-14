@@ -59,6 +59,10 @@ const requestedPages = (params: URLSearchParams): number => {
   return Number.isSafeInteger(raw) && raw > 0 ? Math.min(raw, MAX_RESTORE_PAGES) : 1;
 };
 
+/** One page request of a walk: `missing` rows still wanted, after `cursor`. */
+const pageQuery = <Q extends { limit?: number; cursor?: string | null }>(query: Q, missing: number, cursor: string | null): Q =>
+  ({ ...query, limit: Math.min(MAX_REQUEST_LIMIT, missing), ...(cursor ? { cursor } : {}) });
+
 const walkProblemPages = async <T, Q extends { limit?: number; cursor?: string | null }>(
   fetchPage: (query: Q) => Promise<{ problems: T[]; nextCursor: string | null; hasMore: boolean }>,
   query: Q,
@@ -69,8 +73,7 @@ const walkProblemPages = async <T, Q extends { limit?: number; cursor?: string |
   let cursor: string | null = null;
   let hasMore = true;
   while (problems.length < targetCount && hasMore) {
-    const limit = Math.min(MAX_REQUEST_LIMIT, targetCount - problems.length);
-    const page = await fetchPage({ ...query, limit, ...(cursor ? { cursor } : {}) });
+    const page = await fetchPage(pageQuery(query, targetCount - problems.length, cursor));
     problems.push(...page.problems);
     hasMore = page.hasMore;
     if (!hasMore) {
@@ -181,6 +184,12 @@ export const loadPublicProblemListSpan = async (url: URL): Promise<ProblemListSp
     // existing error/empty states; a loader failure must not replace the app.
     return null;
   }
+};
+
+/** Start the public list loader's first page request for `url` (link hover; see routing/warmRoutes). */
+export const warmPublicProblemList = (url: URL): void => {
+  const targetCount = requestedPages(url.searchParams) * PROBLEMS_PAGE.PAGE_SIZE;
+  problemService.getProblemsPage.warm(pageQuery(publicProblemListQueryFromUrl(url), targetCount, null));
 };
 
 export const loadAdminProblemListSpan = async (url: URL): Promise<ProblemListSpan<AdminProblemsPageResponse['problems'][number]> | null> => {

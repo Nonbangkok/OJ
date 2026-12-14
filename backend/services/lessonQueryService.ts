@@ -285,25 +285,9 @@ export async function findVisibleLessonId(lessonSlug: string, viewer: LearnViewe
   return (await findLesson(lessonSlug, viewer))?.id ?? null;
 }
 
-export async function getLearnLesson(lessonSlug: string, viewer: LearnViewer): Promise<LearnLessonResponse | null> {
-  const lesson = await findLesson(lessonSlug, viewer);
-  if (!lesson) return null;
+/** A lesson's problems as this viewer sees them, plus the ids to strip from its HTML. */
+async function loadLessonProblems(lessonId: number, viewer: LearnViewer): Promise<{ problems: LearnLessonProblem[]; hiddenIds: Set<string> }> {
   const userId = userParam(viewer);
-
-  const order = await db.query<{ slug: string; title: string; module_id: number; completed: boolean }>(
-    `SELECT l.slug, l.title, l.module_id,
-            EXISTS (SELECT 1 FROM lesson_progress p WHERE p.lesson_id = l.id AND p.user_id = $2) AS completed
-     FROM lessons l
-     JOIN lesson_modules m ON m.id = l.module_id
-     WHERE m.track_id = $1
-     ORDER BY m.position, l.position`,
-    [lesson.track_id, userId],
-  );
-  const index = order.rows.findIndex((row) => row.slug === lesson.slug);
-  const link = (row: { slug: string; title: string } | undefined): LearnLessonLink | null =>
-    row ? { slug: row.slug, title: row.title } : null;
-  const moduleRows = order.rows.filter((row) => row.module_id === lesson.module_id);
-
   const problems = await db.query<{
     position: number; role: LessonProblemRole; id: string; title: string; difficulty: number | null;
     problem_type: string; is_visible: boolean; contest_id: number | null;
@@ -328,7 +312,7 @@ export async function getLearnLesson(lessonSlug: string, viewer: LearnViewer): P
      ) best ON TRUE
      WHERE lp.lesson_id = $1
      ORDER BY lp.position`,
-    [lesson.id, userId],
+    [lessonId, userId],
   );
 
   const signedIn = viewer.userId !== null;
@@ -336,25 +320,7 @@ export async function getLearnLesson(lessonSlug: string, viewer: LearnViewer): P
     .filter((row) => !(row.is_visible && row.contest_id === null))
     .map((row) => row.id));
   return {
-    lesson: {
-      slug: lesson.slug,
-      title: lesson.title,
-      summary: lesson.summary,
-      minutes: lesson.reading_minutes,
-      html: withoutProblemIds(lesson.content_html, hiddenIds),
-      toc: lesson.toc,
-      updatedAt: lesson.updated_at,
-      completed: signedIn ? order.rows[index]?.completed ?? false : null,
-    },
-    track: { slug: lesson.track_slug, title: lesson.track_title },
-    module: {
-      slug: lesson.module_slug,
-      title: lesson.module_title,
-      lessonCount: moduleRows.length,
-      completedCount: signedIn ? moduleRows.filter((row) => row.completed).length : null,
-    },
-    previous: link(order.rows[index - 1]),
-    next: link(order.rows[index + 1]),
+    hiddenIds,
     problems: problems.rows.map((row) => {
       const available = row.is_visible && row.contest_id === null;
       if (!available && !viewer.isStaff) {
@@ -382,6 +348,77 @@ export async function getLearnLesson(lessonSlug: string, viewer: LearnViewer): P
           : null,
       };
     }),
+  };
+}
+
+export async function getLearnLesson(lessonSlug: string, viewer: LearnViewer): Promise<LearnLessonResponse | null> {
+  const lesson = await findLesson(lessonSlug, viewer);
+  if (!lesson) return null;
+  const userId = userParam(viewer);
+
+  // The lesson order and its problems are independent reads: run them together.
+  const [order, { problems, hiddenIds }] = await Promise.all([db.query<{ slug: string; title: string; module_id: number; completed: boolean }>(
+    `SELECT l.slug, l.title, l.module_id,
+            EXISTS (SELECT 1 FROM lesson_progress p WHERE p.lesson_id = l.id AND p.user_id = $2) AS completed
+     FROM lessons l
+     JOIN lesson_modules m ON m.id = l.module_id
+     WHERE m.track_id = $1
+     ORDER BY m.position, l.position`,
+    [lesson.track_id, userId],
+  ), loadLessonProblems(lesson.id, viewer)]);
+  const index = order.rows.findIndex((row) => row.slug === lesson.slug);
+  const link = (row: { slug: string; title: string } | undefined): LearnLessonLink | null =>
+    row ? { slug: row.slug, title: row.title } : null;
+  const moduleRows = order.rows.filter((row) => row.module_id === lesson.module_id);
+
+  const signedIn = viewer.userId !== null;
+  return {
+    lesson: {
+      slug: lesson.slug,
+      title: lesson.title,
+      summary: lesson.summary,
+      minutes: lesson.reading_minutes,
+      html: withoutProblemIds(lesson.content_html, hiddenIds),
+      toc: lesson.toc,
+      updatedAt: lesson.updated_at,
+      completed: signedIn ? order.rows[index]?.completed ?? false : null,
+    },
+    track: { slug: lesson.track_slug, title: lesson.track_title },
+    module: {
+      slug: lesson.module_slug,
+      title: lesson.module_title,
+      lessonCount: moduleRows.length,
+      completedCount: signedIn ? moduleRows.filter((row) => row.completed).length : null,
+    },
+    previous: link(order.rows[index - 1]),
+    next: link(order.rows[index + 1]),
+    problems,
+  };
+}
+
+export interface LearnLessonLinksResponse {
+  lesson: { slug: string; title: string };
+  track: { slug: string; title: string };
+  problems: LearnLessonProblem[];
+}
+
+/** A lesson's title, track and problems without its body (the visualizer's lesson links). */
+export async function getLearnLessonLinks(lessonSlug: string, viewer: LearnViewer): Promise<LearnLessonLinksResponse | null> {
+  const result = await db.query<{ id: number; slug: string; title: string; track_slug: string; track_title: string }>(
+    `SELECT l.id, l.slug, l.title, t.slug AS track_slug, t.title AS track_title
+     FROM lessons l
+     JOIN lesson_modules m ON m.id = l.module_id
+     JOIN lesson_tracks t ON t.id = m.track_id
+     WHERE l.slug = $1 AND (t.is_visible OR $2)`,
+    [lessonSlug, viewer.isStaff],
+  );
+  const lesson = result.rows[0];
+  if (!lesson) return null;
+  const { problems } = await loadLessonProblems(lesson.id, viewer);
+  return {
+    lesson: { slug: lesson.slug, title: lesson.title },
+    track: { slug: lesson.track_slug, title: lesson.track_title },
+    problems,
   };
 }
 

@@ -4,14 +4,14 @@ import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom
 import VisualizerHome from '../../pages/visualizer/VisualizerHome';
 import VisualizerPage from '../../pages/visualizer/VisualizerPage';
 import learnService from '../../services/learnService';
-import type { LearnLessonResponse } from '../../types';
+import type { LearnLessonLinksResponse } from '../../types';
 
 jest.mock('../../services/learnService', () => {
   const actual = jest.requireActual('../../services/learnService');
   return {
     __esModule: true,
     ...actual,
-    default: { getTracks: jest.fn(), getTrack: jest.fn(), getLesson: jest.fn(), setCompleted: jest.fn() },
+    default: { getTracks: jest.fn(), getTrack: jest.fn(), getLesson: jest.fn(), getLessonLinks: jest.requireActual('../utils/mockWarmable').mockWarmable(), setCompleted: jest.fn() },
   };
 });
 
@@ -64,19 +64,13 @@ const notFound = () => {
   return error;
 };
 
-const lesson = (problems: LearnLessonResponse['problems'] = []): LearnLessonResponse => ({
-  lesson: {
-    slug: 'binary-search-array', title: 'Binary Search on an Array', summary: null, minutes: 15,
-    html: '<p>x</p>', toc: [], updatedAt: '2026-11-20T00:00:00Z', completed: false,
-  },
+const lesson = (problems: LearnLessonLinksResponse['problems'] = []): LearnLessonLinksResponse => ({
+  lesson: { slug: 'binary-search-array', title: 'Binary Search on an Array' },
   track: { slug: 'foundations', title: 'Foundations' },
-  module: { slug: 'binary-search', title: 'Binary Search', lessonCount: 2, completedCount: 0 },
-  previous: null,
-  next: null,
   problems,
 });
 
-const problem = (over: Partial<LearnLessonResponse['problems'][number]>): LearnLessonResponse['problems'][number] => ({
+const problem = (over: Partial<LearnLessonLinksResponse['problems'][number]>): LearnLessonLinksResponse['problems'][number] => ({
   position: 1, role: 'practice', available: true, id: 'P0002', title: 'Range Count', difficulty: 900,
   problemType: 'standard', status: null, bestScore: null, caseStatuses: null, ...over,
 });
@@ -106,7 +100,7 @@ const openViewer = async (path = '/visualizer/binary-search') => {
 beforeEach(() => {
   mockUser = { id: 1, username: 'nattapat', role: 'user', hasAvatar: false };
   Element.prototype.scrollIntoView = jest.fn();
-  service.getLesson.mockImplementation(() => new Promise<never>(() => {}));
+  service.getLessonLinks.mockImplementation(() => new Promise<never>(() => {}));
 });
 
 afterEach(() => {
@@ -332,14 +326,14 @@ describe('VisualizerPage', () => {
   });
 
   it('links the lesson and its practice problems when the lesson loads', async () => {
-    service.getLesson.mockResolvedValue(lesson([
+    service.getLessonLinks.mockResolvedValue(lesson([
       problem({}),
       problem({ position: 2, available: false, id: null, title: null, difficulty: null }),
     ]));
     await openViewer();
     const link = await screen.findByRole('link', { name: 'Lesson: Binary Search on an Array' });
     expect(link).toHaveAttribute('href', '/learn/foundations/binary-search-array');
-    expect(service.getLesson).toHaveBeenCalledWith('binary-search-array');
+    expect(service.getLessonLinks).toHaveBeenCalledWith('binary-search-array');
 
     fireEvent.click(screen.getByRole('button', { name: 'Practice (1)' }));
     const menu = screen.getByRole('menu');
@@ -350,7 +344,7 @@ describe('VisualizerPage', () => {
 
   it('shows staff the unavailable problems disabled with their reason', async () => {
     mockUser = { id: 2, username: 'pim', role: 'staff', hasAvatar: false };
-    service.getLesson.mockResolvedValue(lesson([
+    service.getLessonLinks.mockResolvedValue(lesson([
       problem({}),
       problem({ position: 2, available: false, unavailableReason: 'in_contest', id: 'P0009', title: 'Secret' }),
     ]));
@@ -362,9 +356,9 @@ describe('VisualizerPage', () => {
   });
 
   it('hides the lesson links when the lesson cannot be loaded', async () => {
-    service.getLesson.mockRejectedValue(notFound());
+    service.getLessonLinks.mockRejectedValue(notFound());
     await openViewer();
-    await waitFor(() => expect(service.getLesson).toHaveBeenCalled());
+    await waitFor(() => expect(service.getLessonLinks).toHaveBeenCalled());
     await act(async () => {});
     expect(screen.queryByRole('link', { name: /^Lesson:/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Practice/ })).toBeNull();

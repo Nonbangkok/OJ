@@ -1,4 +1,5 @@
 import api from './api';
+import { warmable, warmGet } from './readCache';
 
 import type {
   ApiMessageResponse,
@@ -11,10 +12,8 @@ import type {
 import type { ChangePasswordRequest, LoginRequest, RegisterRequest } from '../types';
 
 const authService = {
-  checkLogin: async (): Promise<MeResponse> => {
-    const response = await api.get<MeResponse>('/me');
-    return response.data;
-  },
+  // Warmed at boot (index.tsx) so it runs beside the first page's reads, not before them.
+  checkLogin: warmable((_args: [], options): Promise<MeResponse> => warmGet<MeResponse>('/me', options), () => ''),
 
   login: async (
     username: LoginRequest['username'],
@@ -51,10 +50,11 @@ const authService = {
     return response.data;
   },
 
-  getSiteConfig: async (): Promise<SiteConfigResponse> => {
-    const response = await api.get<SiteConfigResponse>('/site-config');
-    return response.data;
-  },
+  // Warmed at boot too: SettingsProvider mounts only once /me has answered.
+  getSiteConfig: warmable(
+    (_args: [], options): Promise<SiteConfigResponse> => warmGet<SiteConfigResponse>('/site-config', options),
+    () => '',
+  ),
 };
 
 export default authService;

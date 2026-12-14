@@ -21,6 +21,25 @@ export interface LessonContentProps {
  */
 const TAB_KEYS = new Set(['ArrowRight', 'ArrowLeft', 'Home', 'End']);
 
+/**
+ * The last few prepared lessons. Preparing (parse, highlight.js, tabs, cards) is
+ * the main-thread cost of opening a lesson; going back to one, or its refresh
+ * answering unchanged, reuses the result instead of redoing it on remount.
+ */
+const PREPARED_LIMIT = 6;
+const preparedLessons = new Map<string, { html: string; problems: string; prepared: string }>();
+
+function prepareOnce(lessonSlug: string, html: string, problems: LearnLessonProblem[]): string {
+  const problemsKey = JSON.stringify(problems);
+  const hit = preparedLessons.get(lessonSlug);
+  if (hit && hit.html === html && hit.problems === problemsKey) return hit.prepared;
+  const prepared = prepareLessonHtml(resolveLessonAssets(html, lessonSlug), problems);
+  preparedLessons.delete(lessonSlug);
+  preparedLessons.set(lessonSlug, { html, problems: problemsKey, prepared });
+  if (preparedLessons.size > PREPARED_LIMIT) preparedLessons.delete(preparedLessons.keys().next().value as string);
+  return prepared;
+}
+
 export default function LessonContent({ lessonSlug, html, problems }: LessonContentProps) {
   const navigate = useNavigate();
   // What the polite live region says ("Copied"): the copy button's own text change is not announced.
@@ -31,10 +50,7 @@ export default function LessonContent({ lessonSlug, html, problems }: LessonCont
   useEffect(() => () => {
     if (copied.current) window.clearTimeout(copied.current.timer);
   }, []);
-  const prepared = useMemo(
-    () => prepareLessonHtml(resolveLessonAssets(html, lessonSlug), problems),
-    [html, lessonSlug, problems],
-  );
+  const prepared = useMemo(() => prepareOnce(lessonSlug, html, problems), [html, lessonSlug, problems]);
 
   const onClick = (event: MouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;

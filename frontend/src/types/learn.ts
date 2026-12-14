@@ -98,6 +98,13 @@ export interface LearnLessonResponse {
   problems: LearnLessonProblem[];
 }
 
+/** GET /learn/lessons/:lessonSlug/links: the lesson without its body. */
+export interface LearnLessonLinksResponse {
+  lesson: { slug: string; title: string };
+  track: { slug: string; title: string };
+  problems: LearnLessonProblem[];
+}
+
 /** A lesson that uses a problem (GET /learn/problems/:problemId/lessons). */
 export interface LearnProblemLesson {
   trackSlug: string;
