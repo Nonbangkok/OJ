@@ -27,6 +27,8 @@ const draftRow = (overrides: Partial<ProblemDraftRow> = {}): ProblemDraftRow => 
   difficulty: null,
   time_limit_ms: 1000,
   memory_limit_mb: 256,
+  problem_type: 'standard',
+  submission_filename: null,
   statement_html: '<p>Statement</p>',
   solution_cpp: 'int main() {}',
   generator_cpp: null,
@@ -197,7 +199,10 @@ describe('Problem Authoring draft controller', () => {
     expect(response.body[0].readiness).toEqual({
       hasStatement: true, hasSolution: true, hasGenerator: false, testcases: { total: 3, withOutput: 2 },
       latestPdfRevision: 1, latestJobs: { verify_all: { status: 'failed', revision: 1 } }, activeJob: false,
+      headerFiles: { grader: 0, starter: 0 },
     });
+    // Rows from before the header columns default to a standard problem.
+    expect(response.body[0].problemType).toBe('standard');
   });
 
   it('passes scope=mine through with the logged-in username for AKA matching', async () => {

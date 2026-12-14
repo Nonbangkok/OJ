@@ -25,6 +25,8 @@ const draftRow = (overrides: Partial<ProblemDraftRow> = {}): ProblemDraftRow => 
   difficulty: null,
   time_limit_ms: 1000,
   memory_limit_mb: 256,
+  problem_type: 'standard',
+  submission_filename: null,
   statement_html: '<p>Statement</p>',
   solution_cpp: 'int main() {}',
   generator_cpp: null,

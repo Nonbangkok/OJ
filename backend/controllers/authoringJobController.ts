@@ -42,8 +42,11 @@ export function createAuthoringJobRouter(enabled: boolean): Router {
         published: [409, 'draft_published', 'Published problem drafts are read-only'],
         revision_conflict: [409, 'revision_conflict', 'Problem draft revision conflict'],
         queue_full: [429, 'queue_full', 'The authoring queue is full; retry later'],
+        invalid_header_files: [400, 'invalid_header_files', 'The grader and starter files are not complete'],
       } as const;
-      const [status, code, message] = errors[result.kind];
+      const [status, code, fallback] = errors[result.kind];
+      // Header file-set rejections carry the specific rule that failed.
+      const message = 'message' in result ? result.message : fallback;
       res.status(status).json({ code, message,
         ...('currentRevision' in result ? { currentRevision: result.currentRevision } : {}),
         ...('jobId' in result ? { jobId: result.jobId } : {}),

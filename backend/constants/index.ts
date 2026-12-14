@@ -950,6 +950,25 @@ export const HEADER_PROBLEM_LIMITS = {
     MAX_FILES_PER_ROLE: 20,
 } as const;
 
+/**
+ * Grader/starter uploads to an authoring header draft
+ * (`/admin/authoring/drafts/:id/files/:role`), held in RAM like the admin
+ * header-file route: loose files are capped per file and per request at the
+ * role limits, a ZIP of a whole role at the same 25 MiB as
+ * PROBLEM_UPLOAD_LIMITS.FILES_ZIP_MAX_BYTES.
+ */
+export const AUTHORING_DRAFT_FILES = {
+    FILES_FIELD_NAME: 'files',
+    ZIP_FIELD_NAME: PROBLEM_UPLOAD_LIMITS.FILES_ZIP_FIELD_NAME,
+    MAX_FILE_BYTES: HEADER_PROBLEM_LIMITS.MAX_FILE_BYTES,
+    MAX_FILES: HEADER_PROBLEM_LIMITS.MAX_FILES_PER_ROLE,
+    ZIP_MAX_BYTES: PROBLEM_UPLOAD_LIMITS.FILES_ZIP_MAX_BYTES,
+    ZIP_MAX_MIB: PROBLEM_UPLOAD_LIMITS.FILES_ZIP_MAX_MIB,
+    // The only text field is expectedRevision.
+    MAX_FIELDS: 1,
+    MAX_FIELD_BYTES: 32,
+} as const;
+
 /** Caps for the Spotlight palette's one-shot index (`GET /search/index`). */
 export const SEARCH_INDEX = {
     MAX_PROBLEMS: 5000,

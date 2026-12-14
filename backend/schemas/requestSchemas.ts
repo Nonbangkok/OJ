@@ -518,6 +518,12 @@ export const updateAuthorProfileSchema = z.object({
   confirmed: optionalBooleanFromForm,
 }).strict();
 
+/** A header problem's submission file name (`student.h`): a `.h`/`.hpp` name with no path. */
+const draftSubmissionFilename = z.string().superRefine((name, ctx) => {
+  const error = validateSubmissionFilename(name);
+  if (error) ctx.addIssue({ code: 'custom', message: error });
+});
+
 const editableProblemDraftFields = {
   problemId: nonEmptyString.max(AUTHORING_VALIDATION.MAX_PROBLEM_ID_LENGTH),
   title: nonEmptyString.max(AUTHORING_VALIDATION.MAX_TITLE_LENGTH),
@@ -536,6 +542,8 @@ const editableProblemDraftFields = {
   solutionCpp: authoringSource,
   generatorCpp: authoringSource.nullable(),
   templateVersion: nonEmptyString.max(AUTHORING_VALIDATION.MAX_TEMPLATE_VERSION_LENGTH),
+  problemType: z.enum(PROBLEM_TYPES),
+  submissionFilename: draftSubmissionFilename,
 };
 
 export const createProblemDraftSchema = z.object({
@@ -551,7 +559,16 @@ export const createProblemDraftSchema = z.object({
   solutionCpp: editableProblemDraftFields.solutionCpp.default(''),
   generatorCpp: editableProblemDraftFields.generatorCpp.default(null),
   templateVersion: editableProblemDraftFields.templateVersion.default('red-gate-v1'),
+  problemType: editableProblemDraftFields.problemType.default('standard'),
+  submissionFilename: editableProblemDraftFields.submissionFilename.optional(),
 }).strict().superRefine((value, context) => {
+  if (value.problemType === 'standard' && value.submissionFilename !== undefined) {
+    context.addIssue({
+      code: 'custom',
+      path: ['submissionFilename'],
+      message: 'Only header problems have a submission file name',
+    });
+  }
   if (value.authorProfileId !== null) {
     return;
   }
@@ -596,10 +613,38 @@ export const updateProblemDraftSchema = z.object({
   solutionCpp: editableProblemDraftFields.solutionCpp.optional(),
   generatorCpp: editableProblemDraftFields.generatorCpp.optional(),
   templateVersion: editableProblemDraftFields.templateVersion.optional(),
+  problemType: editableProblemDraftFields.problemType.optional(),
+  submissionFilename: editableProblemDraftFields.submissionFilename.optional(),
 }).strict().refine(
   ({ expectedRevision: _expectedRevision, ...updates }) => Object.keys(updates).length > 0,
   { message: 'At least one draft field must be provided' },
+).refine(
+  ({ problemType, submissionFilename }) => problemType !== 'standard' || submissionFilename === undefined,
+  { message: 'Only header problems have a submission file name', path: ['submissionFilename'] },
 );
+
+/** :id + :role of the draft grader/starter file routes. */
+export const draftFileRoleParamsSchema = z.object({
+  id: z.string().uuid(),
+  role: z.enum(PROBLEM_FILE_ROLES),
+}).strict();
+
+/** :id + :role + :filename of one draft grader/starter file. */
+export const draftFileParamsSchema = draftFileRoleParamsSchema.extend({
+  filename: z.string().superRefine((name, ctx) => {
+    const error = validateProblemFilename(name);
+    if (error) ctx.addIssue({ code: 'custom', message: error });
+  }),
+}).strict();
+
+/** Multipart text field of a draft file upload (the files themselves are multer's). */
+export const draftFileUploadBodySchema = z.object({
+  expectedRevision: positiveIntegerFromForm,
+}).strict();
+
+export const draftFileDeleteQuerySchema = z.object({
+  expectedRevision: positiveIntegerFromForm,
+}).strict();
 
 // Submission schemas
 // Highest page requestable on the submissions list. Guards pathological

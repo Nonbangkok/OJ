@@ -3,8 +3,19 @@ import { chmod, lstat, mkdir, mkdtemp, open, opendir, readdir, rename, rm, write
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { AUTHORING_RUNNER, CaseInput, failedResult, InputArtifact, JobResult, JobSnapshot, PdfArtifact, PdfFile, jobResultSchema, jobSnapshotSchema } from './protocol';
+import { AUTHORING_RUNNER, CaseInput, failedResult, HeaderSnapshot, InputArtifact, JobResult, JobSnapshot, PdfArtifact, PdfFile, jobResultSchema, jobSnapshotSchema } from './protocol';
 import { TESTCASE_LIMITS, TestcaseError, validateTestcaseFilename, naturalFilenameCompare, readTestcaseFile, decodeTestcaseText } from './testcases';
+import { validateProblemFilename as problemFilenameError } from '../utils/problemFilename';
+
+/** Throws on a name that could leave its directory (the snapshot schema already rejects them). */
+function validateProblemFilename(name: string): void {
+  if (problemFilenameError(name)) throw new TestcaseError('invalid_job_inputs', 'Unsafe header file name');
+}
+
+const HEADER_ROLES = ['grader', 'starter'] as const;
+const headerFilesOf = (header: HeaderSnapshot, role: typeof HEADER_ROLES[number]) =>
+  role === 'grader' ? header.graderFiles : header.starterFiles;
+export type HeaderFileSet = Record<typeof HEADER_ROLES[number], { filename: string; content: Buffer }[]>;
 
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === 'ENOENT';
 const uuid = z.string().uuid();
@@ -81,6 +92,17 @@ export class AuthoringSpool {
           const content = await readFile(`output:${artifact.caseId}`);
           this.validateArtifact(content, artifact, 'invalid_expected_outputs');
           await writeFile(path.join(stage, 'expected', `${index}.txt`), content, { mode: 0o600, flag: 'wx' });
+        }
+      }
+      if (job.header) {
+        if (!readFile) throw new TestcaseError('invalid_job_inputs', 'Header file reader is required');
+        for (const [role, files] of HEADER_ROLES.map(r => [r, headerFilesOf(job.header!, r)] as const)) {
+          await mkdir(path.join(stage, 'header', role), { recursive: true, mode: 0o700 });
+          for (const file of files) {
+            const content = await readFile(`${role}:${file.filename}`);
+            this.validateBinary(content, file, 'invalid_job_inputs');
+            await writeFile(path.join(stage, 'header', role, file.filename), content, { mode: 0o600, flag: 'wx' });
+          }
         }
       }
       await writeFile(path.join(stage, 'request.json'), JSON.stringify(job), { mode: 0o600, flag: 'wx' });
@@ -213,6 +235,27 @@ export class AuthoringSpool {
     const active = this.location('active', id);
     if (!(await lstat(active)).isDirectory()) throw new TestcaseError('invalid_expected_outputs', 'Invalid active job directory');
     return this.readArtifact(path.join(active, 'expected'), index, artifact, 'invalid_expected_outputs');
+  }
+
+  /**
+   * The claimed job's grader and starter bytes, each checked against the
+   * snapshot's size and digest. Only the trusted supervisor reads them; the
+   * compiler sees copies written into its own workspace.
+   */
+  async readHeaderFiles(id: string, header: HeaderSnapshot): Promise<HeaderFileSet> {
+    const active = this.location('active', id);
+    try {
+      for (const directory of [active, path.join(active, 'header'), ...HEADER_ROLES.map(r => path.join(active, 'header', r))]) {
+        if (!(await lstat(directory)).isDirectory()) throw new Error('Invalid header input directory');
+      }
+      const read = async (role: typeof HEADER_ROLES[number]) => Promise.all(headerFilesOf(header, role).map(async file => {
+        validateProblemFilename(file.filename);
+        const content = await readTestcaseFile(path.join(active, 'header', role, file.filename));
+        this.validateBinary(content, file, 'invalid_job_inputs');
+        return { filename: file.filename, content };
+      }));
+      return { grader: await read('grader'), starter: await read('starter') };
+    } catch { throw new TestcaseError('invalid_job_inputs', 'Missing or invalid header file'); }
   }
 
   private validateArtifact(content: Buffer, artifact: InputArtifact, code: string): string {

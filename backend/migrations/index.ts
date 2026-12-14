@@ -7,6 +7,7 @@ import { userLastLoginSql } from './0027UserLastLogin';
 import { authoringJobsDraftTypeIndexSql } from './0028AuthoringJobsDraftTypeIndex';
 import { submissionsContestIdStatements } from './0029SubmissionsContestId';
 import { lessonsSchemaSql } from './0030LessonsSchema';
+import { authoringHeaderDraftsSql } from './0031AuthoringHeaderDrafts';
 import { Migration } from './migrationRunner';
 import { authoringJobDeliverySql } from './0003AuthoringJobDelivery';
 import { authoringJobInputsSql } from './0004AuthoringJobInputs';
@@ -71,4 +72,5 @@ export const migrations: readonly Migration[] = Object.freeze([
   { version: '0028_authoring_jobs_draft_type_index', sql: authoringJobsDraftTypeIndexSql },
   { version: '0029_submissions_contest_id', concurrentStatements: submissionsContestIdStatements },
   { version: '0030_lessons_schema', sql: lessonsSchemaSql },
+  { version: '0031_authoring_header_drafts', sql: authoringHeaderDraftsSql },
 ]);

@@ -1,4 +1,4 @@
-import { ProblemCategory } from '../constants';
+import { ProblemCategory, ProblemFileRole, ProblemType } from '../constants';
 
 export const AUTHORING_DRAFT_STATUSES = ['draft', 'generated', 'ready', 'published'] as const;
 export type AuthoringDraftStatus = typeof AUTHORING_DRAFT_STATUSES[number];
@@ -86,7 +86,11 @@ export interface ProblemDraftRow {
   difficulty: number | null;
   time_limit_ms: number;
   memory_limit_mb: number;
+  /** 'header': the student submits `submission_filename`, compiled with the draft's grader files. */
+  problem_type: ProblemType;
+  submission_filename: string | null;
   statement_html: string;
+  /** The reference solution; for a header draft, the reference header (the submission file). */
   solution_cpp: string;
   generator_cpp: string | null;
   latest_pdf: Buffer | null;
@@ -109,6 +113,16 @@ export interface ProblemDraftAssetRow {
   content: Buffer;
   checksum_sha256: string;
   size_bytes: string;
+  created_at: Date;
+  updated_at: Date;
+}
+
+/** A header draft's grader or starter file (the draft-side twin of `problem_files`). */
+export interface ProblemDraftFileRow {
+  draft_id: string;
+  role: ProblemFileRole;
+  filename: string;
+  content: Buffer;
   created_at: Date;
   updated_at: Date;
 }

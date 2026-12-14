@@ -20,7 +20,11 @@ export interface ProblemFileInput {
 }
 
 /** Grader-role rules: exact-case extensions, at least one source, one `.s` per source. */
-function validateGraderFiles(files: readonly ProblemFileInput[], submissionFilename: string | null): string | null {
+function validateGraderFiles(
+  files: readonly ProblemFileInput[],
+  submissionFilename: string | null,
+  requireSource: boolean,
+): string | null {
   for (const file of files) {
     if (!isGraderSourceFilename(file.filename) && !isGraderHeaderFilename(file.filename)) {
       return `Grader file "${file.filename}" must be a C++ source (${GRADER_SOURCE_EXTENSION_LIST}, in exactly that case: `
@@ -31,7 +35,7 @@ function validateGraderFiles(files: readonly ProblemFileInput[], submissionFilen
     }
   }
   const sources = files.filter((f) => isGraderSourceFilename(f.filename));
-  if (sources.length === 0) {
+  if (sources.length === 0 && requireSource) {
     return `Grader files must include at least one C++ source file (${GRADER_SOURCE_EXTENSION_LIST}).`;
   }
   // The judge compiles each source to `<stem>.s` in one workspace, so two
@@ -46,10 +50,17 @@ function validateGraderFiles(files: readonly ProblemFileInput[], submissionFilen
   return null;
 }
 
+/**
+ * Validates one role's complete file set. `requireGraderSource: false` lets a
+ * set that is still being assembled file by file (an authoring draft) pass
+ * without its C++ source yet; every other rule still applies, and the jobs
+ * and publish re-check the finished set with the default.
+ */
 export function validateProblemFileSet(
   role: ProblemFileRole,
   files: readonly ProblemFileInput[],
   submissionFilename: string | null,
+  options: { requireGraderSource?: boolean } = {},
 ): string | null {
   if (files.length > HEADER_PROBLEM_LIMITS.MAX_FILES_PER_ROLE) {
     return `Too many ${role} files (max ${HEADER_PROBLEM_LIMITS.MAX_FILES_PER_ROLE}).`;
@@ -70,7 +81,9 @@ export function validateProblemFileSet(
         + `use ${GRADER_SOURCE_EXTENSION_LIST}, .h or .hpp.`;
     }
   }
-  return role === 'grader' ? validateGraderFiles(files, submissionFilename) : null;
+  return role === 'grader'
+    ? validateGraderFiles(files, submissionFilename, options.requireGraderSource ?? true)
+    : null;
 }
 
 function isIgnoredEntry(entryPath: string): boolean {

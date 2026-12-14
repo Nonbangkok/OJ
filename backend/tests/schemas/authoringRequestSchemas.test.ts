@@ -39,6 +39,7 @@ describe('problem authoring request schemas', () => {
       solutionCpp: '',
       generatorCpp: null,
       templateVersion: 'red-gate-v1',
+      problemType: 'standard',
     });
   });
 

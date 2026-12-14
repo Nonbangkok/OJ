@@ -64,6 +64,7 @@ const toDraftSummaryResponse = (draft: ProblemDraftListRow) => ({
   createdAt: draft.created_at,
   updatedAt: draft.updated_at,
   publishedAt: draft.published_at ?? null,
+  problemType: draft.problem_type ?? 'standard',
   readiness: draft.readiness ? {
     hasStatement: draft.readiness.has_statement,
     hasSolution: draft.readiness.has_solution,
@@ -72,6 +73,7 @@ const toDraftSummaryResponse = (draft: ProblemDraftListRow) => ({
     latestPdfRevision: draft.readiness.latest_pdf_revision,
     latestJobs: draft.readiness.latest_jobs,
     activeJob: draft.readiness.active_job,
+    headerFiles: { grader: draft.readiness.grader_files ?? 0, starter: draft.readiness.starter_files ?? 0 },
   } : undefined,
 });
 
@@ -89,6 +91,8 @@ const toDraftDetailResponse = (draft: ProblemDraftRow) => ({
   difficulty: draft.difficulty,
   timeLimitMs: draft.time_limit_ms,
   memoryLimitMb: draft.memory_limit_mb,
+  problemType: draft.problem_type,
+  submissionFilename: draft.submission_filename,
   statementHtml: draft.statement_html,
   solutionCpp: draft.solution_cpp,
   generatorCpp: draft.generator_cpp,
@@ -133,6 +137,8 @@ const toDraftUpdates = (
   ...(body.solutionCpp !== undefined ? { solution_cpp: body.solutionCpp } : {}),
   ...(body.generatorCpp !== undefined ? { generator_cpp: body.generatorCpp } : {}),
   ...(body.templateVersion !== undefined ? { template_version: body.templateVersion } : {}),
+  ...(body.problemType !== undefined ? { problem_type: body.problemType } : {}),
+  ...(body.submissionFilename !== undefined ? { submission_filename: body.submissionFilename } : {}),
 });
 
 const resolveCreateAuthorSnapshot = async (
@@ -238,6 +244,9 @@ router.post('/admin/authoring/drafts/:id/publish',
       published_problem_missing: ['published_problem_missing', 'The original published problem is missing; nothing was updated'],
       published_problem_mismatch: ['published_problem_mismatch', 'The original published problem changed outside authoring; nothing was updated'],
       published_problem_provenance_missing: ['published_problem_provenance_missing', 'The original publication cannot be matched safely; nothing was updated'],
+      invalid_header_files: ['invalid_header_files', 'The grader and starter files are not complete; nothing was published'],
+      problem_type_locked: ['problem_type_locked', 'The problem type is locked to the type first published; nothing was updated'],
+      submission_filename_locked: ['submission_filename_locked', 'The published problem already has submissions, so its submission file name is locked; nothing was updated'],
     } as const;
     const [code, message] = errors[result.kind];
     const currentRevision = 'currentRevision' in result ? result.currentRevision : undefined;
@@ -262,6 +271,8 @@ router.post('/admin/authoring/drafts',
       solution_cpp: body.solutionCpp,
       generator_cpp: body.generatorCpp,
       template_version: body.templateVersion,
+      problem_type: body.problemType,
+      submission_filename: body.problemType === 'header' ? body.submissionFilename : null,
       created_by: req.user?.id ?? null,
     });
     res.status(201).json(toDraftDetailResponse(created));
@@ -341,6 +352,18 @@ router.patch('/admin/authoring/drafts/:id',
         code: 'published_problem_id_locked',
         draft: toDraftDetailResponse(result.draft),
       });
+      return;
+    }
+    const headerConflicts = {
+      problem_type_locked: 'The problem type is locked after the first publication',
+      header_files_present: 'Delete the grader and starter files before switching to a standard problem',
+      not_header: 'Only header problems have a submission file name',
+      submission_filename_conflict: 'A grader file already uses this name; the submission file must have its own name',
+    } as const;
+    if (result.kind in headerConflicts) {
+      const kind = result.kind as keyof typeof headerConflicts;
+      res.status(409).json({ message: headerConflicts[kind], code: kind,
+        draft: toDraftDetailResponse((result as { draft: ProblemDraftRow }).draft) });
       return;
     }
     const updated = draftSuccess<{ kind: 'updated'; draft: ProblemDraftRow }>(result);

@@ -2,6 +2,7 @@ import multer from 'multer';
 import path from 'path';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import {
+    AUTHORING_DRAFT_FILES,
     AUTHOR_PROFILE_IMAGE,
     FILE_CONFIG,
     PROBLEM_UPLOAD_LIMITS,
@@ -73,6 +74,36 @@ export const parseSubmissionForm: RequestHandler = withMulterMessages(submission
 export const problemFilesZipUpload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: PROBLEM_UPLOAD_LIMITS.FILES_ZIP_MAX_BYTES, files: 1, fields: 0 },
+});
+
+const draftFileFieldLimits = { fields: AUTHORING_DRAFT_FILES.MAX_FIELDS, fieldSize: AUTHORING_DRAFT_FILES.MAX_FIELD_BYTES };
+const tooManyDraftFileFields = (): AppError => new AppError('A draft file upload takes only the expectedRevision field', 400);
+
+// Authoring header drafts: loose grader/starter files (each at most the 1 MiB
+// header-file cap, at most a role's 20 files), or one ZIP of a whole role at
+// the admin header-file route's 25 MiB. Both run after requireStaffOrAdmin.
+export const parseDraftHeaderFilesUpload: RequestHandler = withMulterMessages(multer({
+    storage: multer.memoryStorage(),
+    limits: { ...draftFileFieldLimits, fileSize: AUTHORING_DRAFT_FILES.MAX_FILE_BYTES, files: AUTHORING_DRAFT_FILES.MAX_FILES },
+}).array(AUTHORING_DRAFT_FILES.FILES_FIELD_NAME, AUTHORING_DRAFT_FILES.MAX_FILES), {
+    LIMIT_FILE_SIZE: () => new AppError(
+        `Each grader or starter file must not exceed ${AUTHORING_DRAFT_FILES.MAX_FILE_BYTES} bytes`, 413),
+    LIMIT_FILE_COUNT: () => new AppError(`Upload at most ${AUTHORING_DRAFT_FILES.MAX_FILES} files at once`, 400),
+    LIMIT_UNEXPECTED_FILE: () => new AppError(
+        `Upload files in the "${AUTHORING_DRAFT_FILES.FILES_FIELD_NAME}" field (at most ${AUTHORING_DRAFT_FILES.MAX_FILES})`, 400),
+    LIMIT_FIELD_COUNT: tooManyDraftFileFields,
+    LIMIT_FIELD_VALUE: tooManyDraftFileFields,
+});
+
+export const parseDraftHeaderFilesZipUpload: RequestHandler = withMulterMessages(multer({
+    storage: multer.memoryStorage(),
+    limits: { ...draftFileFieldLimits, fileSize: AUTHORING_DRAFT_FILES.ZIP_MAX_BYTES, files: 1 },
+}).single(AUTHORING_DRAFT_FILES.ZIP_FIELD_NAME), {
+    LIMIT_FILE_SIZE: () => new AppError(`Header file ZIP must not exceed ${AUTHORING_DRAFT_FILES.ZIP_MAX_MIB} MiB`, 413),
+    LIMIT_FILE_COUNT: () => new AppError('Upload one ZIP file', 400),
+    LIMIT_UNEXPECTED_FILE: () => new AppError(`Upload the ZIP in the "${AUTHORING_DRAFT_FILES.ZIP_FIELD_NAME}" field`, 400),
+    LIMIT_FIELD_COUNT: tooManyDraftFileFields,
+    LIMIT_FIELD_VALUE: tooManyDraftFileFields,
 });
 
 export const problemSingleRequestUpload = multer({

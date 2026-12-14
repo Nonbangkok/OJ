@@ -2,11 +2,12 @@ import { randomUUID } from 'node:crypto';
 import type { Pool, QueryResultRow } from 'pg';
 import * as db from '../db';
 import { AuthoringJobRow, ProblemDraftRow } from '../types/authoring';
-import { AUTHORING_RUNNER, CaseInput, InputArtifact, JobSnapshot, PdfArtifact, jobResultSchema, jobSnapshotSchema, seedSchema } from '../authoring/protocol';
+import { AUTHORING_RUNNER, CaseInput, HEADER_JOB_KINDS, HeaderSnapshot, InputArtifact, JobSnapshot, PdfArtifact, jobResultSchema, jobSnapshotSchema, seedSchema } from '../authoring/protocol';
 import { TESTCASE_LIMITS, TestcaseError } from '../authoring/testcases';
 import { StatementError } from '../authoring/statementSanitizer';
 import { capturePdfSnapshot } from './authoringPdfSnapshotService';
 import { validVerificationMetadata, validateVerificationReport } from './authoringVerificationService';
+import { getDraftFileSets, headerSnapshotOf } from './authoringDraftFileService';
 
 export type JobDatabase = {
   pool: Pick<Pool, 'connect'>;
@@ -18,6 +19,7 @@ export const AUTHORING_COORDINATOR_LOCK = 734002;
 const QUEUE_RESERVATION_LOCK = 734003;
 type QueueResult = { kind: 'queued'; job: DurableJob }
   | { kind: 'not_found' | 'source_missing' | 'queue_full' | 'inputs_missing' | 'unsupported_resource_limits' | 'unsupported_template' | 'invalid_statement' | 'invalid_metadata' | 'outputs_missing' | 'invalid_testcases' }
+  | { kind: 'invalid_header_files'; message: string }
   | { kind: 'revision_conflict' | 'published'; currentRevision: number }
   | { kind: 'busy'; jobId: string };
 
@@ -45,11 +47,13 @@ export async function queueVerifyJob(draftId: string, revision: number, database
 export async function readQueuedFile(jobId: string, name: string, database: JobDatabase = db): Promise<Buffer> {
   const row = (await database.query('SELECT content FROM authoring_job_files WHERE job_id=$1 AND name=$2', [jobId, name])).rows[0];
   if (!row) {
-    // 'output:' rows are expected-output captures, not PDF images; report the right failure.
+    // 'output:' rows are expected-output captures and 'grader:'/'starter:' rows
+    // header build inputs, not PDF images; report the right failure.
     const expectedOutput = name.startsWith('output:');
+    const headerFile = name.startsWith('grader:') || name.startsWith('starter:');
     throw new TestcaseError(
-      expectedOutput ? 'invalid_expected_outputs' : 'invalid_pdf_inputs',
-      expectedOutput ? 'Captured expected output is missing' : 'Captured PDF file is missing',
+      expectedOutput ? 'invalid_expected_outputs' : headerFile ? 'invalid_job_inputs' : 'invalid_pdf_inputs',
+      expectedOutput ? 'Captured expected output is missing' : headerFile ? 'Captured header file is missing' : 'Captured PDF file is missing',
     );
   }
   return row.content;
@@ -92,6 +96,15 @@ async function queueJob(draftId: string, revision: number, kind: JobSnapshot['ki
       try { pdf = await capturePdfSnapshot(client, draft); }
       catch (error) { if (error instanceof StatementError || (error as Error).name === 'ZodError') return await reject({ kind: 'invalid_statement' }); throw error; }
     }
+    // A header draft's reference is built with its grader set (and checked
+    // against its starter names) by the judge's own prepare plan; the file
+    // sets must be complete before any build job is queued.
+    let header: HeaderSnapshot | undefined;
+    if (draft.problem_type === 'header' && (HEADER_JOB_KINDS as readonly string[]).includes(kind)) {
+      const captured = headerSnapshotOf(await getDraftFileSets(draftId, client), draft.submission_filename);
+      if (captured.kind === 'invalid') return await reject({ kind: 'invalid_header_files', message: captured.message });
+      header = captured.header;
+    }
     let cases: CaseInput[] | undefined;
     let expectedOutputs: CaseInput[] | undefined;
     if (kind === 'generate_outputs' || verifying) {
@@ -114,7 +127,7 @@ async function queueJob(draftId: string, revision: number, kind: JobSnapshot['ki
       }
     }
     const parsedSnapshot = jobSnapshotSchema.safeParse({ version: 1, jobId: randomUUID(), draftId: draft.id, revision,
-      kind, source, ...(seed === undefined ? {} : { seed }),
+      kind, source, ...(seed === undefined ? {} : { seed }), ...(header ? { header } : {}),
       ...(cases ? { cases, limits: { timeLimitMs: draft.time_limit_ms, memoryLimitMb: draft.memory_limit_mb } } : {}),
       ...(pdf ? { pdf: pdf.snapshot } : {}),
       ...(verifying ? { expectedOutputs, ...(draft.generator_cpp?.trim() ? { generatorSource: draft.generator_cpp } : {}) } : {}),
@@ -134,6 +147,11 @@ async function queueJob(draftId: string, revision: number, kind: JobSnapshot['ki
       await client.query("INSERT INTO authoring_job_files (job_id,name,content) VALUES ($1,'avatar',$2)", [snapshot.jobId, pdf.avatar]);
       await client.query(`INSERT INTO authoring_job_files (job_id,name,content)
         SELECT $1,'asset:'||filename,content FROM problem_draft_assets WHERE draft_id=$2`, [snapshot.jobId, draftId]);
+    }
+    if (header) {
+      // The bytes the snapshot describes, captured under the same draft lock.
+      await client.query(`INSERT INTO authoring_job_files (job_id,name,content)
+        SELECT $1,role||':'||filename,content FROM problem_draft_files WHERE draft_id=$2`, [snapshot.jobId, draftId]);
     }
     if (verifying) {
       await client.query(`INSERT INTO authoring_job_files (job_id,name,content)
@@ -331,19 +349,23 @@ type PoolClientLike = { query: (sql: string, values?: unknown[]) => Promise<{ ro
  */
 async function republishSyncedProblem(client: PoolClientLike,
   draftId: string, draft: ProblemDraftRow, pdf: Buffer): Promise<boolean> {
-  const provenance = (await client.query(`SELECT problem_id,title,author,categories,difficulty,time_limit_ms,memory_limit_mb
+  const provenance = (await client.query(`SELECT problem_id,title,author,categories,difficulty,time_limit_ms,memory_limit_mb,problem_type
       FROM authoring_published_problems WHERE draft_id=$1`, [draftId])).rows[0] as
-    { problem_id: string; title: string; author: string | null; categories: readonly string[]; difficulty: number | null; time_limit_ms: number; memory_limit_mb: number } | undefined;
+    { problem_id: string; title: string; author: string | null; categories: readonly string[]; difficulty: number | null;
+      time_limit_ms: number; memory_limit_mb: number; problem_type: string } | undefined;
   if (!provenance) return false;
   const updated = await client.query(`UPDATE problems SET
     title=$2, author=$3, categories=$4::text[], difficulty=$5, problem_pdf=$6
-    WHERE id=$1 AND problem_type='standard' AND title=$7 AND author IS NOT DISTINCT FROM $8
+    WHERE id=$1 AND problem_type=$13 AND title=$7 AND author IS NOT DISTINCT FROM $8
       AND categories IS NOT DISTINCT FROM $9
       AND difficulty IS NOT DISTINCT FROM $10
       AND time_limit_ms=$11 AND memory_limit_mb=$12
     RETURNING id`,
+  // The type the draft published (standard unless it was authored as header);
+  // the sync touches only the PDF and author metadata, never header files.
   [provenance.problem_id, draft.title, draft.author_aka_name, [...draft.categories], draft.difficulty, pdf,
-    provenance.title, provenance.author, [...provenance.categories], provenance.difficulty, provenance.time_limit_ms, provenance.memory_limit_mb]);
+    provenance.title, provenance.author, [...provenance.categories], provenance.difficulty, provenance.time_limit_ms, provenance.memory_limit_mb,
+    provenance.problem_type ?? 'standard']);
   if (!updated.rows.length) {
     const existing = await client.query('SELECT 1 FROM problems WHERE id=$1', [provenance.problem_id]);
     if (!existing.rows.length) return false;
