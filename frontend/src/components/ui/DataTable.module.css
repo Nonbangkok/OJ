@@ -49,6 +49,17 @@
   font-size: 12.5px;
 }
 
+/* A truncating column: max-width 0 takes the content out of the column's
+   width, so the column keeps its declared width and the content clips. */
+.table td[data-truncate] {
+  max-width: 0;
+}
+
+.table td[data-truncate] > .primaryLink {
+  display: block;
+  max-width: 100%;
+}
+
 .sortButton {
   display: inline-flex;
   align-items: center;

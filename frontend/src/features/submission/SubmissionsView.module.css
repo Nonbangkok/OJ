@@ -36,12 +36,26 @@
   text-decoration: underline;
 }
 
-.problem,
-.verdict {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
+.problem .mono {
+  margin-right: 4px;
+}
+
+/* In the table the problem (id + title) and the user name stay on one line and
+   end in an ellipsis; the column keeps its width (DataTable `truncate`). The
+   phone list has no table cell, so there the title still wraps. */
+.page td .problem,
+.clip {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The user link stays as wide as the name, so the rest of the cell still opens the row. */
+.clip {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
 }
 
 .userInput {
@@ -68,8 +82,7 @@
   padding: 8px 0 16px;
 }
 
-/* Times, sizes and "x minutes ago" stay on one line. */
-.page td[data-align='right'],
-.page td .muted {
+/* Every row is one line: times, sizes, "x minutes ago" and the verdict never wrap. */
+.page td {
   white-space: nowrap;
 }

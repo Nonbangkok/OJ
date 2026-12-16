@@ -318,6 +318,10 @@ const submissionList = [
     score: 80, language: 'python', submitted_at: '2026-09-14T08:00:00.000Z', case_statuses: strip(8, 'Time Limit Exceeded'), max_time_ms: 4000, max_memory_kb: 9800 },
   { id: 48101, username: 'nattapat', problem_id: 'bfs_grid', problem_title: 'BFS on a grid', overall_status: 'Compilation Error',
     score: 0, language: 'cpp', submitted_at: '2026-09-13T08:00:00.000Z', case_statuses: ['Compilation Error'], max_time_ms: null, max_memory_kb: null },
+  // A long id and title: the table keeps the row on one line and ends it in an ellipsis.
+  { id: 48077, username: 'nattapat', problem_id: 'pr_stl_priority_queue', problem_title: 'STL priority_queue with a custom comparator',
+    overall_status: 'Runtime Error', score: 0, language: 'cpp', submitted_at: '2026-09-12T08:00:00.000Z',
+    case_statuses: strip(0, 'Runtime Error'), max_time_ms: 0, max_memory_kb: 900 },
 ];
 
 const rankingRows = [

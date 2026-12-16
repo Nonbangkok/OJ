@@ -112,18 +112,26 @@ const SubmissionsView = ({
         },
         { key: 'when', header: 'When', mobile: 'meta', cell: (s) => <span className={styles.muted}>{formatTimeAgo(s.submitted_at)}</span> },
         ...(problemId ? [] : [{
-            key: 'user', header: 'User', mobile: 'hidden' as const, width: '14%',
-            cell: (s: SubmissionSummary) => <Link to={`/profile/${s.username}`} className={styles.user}>{s.username}</Link>,
+            key: 'user', header: 'User', mobile: 'hidden' as const, width: '14%', truncate: true,
+            cell: (s: SubmissionSummary) => (
+                <Link to={`/profile/${s.username}`} className={`${styles.user} ${styles.clip}`} title={s.username}>{s.username}</Link>
+            ),
         }]),
         {
-            key: 'problem', header: 'Problem', mobile: 'primary', width: '30%',
-            cell: (s) => (
-                <span className={styles.problem}>
-                    <span className={styles.mono}>{s.problem_id}</span>
-                    {/* Plain text: the row link (to the submission) wraps this cell; the detail page links to the problem. */}
-                    <span className={styles.problemTitle}>{s.problem_title ?? s.problem_id}</span>
-                </span>
-            ),
+            key: 'problem', header: 'Problem', mobile: 'primary', width: '30%', truncate: true,
+            cell: (s) => {
+                const problemTitle = s.problem_title ?? s.problem_id;
+                // One line in the table: a long id and title end in an ellipsis, the whole of
+                // both stays in the DOM (screen readers read it) and in the hover tooltip.
+                return (
+                    <span className={styles.problem} title={`${s.problem_id} ${problemTitle}`}>
+                        <span className={styles.mono}>{s.problem_id}</span>
+                        {' '}
+                        {/* Plain text: the row link (to the submission) wraps this cell; the detail page links to the problem. */}
+                        <span className={styles.problemTitle}>{problemTitle}</span>
+                    </span>
+                );
+            },
         },
         {
             key: 'verdict', header: 'Verdict', mobile: 'meta',
