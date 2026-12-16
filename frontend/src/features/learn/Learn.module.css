@@ -1,10 +1,18 @@
 /* Learn pages (spec §7): /learn, /learn/:track, /learn/:track/:lesson. */
 
+/* Every Learn page is one centred column as wide as the lesson's text and rail
+   (720 + 48 + 220), so the header lines up with the article and wide screens
+   leave an even margin on both sides instead of a gap on the right. */
 .page {
+  --learn-text-width: 720px;
+  --learn-rail-gap: 48px;
+  --learn-rail-width: 220px;
   display: flex;
   flex-direction: column;
   gap: 24px;
   width: 100%;
+  max-width: calc(var(--learn-text-width) + var(--learn-rail-gap) + var(--learn-rail-width));
+  margin-inline: auto;
   padding-bottom: 40px;
 }
 
@@ -120,8 +128,8 @@
 
 .lessonLayout {
   display: grid;
-  grid-template-columns: minmax(0, 720px) 220px;
-  gap: 48px;
+  grid-template-columns: minmax(0, var(--learn-text-width)) var(--learn-rail-width);
+  gap: var(--learn-rail-gap);
   align-items: start;
 }
 

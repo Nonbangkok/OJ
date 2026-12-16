@@ -14,6 +14,11 @@ export interface DataTableColumn<T> {
   width?: string;
   sortable?: boolean;
   mobile?: 'primary' | 'meta' | 'hidden';
+  /**
+   * The column keeps its `width` and never grows past it: its cell may then
+   * clip its own content to one line (an ellipsis). Desktop table only.
+   */
+  truncate?: boolean;
 }
 
 export interface DataTableProps<T> {
@@ -194,7 +199,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                   </td>
                 )}
                 {columns.map((col) => (
-                  <td key={col.key} data-align={col.align ?? 'left'}>{cellContent(col, row)}</td>
+                  <td key={col.key} data-align={col.align ?? 'left'} data-truncate={col.truncate || undefined}>{cellContent(col, row)}</td>
                 ))}
                 {rowActions && (
                   <td className={styles.actionsCell}><ActionMenu label={`Actions for ${labelOf(row)}`} items={actionsFor(row)} /></td>

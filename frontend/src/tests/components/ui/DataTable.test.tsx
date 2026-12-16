@@ -33,6 +33,16 @@ describe('DataTable', () => {
     expect(within(table).getByRole('cell', { name: '1200' })).toHaveAttribute('data-align', 'right');
   });
 
+  it('marks only truncating columns, keeping their full text in the cell', () => {
+    const truncating = columns.map((c) => (c.key === 'title' ? { ...c, truncate: true } : c));
+    renderTable({ columns: truncating, rowHref: (r) => `/problems/${r.id}` });
+    const table = screen.getByRole('table', { name: 'Problems' });
+    const cell = within(table).getByRole('cell', { name: 'Alpha' });
+    expect(cell).toHaveAttribute('data-truncate', 'true');
+    expect(within(cell).getByRole('link', { name: 'Alpha' })).toBeInTheDocument();
+    expect(within(table).getByRole('cell', { name: '900' })).not.toHaveAttribute('data-truncate');
+  });
+
   it('sorts through header buttons with aria-sort', () => {
     const onChange = jest.fn();
     renderTable({ sort: { key: 'title', direction: 'asc', onChange } });
